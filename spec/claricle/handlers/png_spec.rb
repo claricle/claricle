@@ -834,12 +834,12 @@ RSpec.describe "Claricle PNG handler" do
     end
 
     # The corrupted fourth byte of the chunk name is binary, and the report
-    # has to survive it. png_conform 0.1.8 sanitises the name itself, so
-    # what reaches the mapper is already clean text and `utf8` has nothing
-    # left to replace -- measured on 0.1.4, the raw byte arrived and the
-    # message carried U+FFFD in its place. The invariant is unchanged
-    # either way: a binary chunk name becomes a report, not an exception,
-    # and the report still serialises.
+    # has to survive it: `utf8` replaces the byte the delegate's own message
+    # still carries, and the location keeps no chunk name because the name is
+    # exactly what is corrupt. Measured on lutaml 0.12.5, the mapper instead
+    # saw a pre-sanitised "IDA" and a location naming it -- that was lutaml
+    # skipping a Hash type's own serialize on emission, not png_conform, and
+    # 0.12.6 restored the shape this example was written against.
     it "sanitizes binary validator issue text instead of crashing the report" do
       bytes = File.binread(conform_fixture("valid.png")).dup
       idat = bytes.index("IDAT")
@@ -850,8 +850,8 @@ RSpec.describe "Claricle PNG handler" do
 
       expect(report.valid).to eq(:no)
       expect(issue).to have_attributes(
-        severity: "error", message: "Unknown critical chunk type: IDA",
-        location: have_attributes(chunk: "IDA", byte_offset: idat - 4)
+        severity: "error", message: "Unknown critical chunk type: IDA�",
+        location: have_attributes(chunk: nil, byte_offset: idat - 4)
       )
       expect { report.to_json }.not_to raise_error
     end
