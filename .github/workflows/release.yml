@@ -15,6 +15,11 @@ on:
 permissions:
   contents: write
   id-token: write
+  # Its release job also opens and auto-merges the release/v* PR, so it
+  # requests pull-requests: write; a reusable workflow is capped by its
+  # caller's permissions, and without this the dispatch fails at startup
+  # with no job ever running.
+  pull-requests: write
 
 jobs:
   release:
