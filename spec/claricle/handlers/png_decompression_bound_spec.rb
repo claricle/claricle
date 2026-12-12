@@ -254,6 +254,12 @@ RSpec.describe "Claricle PNG handler's decompression bound" do
   # under the ceiling -- and is highly compressible so the PNG carrying it
   # stays small. Reaches the REAL delegate (no stub), and its own report
   # is what is asserted, not merely "the guard let it through".
+  #
+  # png_conform 0.1.8 imposes a byte limit of its own on decompressed data
+  # (measured: 1 MiB), so a 40 MiB profile is the delegate's refusal now
+  # rather than the iCCP note 0.1.4 reported. Both halves still hold, and
+  # they are the two halves that matter: claricle's ceiling stays silent,
+  # and the delegate answers for itself.
   it "does not refuse a large but legitimate ICC profile, and still reports through the real delegate" do
     profile = ("\x00" * (40 * 1024 * 1024)).b
     profile[36, 4] = "acsp"
@@ -264,7 +270,9 @@ RSpec.describe "Claricle PNG handler's decompression bound" do
     report = conform_image(bytes).conformance_report
 
     expect(report.issues).not_to include(have_attributes(code: "png.decompression_bound_exceeded"))
-    expect(report.issues).to include(have_attributes(severity: "info", message: a_string_including("iCCP:")))
+    expect(report.issues).to include(
+      have_attributes(severity: "error", code: "png.decompressed_data_exceeds_byte_limit")
+    )
   end
 
   # Genuinely corrupt zlib data answers "not a bomb" and is left for the

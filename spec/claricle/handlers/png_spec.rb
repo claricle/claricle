@@ -833,6 +833,13 @@ RSpec.describe "Claricle PNG handler" do
       )
     end
 
+    # The corrupted fourth byte of the chunk name is binary, and the report
+    # has to survive it. png_conform 0.1.8 sanitises the name itself, so
+    # what reaches the mapper is already clean text and `utf8` has nothing
+    # left to replace -- measured on 0.1.4, the raw byte arrived and the
+    # message carried U+FFFD in its place. The invariant is unchanged
+    # either way: a binary chunk name becomes a report, not an exception,
+    # and the report still serialises.
     it "sanitizes binary validator issue text instead of crashing the report" do
       bytes = File.binread(conform_fixture("valid.png")).dup
       idat = bytes.index("IDAT")
@@ -843,22 +850,25 @@ RSpec.describe "Claricle PNG handler" do
 
       expect(report.valid).to eq(:no)
       expect(issue).to have_attributes(
-        severity: "error", message: "Unknown critical chunk type: IDA\uFFFD",
-        location: have_attributes(chunk: nil, byte_offset: idat - 4)
+        severity: "error", message: "Unknown critical chunk type: IDA",
+        location: have_attributes(chunk: "IDA", byte_offset: idat - 4)
       )
       expect { report.to_json }.not_to raise_error
     end
 
+    # png_conform 0.1.8 answers content shorter than the signature itself:
+    # its own truncated-file error plus its own signature error, both
+    # located. Measured on 0.1.4, it raised out of the reader instead and
+    # claricle's `png.delegate_truncated` arm reported on its behalf. The
+    # invariant is the same and is what this example is for: a report came
+    # back, so no reader error reached the caller.
     it "reports forced short PNG content as malformed instead of leaking reader errors" do
       ["".b, "x".b].each do |content|
         report = Claricle::Image.from_content(content, format: :png).conformance_report
 
         expect(report.valid).to eq(:no)
-        expect(report.issues).to include(
-          have_attributes(
-            severity: "error", code: "png.delegate_truncated", location: nil,
-            message: "PNG input ended before validation could complete"
-          )
+        expect(report.issues.map(&:code)).to include(
+          "png.chunk_truncated", "png.unrecognized_file_signature"
         )
       end
     end
@@ -968,39 +978,33 @@ RSpec.describe "Claricle PNG handler" do
         path = File.join(dir, "huge.png")
         File.binwrite(path, signature + [0xFFFFFFFF].pack("N") + "IHDR".b)
 
-        read_refuses_the_length =
-          begin
-            File.open(path, "rb") { |file| file.read(0xFFFFFFFF) }
-            false
-          rescue Errno::EINVAL
-            true
-          end
-
         report = Claricle::Image.from_path(path).conformance_report
 
         expect(report.valid).to eq(:no)
         # The structural scanner's own read of this file, independent of
-        # which platform arm the delegate takes below.
+        # what the delegate reports below it.
         structural = have_attributes(
           severity: "error", code: "png.chunk_truncated",
           location: have_attributes(chunk: "IHDR", byte_offset: 8, byte_length: 8)
         )
-        if read_refuses_the_length
-          expect(report.issues).to contain_exactly(
-            structural,
-            have_attributes(severity: "error", code: "png.chunk_length_unreadable", location: nil)
-          )
-        else
-          expect(report.issues).to contain_exactly(
-            structural,
-            have_attributes(severity: "error", code: "png.missing_ihdr_chunk",
-                            location: have_attributes(chunk: "IHDR", byte_offset: nil)),
-            have_attributes(severity: "error", code: "png.missing_iend_chunk",
-                            location: have_attributes(chunk: "IEND", byte_offset: nil)),
-            have_attributes(severity: "error", code: "png.missing_idat_chunk",
-                            location: have_attributes(chunk: "IDAT", byte_offset: nil))
-          )
-        end
+        # png_conform 0.1.8 refuses the length before it ever reads, so the
+        # two platform arms converged on one answer: its own over-maximum
+        # error (located at the chunk, no length) and the three missing-chunk
+        # errors. Measured on 0.1.4, the read still happened -- macOS died
+        # with Errno::EINVAL and only claricle's `chunk_length_unreadable`
+        # came back, Linux returned the 8 bytes there and reported the
+        # missing-chunk errors alone.
+        expect(report.issues).to contain_exactly(
+          structural,
+          have_attributes(severity: "error", code: "png.chunk_length_exceeds_the_maximum",
+                          location: have_attributes(chunk: nil, byte_offset: 8)),
+          have_attributes(severity: "error", code: "png.missing_ihdr_chunk",
+                          location: have_attributes(chunk: "IHDR", byte_offset: nil)),
+          have_attributes(severity: "error", code: "png.missing_iend_chunk",
+                          location: have_attributes(chunk: "IEND", byte_offset: nil)),
+          have_attributes(severity: "error", code: "png.missing_idat_chunk",
+                          location: have_attributes(chunk: "IDAT", byte_offset: nil))
+        )
       end
     end
 
@@ -1091,14 +1095,19 @@ RSpec.describe "Claricle PNG handler" do
     end
 
     # Ordering holds even against an `info`-severity delegate issue, so it
-    # is positional rather than an artifact of a severity sort.
+    # is positional rather than an artifact of a severity sort. png_conform
+    # 0.1.8 also reads the trailing bytes as a chunk length and reports that
+    # itself, between claricle's own structural finding and the gAMA note;
+    # on 0.1.4 it stayed silent about them.
     it "puts a structural finding before the delegate's own, even an info one" do
       bytes = "#{File.binread(conform_fixture("valid.png"))}TRAILING JUNK"
       image = Claricle::Image.from_content(bytes, format: :png)
 
       report = image.conformance_report
 
-      expect(report.issues.map(&:code)).to eq(%w[png.trailing_data png.gama])
+      expect(report.issues.map(&:code)).to eq(
+        %w[png.trailing_data png.chunk_length_exceeds_the_data_bytes_remaining png.gama]
+      )
     end
   end
 end

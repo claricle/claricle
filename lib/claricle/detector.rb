@@ -261,7 +261,13 @@ module Claricle
 
     def resolve(value)
       REXML::Text.unnormalize(value, entity_expansion_text_limit: value.bytesize)
-    rescue RangeError
+    rescue RangeError, REXML::ParseException
+      # `RangeError` is the out-of-range numeric reference. rexml 3.4.5
+      # additionally refuses the references XML 1.0 never allowed -- a
+      # surrogate such as `&#xD800;`, and `&#xB;`/`&#xC;` -- with
+      # `ParseException` instead of building an invalid or unusable
+      # string, which is the same answer to the same question: nothing
+      # here resolves, so the caller keeps the raw declaration.
       nil
     end
 

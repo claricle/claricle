@@ -1859,32 +1859,37 @@ RSpec.describe "Claricle SVG handler" do
     # FIXED, was a known false positive. These four characters are legal
     # in an XML name and REXML's OWN published grammar accepts them, but
     # REXML's live parser (a bare `REXML::Parsers::BaseParser`, still
-    # what `drain` below uses) refuses them. `scan` no longer takes that
-    # route: `count_roots` parses through `Detector.canonical_source`,
-    # which widens matching to REXML's published NCNAME_STR/NAME/NMTOKEN,
-    # so these four names read clean.
+    # what `drain` below uses) used to refuse all four. `scan` no longer
+    # takes that route: `count_roots` parses through
+    # `Detector.canonical_source`, which widens matching to REXML's
+    # published NCNAME_STR/NAME/NMTOKEN, so these four names read clean.
     #
-    # Pinned to REXML 3.4.4 (gemspec `~> 3.4.4`, which admits patch
-    # releases that could change this). The four are checked against
-    # REXML's own NCNAME_STR rather than a copy of it, so this goes red
-    # if the grammar moves under us. `drain`, unpatched, still proves the
-    # live parser itself refuses each name -- this is a canary for the
-    # divergence this handler now closes, not for REXML's own behaviour.
+    # The four are checked against REXML's own NCNAME_STR rather than a
+    # copy of it, so this goes red if the grammar moves under us. The
+    # divergence it canaries is now two names wide: measured on rexml
+    # 3.4.7, the live parser reads `a·` and `à` clean and still refuses
+    # `a‿` and `a⁀`, where 3.4.4 refused all four. Each row pins the side
+    # `drain` is measured on, so a release that widens or narrows the
+    # divergence says so here instead of passing on a stale claim.
     it "reports no well-formedness error on four names XML actually allows" do
       anchored_ncname = /\A#{REXML::XMLTokens::NCNAME_STR}\z/
 
       {
-        "U+00B7 middle dot" => "·",
-        "U+0300 combining grave" => "̀",
-        "U+203F undertie" => "‿",
-        "U+2040 character tie" => "⁀"
-      }.each do |label, char|
+        "U+00B7 middle dot" => ["·", false],
+        "U+0300 combining grave" => ["̀", false],
+        "U+203F undertie" => ["‿", true],
+        "U+2040 character tie" => ["⁀", true]
+      }.each do |label, (char, live_parser_refuses)|
         name = "a#{char}"
         source = %(<#{name}:svg xmlns:#{name}="#{svg_ns}"/>).b
 
         expect(name).to match(anchored_ncname), "for #{label}"
-        expect { drain(source) }
-          .to raise_error(REXML::ParseException), "for #{label}"
+        if live_parser_refuses
+          expect { drain(source) }
+            .to raise_error(REXML::ParseException), "for #{label}"
+        else
+          expect { drain(source) }.not_to raise_error, "for #{label}"
+        end
 
         # Reachable, not exotic: detection still calls this an SVG, so a
         # real file takes this route. U+0300 arrives by itself -- NFD is

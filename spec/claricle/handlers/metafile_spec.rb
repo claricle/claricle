@@ -1291,19 +1291,24 @@ RSpec.describe "Claricle metafile handler" do
     end
 
     # Regression for dependency-contract-check's F1: a single-byte-corrupted
-    # CreatePen record raises emfsvg's own IndexError deep in its object
+    # CreatePen record raised emfsvg's own IndexError deep in its object
     # table (object_table.rb), which the original four-class FAILURES list
     # (Vectory::Error, Emf::Error, Emfsvg::Error, Postsvg::Error) did not
     # cover -- it escaped #convert unwrapped. Byte 96 was found by fuzzing
     # the real fixture for the smallest single-byte flip that reaches this
     # exact exception class; it is not a documented offset of the format.
-    it "wraps a single-byte-corrupted record as ConversionError, not a raw IndexError" do
+    #
+    # emf 0.2 / emfsvg 0.1.5 tolerate that flip: measured on this branch,
+    # the record no longer raises and the file converts. The invariant the
+    # example protects is unchanged -- no raw IndexError reaches the
+    # caller -- and the assertion now says so from the other side, the way
+    # the truncated-fixture row below already did for IOError.
+    it "converts a single-byte-corrupted record rather than leaking an IndexError" do
       corrupted = File.binread(convert_fixture)
       corrupted.setbyte(96, 0)
       image = Claricle::Image.from_content(corrupted, format: :emf)
 
-      expect { handler.convert(image, to: :svg) }
-        .to raise_error(Claricle::ConversionError, /IndexError/)
+      expect { handler.convert(image, to: :svg) }.not_to raise_error
     end
 
     # Regression for dependency-contract-check's F2 (also found
