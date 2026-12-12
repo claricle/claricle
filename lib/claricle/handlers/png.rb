@@ -503,13 +503,16 @@ module Claricle
       # `report` is PNG conformance specifically, where `IssueCode` above
       # is free-text-message slugging that owes nothing to PNG at all.
       class ConformanceMapper
-        # png_conform's own `ValidationContext#add_error` hash, keyed
-        # exactly this way -- measured against the installed 0.1.4 gem,
-        # not assumed. `chunk_type` is a String on every reachable row (a
-        # real 4-byte chunk name, or the pseudo-name "SIGNATURE" for the
-        # whole-file signature check); `offset` is nil wherever the check
-        # runs before a chunk is even located, e.g. a missing IEND.
-        ISSUE_KEYS = %i[chunk_type message severity offset].freeze
+        # png_conform's own `Models::ValidationError`, read attribute by
+        # attribute -- measured against the installed 0.1.8 gem, not
+        # assumed. Up to 0.1.4 the context handed back a Hash keyed
+        # `chunk_type, message, severity, offset`; 0.1.8 builds a model
+        # instead, where the offset is `chunk_offset` and the old
+        # `values_at` reach into a Hash is gone. `chunk_type` is a String
+        # on every reachable row (a real 4-byte chunk name, or the
+        # pseudo-name "SIGNATURE" for the whole-file signature check);
+        # `chunk_offset` is nil wherever the check runs before a chunk is
+        # even located, e.g. a missing IEND.
 
         # A chunk declaring a length near the 32-bit ceiling sends the
         # delegate's own `io.read(length)` past what a single read
@@ -601,12 +604,11 @@ module Claricle
         end
 
         def self.issue_from(raw)
-          chunk_type, message, severity, offset = raw.values_at(*ISSUE_KEYS)
-          message = utf8(message)
+          message = utf8(raw.message)
 
           Models::Issue.new(
-            severity: severity.to_s, code: IssueCode.for(message), message: message,
-            location: location_for(chunk_name(chunk_type), offset)
+            severity: raw.severity.to_s, code: IssueCode.for(message), message: message,
+            location: location_for(chunk_name(raw.chunk_type), raw.chunk_offset)
           )
         end
 

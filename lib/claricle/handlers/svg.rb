@@ -54,12 +54,14 @@ module Claricle
       # refusing it.
       MAX_CONVERT_BYTES = 200 * 1024 * 1024
 
-      # svg_conform's own six, measured from `Profiles.available_profiles`
+      # svg_conform's own eight, measured from `Profiles.available_profiles`
       # on a cleared cache rather than copied from its README, and pinned
       # by a spec so a release that adds or drops one says so here. `base`
-      # is FIRST because D21 makes it what a plain `conform` runs.
-      profiles :base, :lucid_fix, :metanorma, :no_external_css,
-               :svg_1_2_rfc, :svg_1_2_rfc_with_rdf
+      # is FIRST because D21 makes it what a plain `conform` runs. The
+      # hyphen in `metanorma-sample` is its YAML's own basename: it was
+      # plain `metanorma` when this list was first measured.
+      profiles :base, :lucid_fix, :"metanorma-sample", :no_external_css, :svg_1_1_full_static,
+               :svg_1_2_rfc, :svg_1_2_rfc_with_rdf, :svg_2_secure_static
 
       # CSS absolute lengths, all defined against 1in = 96px. Computed
       # from that anchor rather than copied: 72pt, 6pc and 1in all come
@@ -120,13 +122,11 @@ module Claricle
         # ways against that fixture: constructor-only `[]`, keyword-only
         # `[]`, neither `["color_restrictions"]`. The keyword is used here
         # because it reads as an argument to the call it applies to.
-        # svg_conform's own three buckets. `ValidationResult` carries
-        # exactly these -- it takes `context.errors`, `context.warnings`
-        # and `context.validity_errors` in its constructor and drops
-        # `context.infos` on the floor, so a notice raised by a
-        # requirement cannot be reported however it is collected here.
-        # Measured on 0.2.2; `ValidationResult` has no `infos` reader.
-        BUCKETS = %i[errors warnings validity_errors].freeze
+        # svg_conform's own four buckets, each read back by `ValidationResult`:
+        # errors, warnings, validity_errors and -- from 0.2.13, which stopped
+        # dropping it in the constructor -- infos. A notice a report omits
+        # reads as a clean file.
+        BUCKETS = %i[errors warnings validity_errors infos].freeze
 
         # An issue's own `severity` is optional and usually absent:
         # `Errors::ValidationIssue#initialize` defaults it to nil, and
@@ -224,7 +224,7 @@ module Claricle
         # loads only the profile it used, and `Profiles.available_profiles`
         # answers from the cache once the cache is non-empty -- so one
         # `base` run leaves the process believing `base` is the only
-        # profile that exists, measured six before and `[:base]` after.
+        # profile that exists, measured six before and `[:base]` after on 0.2.2.
         #
         # Clearing the cache fixes that count and breaks something worse.
         # `Profiles` keys its cache in a CLASS VARIABLE shared with every
@@ -239,12 +239,12 @@ module Claricle
         # `available_profiles` cannot be the source, because once the cache
         # has collapsed it reports the collapsed list -- the very thing
         # being repaired. `Svg.profiles` is declared, not derived, so it
-        # says the same six whatever the cache currently holds.
+        # says the same eight whatever the cache currently holds.
         #
         # Idempotent and cheap when warm: every call is a cache hit.
-        # Measured cold, all six load in 54.7 ms once; a warm validation
-        # costs 0.08 ms against 0.81 ms when the cache was cleared each
-        # time, so a glob batch stops paying a reload per file.
+        # Measured cold on 0.2.2, all six then declared loaded in 54.7 ms
+        # once; a warm validation costs 0.08 ms against 0.81 ms when the
+        # cache was cleared each time.
         def self.warm_profile_cache
           Svg.supported_profiles.each { |name| ::SvgConform::Profiles.get(name) }
         end

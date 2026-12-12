@@ -1053,7 +1053,7 @@ RSpec.describe "Claricle SVG handler" do
     # fixture/profile pair is the one that produced it.
     {
       ["conform", "no_viewbox", :base, "viewbox_required"] => "error",
-      ["convert", "clip_path_attribute", :metanorma, "id_references"] => "error",
+      ["convert", "clip_path_attribute", :"metanorma-sample", "id_references"] => "error",
       ["convert", "root_style_rect", :svg_1_2_rfc, "style_promotion"] => "info"
     }.each do |(dir, name, profile, code), expected|
       it "maps real #{code} (#{profile}) to #{expected}" do
