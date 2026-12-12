@@ -227,7 +227,7 @@ module Claricle
       # report why the declared String is unusable instead of calling a
       # required value missing.
       def self.ensure_utf8(value)
-        return super unless value.is_a?(::String) && !Lutaml::Model.opal?
+        return super unless value.is_a?(::String)
 
         value.encode(Encoding::UTF_8)
       rescue EncodingError
