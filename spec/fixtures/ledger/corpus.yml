@@ -1,0 +1,748 @@
+---
+ps2svg/colors.ps:
+  status: ok
+  ledger:
+    entries:
+    - direction: ps_to_svg
+      feature: bounding box
+      kind: approximated
+      location: file
+      detail: no %%BoundingBox in the DSC header; using the default A4 page size
+    summary:
+      dropped: 0
+      approximated: 1
+ps2svg/example_full.ps:
+  status: ok
+  ledger:
+    entries:
+    - direction: ps_to_svg
+      feature: x
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    - direction: ps_to_svg
+      feature: "y"
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    - direction: ps_to_svg
+      feature: w
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    - direction: ps_to_svg
+      feature: h
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    - direction: ps_to_svg
+      feature: image
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    - direction: ps_to_svg
+      feature: shfill
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    - direction: ps_to_svg
+      feature: shfill
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    - direction: ps_to_svg
+      feature: pdict
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    - direction: ps_to_svg
+      feature: pdict
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    - direction: ps_to_svg
+      feature: makepattern
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    - direction: ps_to_svg
+      feature: pat1
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    - direction: ps_to_svg
+      feature: setpattern
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    - direction: ps_to_svg
+      feature: makepattern
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    - direction: ps_to_svg
+      feature: MyPattern
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    - direction: ps_to_svg
+      feature: setpattern
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    - direction: ps_to_svg
+      feature: x
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    - direction: ps_to_svg
+      feature: "y"
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    - direction: ps_to_svg
+      feature: h
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    - direction: ps_to_svg
+      feature: w
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    - direction: ps_to_svg
+      feature: h
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    - direction: ps_to_svg
+      feature: w
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    summary:
+      dropped: 21
+      approximated: 0
+ps2svg/file.ps:
+  status: ok
+  ledger:
+    entries: []
+    summary:
+      dropped: 0
+      approximated: 0
+ps2svg/img.ps:
+  status: ok
+  ledger:
+    entries:
+    - direction: ps_to_svg
+      feature: bind
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    - direction: ps_to_svg
+      feature: bind
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    - direction: ps_to_svg
+      feature: bind
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    - direction: ps_to_svg
+      feature: bind
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    - direction: ps_to_svg
+      feature: bind
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    - direction: ps_to_svg
+      feature: bind
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    - direction: ps_to_svg
+      feature: bind
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    - direction: ps_to_svg
+      feature: bind
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    - direction: ps_to_svg
+      feature: bind
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    - direction: ps_to_svg
+      feature: bind
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    - direction: ps_to_svg
+      feature: bind
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    - direction: ps_to_svg
+      feature: bind
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    - direction: ps_to_svg
+      feature: bind
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    - direction: ps_to_svg
+      feature: bind
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    - direction: ps_to_svg
+      feature: bind
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    - direction: ps_to_svg
+      feature: bind
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    - direction: ps_to_svg
+      feature: bind
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    - direction: ps_to_svg
+      feature: bind
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    - direction: ps_to_svg
+      feature: bind
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    - direction: ps_to_svg
+      feature: bind
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    - direction: ps_to_svg
+      feature: bind
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    - direction: ps_to_svg
+      feature: bind
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    - direction: ps_to_svg
+      feature: bind
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    - direction: ps_to_svg
+      feature: bind
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    - direction: ps_to_svg
+      feature: bind
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    - direction: ps_to_svg
+      feature: bind
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    - direction: ps_to_svg
+      feature: bind
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    - direction: ps_to_svg
+      feature: bind
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    - direction: ps_to_svg
+      feature: bind
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    - direction: ps_to_svg
+      feature: bind
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    - direction: ps_to_svg
+      feature: bind
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    - direction: ps_to_svg
+      feature: bind
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    - direction: ps_to_svg
+      feature: rectclip
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    summary:
+      dropped: 33
+      approximated: 0
+ps2svg/new_tests/01_paths.ps:
+  status: ok
+  ledger:
+    entries:
+    - direction: ps_to_svg
+      feature: evenodd
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    summary:
+      dropped: 1
+      approximated: 0
+ps2svg/new_tests/02_transforms.ps:
+  status: ok
+  ledger:
+    entries:
+    - direction: ps_to_svg
+      feature: bounding box
+      kind: approximated
+      location: file
+      detail: no %%BoundingBox in the DSC header; using the default A4 page size
+    summary:
+      dropped: 0
+      approximated: 1
+ps2svg/new_tests/03_clipping.ps:
+  status: error
+  class: Eikogram::Postscript::RenderError
+  message: 'for: zero increment'
+ps2svg/new_tests/04_text_fonts.ps:
+  status: ok
+  ledger:
+    entries:
+    - direction: ps_to_svg
+      feature: bounding box
+      kind: approximated
+      location: file
+      detail: no %%BoundingBox in the DSC header; using the default A4 page size
+    - direction: ps_to_svg
+      feature: stringwidth
+      kind: approximated
+      location: file
+      detail: font metrics unavailable; using zero advance
+    - direction: ps_to_svg
+      feature: show
+      kind: approximated
+      location: file
+      detail: StandardEncoding has no mapping for 0xE2, using U+FFFD
+    - direction: ps_to_svg
+      feature: show
+      kind: approximated
+      location: file
+      detail: StandardEncoding has no mapping for 0x80, using U+FFFD
+    - direction: ps_to_svg
+      feature: show
+      kind: approximated
+      location: file
+      detail: StandardEncoding has no mapping for 0x94, using U+FFFD
+    - direction: ps_to_svg
+      feature: show
+      kind: approximated
+      location: file
+      detail: StandardEncoding has no mapping for 0xE6, using U+FFFD
+    summary:
+      dropped: 0
+      approximated: 6
+ps2svg/new_tests/05_images.ps:
+  status: ok
+  ledger:
+    entries:
+    - direction: ps_to_svg
+      feature: bounding box
+      kind: approximated
+      location: file
+      detail: no %%BoundingBox in the DSC header; using the default A4 page size
+    - direction: ps_to_svg
+      feature: currentfile
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    - direction: ps_to_svg
+      feature: filter
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    - direction: ps_to_svg
+      feature: image
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    - direction: ps_to_svg
+      feature: currentfile
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    - direction: ps_to_svg
+      feature: filter
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    summary:
+      dropped: 5
+      approximated: 1
+ps2svg/new_tests/06_color_shading.ps:
+  status: ok
+  ledger:
+    entries:
+    - direction: ps_to_svg
+      feature: bounding box
+      kind: approximated
+      location: file
+      detail: no %%BoundingBox in the DSC header; using the default A4 page size
+    - direction: ps_to_svg
+      feature: rectclip
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    - direction: ps_to_svg
+      feature: setcolorspace
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    - direction: ps_to_svg
+      feature: rectfill
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    summary:
+      dropped: 3
+      approximated: 1
+ps2svg/new_tests/07_patterns.ps:
+  status: ok
+  ledger:
+    entries:
+    - direction: ps_to_svg
+      feature: bounding box
+      kind: approximated
+      location: file
+      detail: no %%BoundingBox in the DSC header; using the default A4 page size
+    - direction: ps_to_svg
+      feature: setpattern
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    - direction: ps_to_svg
+      feature: rectfill
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    summary:
+      dropped: 2
+      approximated: 1
+ps2svg/new_tests/08_stroke_composite.ps:
+  status: ok
+  ledger:
+    entries:
+    - direction: ps_to_svg
+      feature: bounding box
+      kind: approximated
+      location: file
+      detail: no %%BoundingBox in the DSC header; using the default A4 page size
+    - direction: ps_to_svg
+      feature: settransfer
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    summary:
+      dropped: 1
+      approximated: 1
+ps2svg/new_tests/09_page_device.ps:
+  status: ok
+  ledger:
+    entries:
+    - direction: ps_to_svg
+      feature: bounding box
+      kind: approximated
+      location: file
+      detail: no %%BoundingBox in the DSC header; using the default A4 page size
+    - direction: ps_to_svg
+      feature: initgraphics
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    - direction: ps_to_svg
+      feature: setpagedevice
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    summary:
+      dropped: 2
+      approximated: 1
+ps2svg/new_tests/10_procedures_dicts.ps:
+  status: ok
+  ledger:
+    entries:
+    - direction: ps_to_svg
+      feature: bounding box
+      kind: approximated
+      location: file
+      detail: no %%BoundingBox in the DSC header; using the default A4 page size
+    - direction: ps_to_svg
+      feature: mydict
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    - direction: ps_to_svg
+      feature: "="
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    summary:
+      dropped: 2
+      approximated: 1
+ps2svg/new_tests/11_level2_level3.ps:
+  status: error
+  class: Eikogram::Postscript::SyntaxError
+  message: unbalanced array_close
+ps2svg/new_tests/12_full_feature_test.ps:
+  status: ok
+  ledger:
+    entries:
+    - direction: ps_to_svg
+      feature: bounding box
+      kind: approximated
+      location: file
+      detail: no %%BoundingBox in the DSC header; using the default A4 page size
+    - direction: ps_to_svg
+      feature: setpattern
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    - direction: ps_to_svg
+      feature: rectfill
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    summary:
+      dropped: 2
+      approximated: 1
+ps2svg/prog.ps:
+  status: ok
+  ledger:
+    entries:
+    - direction: ps_to_svg
+      feature: x
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    - direction: ps_to_svg
+      feature: "y"
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    - direction: ps_to_svg
+      feature: h
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    - direction: ps_to_svg
+      feature: w
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    - direction: ps_to_svg
+      feature: h
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    - direction: ps_to_svg
+      feature: w
+      kind: dropped
+      location: file
+      detail: unhandled operator
+    summary:
+      dropped: 6
+      approximated: 0
+round_trip/arc/circle.svg:
+  status: ok
+  ledger:
+    entries: []
+    summary:
+      dropped: 0
+      approximated: 0
+round_trip/arc/ellipse.svg:
+  status: ok
+  ledger:
+    entries: []
+    summary:
+      dropped: 0
+      approximated: 0
+round_trip/arc/path_arc.svg:
+  status: ok
+  ledger:
+    entries: []
+    summary:
+      dropped: 0
+      approximated: 0
+round_trip/fill_stroke/fill_stroke.svg:
+  status: ok
+  ledger:
+    entries: []
+    summary:
+      dropped: 0
+      approximated: 0
+round_trip/gradient/linear.svg:
+  status: ok
+  ledger:
+    entries:
+    - direction: svg_to_ps
+      feature: paint
+      kind: approximated
+      location: element 3
+      detail: 'fill url(#linear-paint): using current color'
+    summary:
+      dropped: 0
+      approximated: 1
+round_trip/gradient/radial.svg:
+  status: ok
+  ledger:
+    entries:
+    - direction: svg_to_ps
+      feature: paint
+      kind: approximated
+      location: element 3
+      detail: 'fill url(#radial-paint): using current color'
+    summary:
+      dropped: 0
+      approximated: 1
+round_trip/line_stroke/line.svg:
+  status: ok
+  ledger:
+    entries: []
+    summary:
+      dropped: 0
+      approximated: 0
+round_trip/paint_fill/gray.svg:
+  status: ok
+  ledger:
+    entries: []
+    summary:
+      dropped: 0
+      approximated: 0
+round_trip/paint_fill/rgb.svg:
+  status: ok
+  ledger:
+    entries: []
+    summary:
+      dropped: 0
+      approximated: 0
+round_trip/path_commands/horizontal_vertical.svg:
+  status: ok
+  ledger:
+    entries: []
+    summary:
+      dropped: 0
+      approximated: 0
+round_trip/path_commands/quadratic.svg:
+  status: ok
+  ledger:
+    entries: []
+    summary:
+      dropped: 0
+      approximated: 0
+round_trip/shapes/path_lines_curves.svg:
+  status: ok
+  ledger:
+    entries: []
+    summary:
+      dropped: 0
+      approximated: 0
+round_trip/shapes/polygon.svg:
+  status: ok
+  ledger:
+    entries: []
+    summary:
+      dropped: 0
+      approximated: 0
+round_trip/shapes/polyline.svg:
+  status: ok
+  ledger:
+    entries: []
+    summary:
+      dropped: 0
+      approximated: 0
+round_trip/shapes/rect.svg:
+  status: ok
+  ledger:
+    entries: []
+    summary:
+      dropped: 0
+      approximated: 0
+round_trip/stroke_style/linecap.svg:
+  status: ok
+  ledger:
+    entries: []
+    summary:
+      dropped: 0
+      approximated: 0
+round_trip/stroke_style/linejoin.svg:
+  status: ok
+  ledger:
+    entries: []
+    summary:
+      dropped: 0
+      approximated: 0
+round_trip/text/text.svg:
+  status: ok
+  ledger:
+    entries:
+    - direction: svg_to_ps
+      feature: text
+      kind: approximated
+      location: element 2
+      detail: text bounds estimated without font metrics
+    summary:
+      dropped: 0
+      approximated: 1
+round_trip/transform/matrix.svg:
+  status: ok
+  ledger:
+    entries: []
+    summary:
+      dropped: 0
+      approximated: 0
+round_trip/transform/nested_groups.svg:
+  status: ok
+  ledger:
+    entries: []
+    summary:
+      dropped: 0
+      approximated: 0
+round_trip/transform/rotate.svg:
+  status: ok
+  ledger:
+    entries: []
+    summary:
+      dropped: 0
+      approximated: 0
+round_trip/transform/translate.svg:
+  status: ok
+  ledger:
+    entries: []
+    summary:
+      dropped: 0
+      approximated: 0

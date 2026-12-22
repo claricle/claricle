@@ -14,9 +14,9 @@ Gem::Specification.new do |spec|
     EPS, PS and PDF -- and gives one object and one set of models to work with.
     The name combines "clarity" and "particle". It inspects, checks
     conformance and converts between formats, wrapping eikogram-emf,
-    eikogram-emfsvg, eikogram-postscript, eikogram-postsvg, eikogram-svg,
-    eikogram-pdf, eikogram-svg-conform and eikopixel-png behind a single
-    interface.
+    eikogram-postscript, eikogram-svg, eikogram-pdf, eikogram-svg-conform
+    and eikopixel-png behind a single interface. The EMF <-> SVG and the
+    PostScript <-> SVG transformers are part of this gem.
   HEREDOC
 
   spec.homepage = "https://github.com/claricle/claricle"
@@ -39,15 +39,19 @@ Gem::Specification.new do |spec|
   spec.executables = spec.files.grep(%r{\Aexe/}) { |f| File.basename(f) }
   spec.require_paths = ["lib"]
 
-  spec.add_dependency "eikogram-emf", "~> 0.2"
-  spec.add_dependency "eikogram-emfsvg", "~> 0.1.2"
+  spec.add_dependency "base64"
+  spec.add_dependency "bigdecimal"
+  spec.add_dependency "eikogram-emf", "~> 0.2", ">= 0.2.0"
   spec.add_dependency "eikogram-pdf", "~> 0.8.0"
   spec.add_dependency "eikogram-postscript", "~> 0.2.0"
-  spec.add_dependency "eikogram-postsvg", "~> 0.3.0"
-  spec.add_dependency "eikogram-svg", "~> 0.13.0"
+  spec.add_dependency "eikogram-svg", "~> 0.14.0"
   spec.add_dependency "eikogram-svg-conform", "~> 0.2.2"
   spec.add_dependency "eikopixel-png", "~> 0.2.0"
+  spec.add_dependency "fontisan", "~> 0.4.48"
+  spec.add_dependency "leptris", "~> 1.10.1"
+  spec.add_dependency "libpng", "~> 1.6"
   spec.add_dependency "lutaml", "~> 0.12.0"
+  spec.add_dependency "parslet"
   spec.add_dependency "rexml", "~> 3.4.4"
   spec.add_dependency "thor", "~> 1.2"
 end

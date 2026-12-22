@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 595 842" width="595" height="842">
+<g transform="translate(0 842) scale(1 -1)">
+<text transform="scale(1 -1)" x="72" y="-740" font-family="Times-Roman" font-size="18" fill="#000000">Text &amp; Font tests</text>
+<text transform="scale(1 -1)" x="72" y="-700" font-family="Times-Roman" font-size="18" fill="#000000">Hello, PostScript!</text>
+<text transform="scale(1 -1)" x="200" y="-650" font-family="Helvetica" font-size="24" fill="#000000">Scaled Helvetica</text>
+<text transform="scale(1 -1)" x="72" y="-620" font-family="Times-Roman" font-size="16" fill="#000000">10</text>
+<text transform="scale(1 -1)" x="72" y="-580" font-family="Helvetica-Bold" font-size="14" fill="#000000">Accented: cafˆ&#39; ��� �‚‹Ł&#39;ƒ</text>
+</g>
+</svg>

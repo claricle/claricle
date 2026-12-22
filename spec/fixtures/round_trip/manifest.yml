@@ -1,0 +1,56 @@
+# Markers record mismatches measured on main with PR #19 (gsave/grestore)
+# merged. Each known_gap names the plan task that fixes it.
+fixtures:
+  - file: path_commands/horizontal_vertical.svg
+    family: path_commands
+  - file: path_commands/quadratic.svg
+    family: path_commands
+  - file: shapes/rect.svg
+    family: shapes
+  - file: shapes/polygon.svg
+    family: shapes
+  - file: shapes/polyline.svg
+    family: shapes
+  - file: shapes/path_lines_curves.svg
+    family: shapes
+  - file: line_stroke/line.svg
+    family: line_stroke
+  - file: arc/circle.svg
+    family: arc
+  - file: arc/ellipse.svg
+    family: arc
+  - file: arc/path_arc.svg
+    family: arc
+  - file: paint_fill/gray.svg
+    family: paint_fill
+  - file: paint_fill/rgb.svg
+    family: paint_fill
+  - file: fill_stroke/fill_stroke.svg
+    family: fill_stroke
+  - file: stroke_style/linecap.svg
+    family: stroke_style
+  - file: stroke_style/linejoin.svg
+    family: stroke_style
+  - file: text/text.svg
+    family: text
+  - file: transform/translate.svg
+    family: transform
+  - file: transform/rotate.svg
+    family: transform
+  - file: transform/matrix.svg
+    family: transform
+    svg:
+      known_gap: The PS-to-SVG transform decomposition drops the matrix shear component, changing absolute geometry.
+  - file: transform/nested_groups.svg
+    family: transform
+  - file: gradient/linear.svg
+    family: gradient
+    # Model diff is empty: paint is flattened before serialization. The
+    # contract checks this non_goal separately on the SVG leg, strict-pending.
+    svg:
+      non_goal: url() paint is permanently flattened to a plain fill (black today).
+  - file: gradient/radial.svg
+    family: gradient
+    # As with linear gradients, the model leg is green; loss is SVG-only.
+    svg:
+      non_goal: url() paint is permanently flattened to a plain fill (black today).

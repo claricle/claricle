@@ -695,7 +695,7 @@ module Claricle
       # before this call.
       def convert_content(content, to)
         PostscriptFidelity.convert(content, to) do |svg|
-          EmfHeader.seal(to, ::Eikogram::Svg::Svg.from_content(svg).public_send(CONVERT_TARGET_METHODS.fetch(to)).content)
+          EmfHeader.seal(to, ::Claricle::Backends::Svg.from_content(svg).public_send(CONVERT_TARGET_METHODS.fetch(to)).content)
         end
       rescue StandardError => e
         raise ConversionError, "#{e.class}: #{e.message}"

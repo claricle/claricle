@@ -1,0 +1,8 @@
+The Postsvg Test font (postsvg-test.ttf) is an original test fixture.
+To the extent possible under law, its authors have waived all copyright
+and related or neighboring rights under CC0 1.0 Universal:
+https://creativecommons.org/publicdomain/zero/1.0/
+
+postsvg-metrics.ttf and postsvg-metrics.otf are original test data built
+by scripts/build_test_fonts.rb and licensed under the repository's
+BSD 3-Clause license (see LICENSE at the repository root).
