@@ -2,6 +2,54 @@ AllCops:
   TargetRubyVersion: 3.3
   NewCops: enable
   SuggestExtensions: false
+  # The absorbed EMF <-> SVG and PostScript <-> SVG transformers keep the
+  # lint state they carried in their source repositories (and their specs
+  # and spec support keep theirs); the rest of claricle is linted.
+  inherit_mode:
+    merge:
+      - Exclude
+  Exclude:
+    - 'lib/claricle/emfsvg.rb'
+    - 'lib/claricle/emfsvg/**/*'
+    - 'lib/claricle/postsvg.rb'
+    - 'lib/claricle/postsvg/**/*'
+    - 'spec/claricle/emfsvg_spec.rb'
+    - 'spec/claricle/emfsvg/**/*'
+    - 'spec/claricle/postsvg_spec.rb'
+    - 'spec/claricle/postsvg/**/*'
+    - 'spec/support/fuzz/**/*'
+    - 'spec/support/round_trip/**/*'
+    - 'spec/support/postsvg_fuzz.rb'
+    - 'spec/support/postsvg_helper.rb'
+    - 'spec/support/postsvg_ledger.rb'
+    - 'spec/support/emfsvg_helper.rb'
+    - 'spec/support/canonical_cosmetic_dash_conversion.rb'
+    - 'spec/support/canonical_path_conversion.rb'
+    - 'spec/support/closed_filled_path_helpers.rb'
+    - 'spec/support/cosmetic_dash_parity_helpers.rb'
+    - 'spec/support/drawing_hint_helpers.rb'
+    - 'spec/support/elliptical_arc_fallback.rb'
+    - 'spec/support/emfsvg_fixture_mutations.rb'
+    - 'spec/support/emfsvg_output_inputs.rb'
+    - 'spec/support/filled_curve_path_action_helpers.rb'
+    - 'spec/support/font_qualification_fixture.rb'
+    - 'spec/support/golden_regeneration.rb'
+    - 'spec/support/golden_regeneration_fixture.rb'
+    - 'spec/support/golden_regeneration_subprocess.rb'
+    - 'spec/support/legacy_header_helpers.rb'
+    - 'spec/support/orphan_path_helpers.rb'
+    - 'spec/support/parity_comparison.rb'
+    - 'spec/support/parity_corpus.rb'
+    - 'spec/support/parity_inventory_fixture.rb'
+    - 'spec/support/polybezier_path_helpers.rb'
+    - 'spec/support/quirk_normalization.rb'
+    - 'spec/support/runtime_helpers.rb'
+    - 'spec/support/runtime_isolation_fixture.rb'
+    - 'spec/support/svg_coordinate_scaling_helpers.rb'
+    - 'spec/support/svg_matcher.rb'
+    - 'spec/support/text_alignment_helpers.rb'
+    - 'spec/support/text_state_reuse_helpers.rb'
+    - 'spec/support/unused_clip_definition_helpers.rb'
 
 Style/StringLiterals:
   EnforcedStyle: double_quotes

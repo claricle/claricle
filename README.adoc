@@ -437,6 +437,8 @@ The public surface is `Claricle.detect`, `Claricle.conform?`,
 `Claricle::Image`,
 `Claricle::BatchResult`,
 `Claricle::Cli` (including `Cli::Runner` and `Runner::Status`),
+`Claricle::Backends` (the conversion glue), the absorbed transformer
+namespaces `Claricle::Emfsvg` and `Claricle::Postsvg`,
 `Claricle::VERSION`, the error classes, the model classes
 `Models::BatchError`, `Models::BatchItem`, `Models::FormatCapability`,
 `Models::Inspection`, `Models::Issue`, `Models::Location` and `Models::Report`, and the two

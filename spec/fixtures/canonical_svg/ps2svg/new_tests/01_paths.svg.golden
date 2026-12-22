@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 612 792" width="612" height="792">
+<g transform="translate(0 792) scale(1 -1)">
+<text transform="scale(1 -1)" x="72" y="-720" font-family="Times-Roman" font-size="14" fill="#000000">Times-Roman</text>
+<path d="M 100 600 L 200 600 L 200 500 L 100 500 Z" fill="none" stroke="#000000" stroke-width="2" />
+<path d="M 300 600 C 400 600 350 500 450 500" fill="none" stroke="#000000" stroke-width="2" />
+<path d="M 100 400 L 220 520 L 340 400 L 220 280 Z" fill="#000000" stroke-width="2" />
+<path d="M 300 350 L 380 430 L 300 430 L 380 350 Z" fill="#999999" stroke-width="2" />
+<!-- unhandled operator: evenodd -->
+<path d="M 300 350 L 380 430 L 300 430 L 380 350 Z M 300 250 L 380 330 L 300 330 L 380 250 Z" fill="#000000" stroke-width="2" />
+</g>
+</svg>

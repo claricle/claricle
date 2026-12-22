@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 595 842" width="595" height="842">
+<g transform="translate(0 842) scale(1 -1)">
+<text transform="scale(1 -1)" x="72" y="-740" font-family="Helvetica" font-size="12" fill="#000000">Stroke/composite tests</text>
+<path d="M 100 680 L 200 680 L 300 680" fill="none" stroke="#000000" stroke-width="2" stroke-linejoin="round" />
+<path d="M 100 640 L 300 640" fill="none" stroke="#000000" stroke-width="2" stroke-linejoin="round" />
+<!-- unhandled operator: settransfer -->
+</g>
+</svg>

@@ -1,0 +1,138 @@
+---
+fixtures:
+  ps2svg/new_tests/01_paths.ps:
+    status: ok
+    golden: ps2svg/new_tests/01_paths.svg.golden
+    sha256: d8311cc71e3635a0112dc5bd278dbaf57c5e653c2c4e295e647fdc048e4b94b3
+  ps2svg/new_tests/02_transforms.ps:
+    status: ok
+    golden: ps2svg/new_tests/02_transforms.svg.golden
+    sha256: 94bd571544e0c879647ef9d84939bdeaccc0863aa9965e8f89e5e37f58f9e823
+  ps2svg/new_tests/03_clipping.ps:
+    status: error
+    class: Eikogram::Postscript::RenderError
+    message: 'for: zero increment'
+  ps2svg/new_tests/04_text_fonts.ps:
+    status: ok
+    golden: ps2svg/new_tests/04_text_fonts.svg.golden
+    sha256: e328692ffd10e4118e4a1355ebbb35160e8f8002f0c852921ec9e5ec4e5158a4
+  ps2svg/new_tests/05_images.ps:
+    status: ok
+    golden: ps2svg/new_tests/05_images.svg.golden
+    sha256: 48fd1234f899a8b3c4bb3cdba08cea7918d31923d22c486464cd401cb8ec0b89
+  ps2svg/new_tests/06_color_shading.ps:
+    status: ok
+    golden: ps2svg/new_tests/06_color_shading.svg.golden
+    sha256: 85d32b6f0d2547b5877e29a5d7b30e09838ed2555905fab45b9787c1b92aa9b3
+  ps2svg/new_tests/07_patterns.ps:
+    status: ok
+    golden: ps2svg/new_tests/07_patterns.svg.golden
+    sha256: 50a733ce938ca1adc531a64aa558c863f51dee94b3700ad7c452bfd319da29b1
+  ps2svg/new_tests/08_stroke_composite.ps:
+    status: ok
+    golden: ps2svg/new_tests/08_stroke_composite.svg.golden
+    sha256: 6f8d9d327544be24d23dfe3af7e7479c362e716578d05490e2a4c05833d16746
+  ps2svg/new_tests/09_page_device.ps:
+    status: ok
+    golden: ps2svg/new_tests/09_page_device.svg.golden
+    sha256: 29b783cbae358d69e42c1936df70d937bc7db696a34d1d6098bb0ad595a5b9e6
+  ps2svg/new_tests/10_procedures_dicts.ps:
+    status: ok
+    golden: ps2svg/new_tests/10_procedures_dicts.svg.golden
+    sha256: 5482a537e04797be5da436d7cbcbc2e216186dd41fab392915e59f0aa3b11050
+  ps2svg/new_tests/11_level2_level3.ps:
+    status: error
+    class: Eikogram::Postscript::SyntaxError
+    message: unbalanced array_close
+  ps2svg/new_tests/12_full_feature_test.ps:
+    status: ok
+    golden: ps2svg/new_tests/12_full_feature_test.svg.golden
+    sha256: af67f11cf0424b13e8670e329e9978f35424301bd923856dc5a58a3fe2e8cab8
+  round_trip/arc/circle.ps.golden:
+    status: ok
+    golden: round_trip/arc/circle.svg.golden
+    sha256: 5f27f1b6ee049753fa1a34e6c159c0dc4e1186b3f3e795bc48f52d171fdd95f2
+  round_trip/arc/ellipse.ps.golden:
+    status: ok
+    golden: round_trip/arc/ellipse.svg.golden
+    sha256: a7e140416c6074288c4351f7fbb183b1497b75e31360fa4299bcc3d700f4eca3
+  round_trip/arc/path_arc.ps.golden:
+    status: ok
+    golden: round_trip/arc/path_arc.svg.golden
+    sha256: 26503c2a1eb57529fa2ef734678502707482bf9c982be620ef0a946833b50a81
+  round_trip/fill_stroke/fill_stroke.ps.golden:
+    status: ok
+    golden: round_trip/fill_stroke/fill_stroke.svg.golden
+    sha256: 812f05d71f4c13abaeed11be259e4ce057c4f0d06f41e576a16aad98a57bd7f1
+  round_trip/gradient/linear.ps.golden:
+    status: ok
+    golden: round_trip/gradient/linear.svg.golden
+    sha256: b3b0b14b4aa8925b49ac06a0c1d89fb63868353e7bf3cce21d9285cbb08df044
+  round_trip/gradient/radial.ps.golden:
+    status: ok
+    golden: round_trip/gradient/radial.svg.golden
+    sha256: 0fc5e652e09bab5cdc3e592976020d9b107f15853f447016454d1446a0b53d44
+  round_trip/line_stroke/line.ps.golden:
+    status: ok
+    golden: round_trip/line_stroke/line.svg.golden
+    sha256: 748139e6a2f6092a4f00ae99ce3f0050972fef30027fbae73f2c8660e0f6c9b4
+  round_trip/paint_fill/gray.ps.golden:
+    status: ok
+    golden: round_trip/paint_fill/gray.svg.golden
+    sha256: d6388674e3855c69710fedaaa99ebb9c1c511625eaefa90c013d90ab1975e421
+  round_trip/paint_fill/rgb.ps.golden:
+    status: ok
+    golden: round_trip/paint_fill/rgb.svg.golden
+    sha256: 57f7ff31a6bd0623eca29cbca303c293dfc932f7061c663d2961d3886240f24c
+  round_trip/path_commands/horizontal_vertical.ps.golden:
+    status: ok
+    golden: round_trip/path_commands/horizontal_vertical.svg.golden
+    sha256: 3499974788da7cbdf50046d2d524a9527cb736bf78a95434f6410d15fb3c9357
+  round_trip/path_commands/quadratic.ps.golden:
+    status: ok
+    golden: round_trip/path_commands/quadratic.svg.golden
+    sha256: e9f8d4c32544ee009cd167eb7efa438b2561d84a86b708d2513b6994352016f5
+  round_trip/shapes/path_lines_curves.ps.golden:
+    status: ok
+    golden: round_trip/shapes/path_lines_curves.svg.golden
+    sha256: 1407b389938fec7c7f88ed3ab4101cf2c1c9b4f49f949cd6141ee05f4dc7d1de
+  round_trip/shapes/polygon.ps.golden:
+    status: ok
+    golden: round_trip/shapes/polygon.svg.golden
+    sha256: 10b8517663835f638aba2fd102608fce0870a9bf7350705fb1c82c74c2ec745e
+  round_trip/shapes/polyline.ps.golden:
+    status: ok
+    golden: round_trip/shapes/polyline.svg.golden
+    sha256: 9af95c2072e5722127136ceb3beda7cdc5b00e903057f061c1ac6376ecac8ac1
+  round_trip/shapes/rect.ps.golden:
+    status: ok
+    golden: round_trip/shapes/rect.svg.golden
+    sha256: 507a871e87dcedb9e51a1ddec2655a25fda3331ae6158c49b2a42886bf5e74c6
+  round_trip/stroke_style/linecap.ps.golden:
+    status: ok
+    golden: round_trip/stroke_style/linecap.svg.golden
+    sha256: 8496dfb39b79631e31a0aff4386a14823538350fe787a297057ffbe36ec057b2
+  round_trip/stroke_style/linejoin.ps.golden:
+    status: ok
+    golden: round_trip/stroke_style/linejoin.svg.golden
+    sha256: c6fa5ebab58fc3fd2b88a52ed69bc1ba25ee3a2932af30d5e190aa2c71e54082
+  round_trip/text/text.ps.golden:
+    status: ok
+    golden: round_trip/text/text.svg.golden
+    sha256: aed20dc6870106b5ebbccb84122d849e2b00ad0d16ae0bd3fc737edb67e28993
+  round_trip/transform/matrix.ps.golden:
+    status: ok
+    golden: round_trip/transform/matrix.svg.golden
+    sha256: 5d1011a30290fbf62693094da9f5fec9057ef13a4d88d1c21ed424ede19efbb5
+  round_trip/transform/nested_groups.ps.golden:
+    status: ok
+    golden: round_trip/transform/nested_groups.svg.golden
+    sha256: 206fb3a4f60d8a7511e566261651102f3f605c6721626acb0dcf8aa070b76e0f
+  round_trip/transform/rotate.ps.golden:
+    status: ok
+    golden: round_trip/transform/rotate.svg.golden
+    sha256: 8051a7d28690fc1e17e518a419be715abdef815cc2c70e7dfbc60910178a8191
+  round_trip/transform/translate.ps.golden:
+    status: ok
+    golden: round_trip/transform/translate.svg.golden
+    sha256: 359b513ec1545d79ed4560d62572f654a98d4985938edf3ac228f0ffd694251c

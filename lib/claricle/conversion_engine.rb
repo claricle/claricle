@@ -8,10 +8,11 @@ module Claricle
 
     def load!
       require "eikogram-emf"
-      require "eikogram-emfsvg"
       require "eikogram-postscript"
-      require "eikogram-postsvg"
       require "eikogram-svg"
+      require_relative "emfsvg"
+      require_relative "postsvg"
+      require_relative "backends"
 
       # The PostScript operator catalogue is autoloaded per category;
       # loading every category once prevents a cold process from failing

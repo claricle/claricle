@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 595 842" width="595" height="842">
+<g transform="translate(0 842) scale(1 -1)">
+<text transform="scale(1 -1)" x="72" y="-740" font-family="Helvetica" font-size="12" fill="#000000">Color &amp; Shading tests</text>
+<!-- unhandled operator: rectclip -->
+<g transform="translate(72 680)">
+<path d="M 0 0 L 200 0 L 200 100 L 0 100 Z" fill="#00ff00" />
+</g>
+<!-- unhandled operator: setcolorspace -->
+<!-- unhandled operator: rectfill -->
+</g>
+</svg>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 100" width="120" height="100">
+<g transform="translate(0 100) scale(1 -1)">
+<g transform="translate(60 50) scale(1.8 -1)">
+<path d="M 25 0 A 25 25 0 1 1 -25 0 A 25 25 0 1 1 25 0 Z" fill="#33aa88" />
+</g>
+</g>
+</svg>

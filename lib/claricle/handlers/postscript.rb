@@ -941,9 +941,9 @@ module Claricle
     # `module_function` rather than a class with instance methods -- there
     # is no state to hold between calls, matching MetafileConvert.
     module PostscriptConvert
-      # Symbol -> the vectory class name that owns that SOURCE format. The
+      # Symbol -> the backend class name that owns that SOURCE format. The
       # class itself is resolved only after ConversionEngine loads vectory.
-      DELEGATE_CLASS_NAMES = { eps: "Eikogram::Svg::Eps", ps: "Eikogram::Svg::Ps" }.freeze
+      DELEGATE_CLASS_NAMES = { eps: "Claricle::Backends::Eps", ps: "Claricle::Backends::Ps" }.freeze
 
       # Symbol -> the vectory method it dispatches to, matching
       # Handlers::Svg's own CONVERT_TARGET_METHODS convention for the same

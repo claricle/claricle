@@ -1,0 +1,35 @@
+%!PS-Adobe-3.0
+%%Creator: Eikogram::Postscript 0.2.1
+%%BoundingBox: 0 0 120 100
+%%Title: Translated by Claricle::Postsvg 0.2.5
+%%LanguageLevel: 3
+%%EndComments
+0
+100
+translate
+1
+-1
+scale
+gsave
+newpath
+20
+15
+moveto
+80
+0
+rlineto
+0
+70
+rlineto
+-80
+0
+rlineto
+closepath
+0.2
+0.4
+0.6
+setrgbcolor
+fill
+grestore
+showpage
+%%EOF

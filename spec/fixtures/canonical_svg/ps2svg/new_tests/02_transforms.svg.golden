@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 595 842" width="595" height="842">
+<g transform="translate(0 842) scale(1 -1)">
+<text transform="scale(1 -1)" x="72" y="-740" font-family="Times-Roman" font-size="12" fill="#000000">Transforms: CTM tests</text>
+<g transform="translate(50 50) scale(50 50)">
+<path d="M 0 0 L 1 0 L 1 1 L 0 1 Z" fill="#000000" />
+</g>
+<g transform="translate(200 150) rotate(30) scale(60 60)">
+<path d="M 0 0 L 1 0 L 1 1 L 0 1 Z" fill="#000000" />
+</g>
+<g transform="translate(350 150) rotate(21.8014) scale(75.3923 64.9934)">
+<path d="M 0 0 L 1 0 L 1 1 L 0 1 Z" fill="#000000" />
+</g>
+</g>
+</svg>

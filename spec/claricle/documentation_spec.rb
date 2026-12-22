@@ -5,6 +5,7 @@ require "stringio"
 require "timeout"
 require "tmpdir"
 require "yaml"
+require "claricle/backends"
 
 # Asserts that a snippet or claim is still IN the README, so renaming
 # `image.format` to `image.formatt` in the docs turns these red instead of
@@ -378,18 +379,27 @@ RSpec.describe "the documentation" do
     # A constant pointing back up would recurse to `SystemStackError`,
     # which fails this example rather than hiding in it. Nothing under
     # `Claricle` does today.
+    # The absorbed EMF <-> SVG and PostScript <-> SVG transformer namespaces
+    # are public entry points of their own; their internal constant trees
+    # belong to the absorbed code and are not enumerated here.
     def surface_of(namespace)
       namespace.constants(false).sort.each_with_object({}) do |name, tree|
         value = namespace.const_get(name)
-        tree[name] = value.is_a?(Module) ? surface_of(value) : nil
+        tree[name] = if namespace == Claricle && %i[Emfsvg Postsvg].include?(name)
+                       nil
+                     elsif value.is_a?(Module)
+                       surface_of(value)
+                     end
       end
     end
 
     it "leaves exactly the documented public surface, at every depth" do
       expect(surface_of(Claricle)).to eq(
+        Backends: { Emf: {}, Eps: {}, Image: {}, Postscript: {}, Ps: {}, Svg: {} },
         BatchResult: {},
         Cli: { Runner: { Status: {} } },
         ConversionError: {},
+        Emfsvg: nil,
         Error: {},
         Image: {},
         InvocationError: {},
@@ -403,6 +413,7 @@ RSpec.describe "the documentation" do
           Location: {},
           Report: {}
         },
+        Postsvg: nil,
         UnknownFormat: {},
         UnsupportedFormat: {},
         UnsupportedProfile: {},
@@ -440,7 +451,10 @@ RSpec.describe "the documentation" do
              "`Claricle.convert`, `Claricle.convert_batch`, `Claricle::Image`, " \
              "`Claricle::BatchResult`, " \
              "`Claricle::Cli` (including `Cli::Runner` and " \
-             "`Runner::Status`), `Claricle::VERSION`, the error classes, " \
+             "`Runner::Status`), `Claricle::Backends` (the conversion glue), " \
+             "the absorbed transformer namespaces `Claricle::Emfsvg` and " \
+             "`Claricle::Postsvg`, " \
+             "`Claricle::VERSION`, the error classes, " \
              "the model classes `Models::BatchError`, `Models::BatchItem`, " \
              "`Models::FormatCapability`, `Models::Inspection`, `Models::Issue`, " \
              "`Models::Location` and `Models::Report`, and the two " \
@@ -511,21 +525,11 @@ RSpec.describe "the documentation" do
       expect(dependency.requirement).not_to be_satisfied_by(Gem::Version.new("2.0.0"))
     end
 
-    it "constrains the measured conversion engine lines directly" do
-      {
-        "eikogram-emfsvg" => %w[0.1.1 0.1.2 0.2.0],
-        "eikogram-postsvg" => %w[0.2.9 0.3.0 0.4.0]
-      }.each do |name, (previous, reviewed, next_minor)|
-        dependency = spec.runtime_dependencies.find { |item| item.name == name }
+    it "no longer depends on the absorbed transformer gems" do
+      names = spec.runtime_dependencies.map(&:name)
 
-        expect(dependency).not_to be_nil
-        expect(dependency.requirement)
-          .not_to be_satisfied_by(Gem::Version.new(previous))
-        expect(dependency.requirement)
-          .to be_satisfied_by(Gem::Version.new(reviewed))
-        expect(dependency.requirement)
-          .not_to be_satisfied_by(Gem::Version.new(next_minor))
-      end
+      expect(names).not_to include("eikogram-emfsvg", "eikogram-postsvg")
+      expect(names).to include("eikogram-svg")
     end
 
     # Published metadata, so a wrong URL here is what a user lands on from
