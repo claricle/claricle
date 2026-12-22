@@ -1,10 +1,10 @@
 # frozen_string_literal: true
 
-require "png_conform"
+require "eikopixel-png"
 require "zlib"
 
 # `AncillaryBoundsGuard` (a private nested class inside `Handlers::Png`)
-# runs before png_conform's own iCCP/zTXt/iTXt validators ever see the
+# runs before eikopixel-png's own iCCP/zTXt/iTXt validators ever see the
 # file -- each calls `Zlib::Inflate.inflate` on attacker-controlled bytes
 # with no output bound (measured against the installed 0.1.4 gem). A
 # 1,043,730-byte PNG built the same way as `iccp_chunk` below, carrying a
@@ -70,7 +70,7 @@ RSpec.describe "Claricle PNG handler's decompression bound" do
   end
 
   it "flags an iCCP chunk whose payload decompresses past the ceiling, without ever calling the delegate" do
-    expect(PngConform::Services::ValidationService).not_to receive(:new)
+    expect(Eikopixel::Png::Services::ValidationService).not_to receive(:new)
     bomb = iccp_chunk(deflated(max_decompressed_bytes + 1))
     report = conform_image(png_with_trailing(bomb + chunk("IEND", ""))).conformance_report
 
@@ -88,7 +88,7 @@ RSpec.describe "Claricle PNG handler's decompression bound" do
   # three watched types gets its own example because each has a different
   # byte layout to get right, not because the assertion differs.
   it "flags a zTXt chunk the same way" do
-    expect(PngConform::Services::ValidationService).not_to receive(:new)
+    expect(Eikopixel::Png::Services::ValidationService).not_to receive(:new)
     bomb = ztxt_chunk(deflated(max_decompressed_bytes + 1))
     report = conform_image(png_with_trailing(bomb + chunk("IEND", ""))).conformance_report
 
@@ -98,7 +98,7 @@ RSpec.describe "Claricle PNG handler's decompression bound" do
   end
 
   it "flags a compressed iTXt chunk the same way" do
-    expect(PngConform::Services::ValidationService).not_to receive(:new)
+    expect(Eikopixel::Png::Services::ValidationService).not_to receive(:new)
     bomb = itxt_chunk(deflated(max_decompressed_bytes + 1))
     report = conform_image(png_with_trailing(bomb + chunk("IEND", ""))).conformance_report
 
@@ -112,7 +112,7 @@ RSpec.describe "Claricle PNG handler's decompression bound" do
   # decompress plain text. The payload here is the bomb's own bytes, a
   # valid oversized deflate stream, carried with the compression flag set
   # to 0. Only checking that flag before attempting decompression --
-  # exactly like png_conform's own `compressed?` gate -- keeps this from
+  # exactly like eikopixel-png's own `compressed?` gate -- keeps this from
   # being flagged.
   it "does not decompress an uncompressed iTXt chunk, even one whose raw bytes are an oversized deflate stream" do
     bomb_shaped_bytes = deflated(max_decompressed_bytes + 1)
@@ -145,7 +145,7 @@ RSpec.describe "Claricle PNG handler's decompression bound" do
   # several chunks that are each individually safe can still sum past it
   # -- measured against the real delegate,
   # eight 32 MiB zTXt chunks (each well under the ceiling alone) drove a
-  # 654 MB peak RSS from a 261,196-byte file, because png_conform's own
+  # 654 MB peak RSS from a 261,196-byte file, because eikopixel-png's own
   # `zTXt`/`iTXt` validators retain every chunk's decompressed text in one
   # growing array across the whole file, not one at a time.
   #
@@ -201,7 +201,7 @@ RSpec.describe "Claricle PNG handler's decompression bound" do
   # A chunk that DECOMPRESSES cleanly but that the real validator still
   # rejects (bad CRC, a compression method other than 0, or -- iTXt only
   # -- non-UTF-8 decompressed text) must not contribute either, for the
-  # same reason a checksum-truncated one must not: png_conform's own
+  # same reason a checksum-truncated one must not: eikopixel-png's own
   # validators check these FIRST (`check_crc` before anything else in all
   # three, `check_compression_method`/`check_compression_flags` before
   # decompressing, iTXt's `check_decompression` rejecting invalid UTF-8
@@ -250,12 +250,12 @@ RSpec.describe "Claricle PNG handler's decompression bound" do
 
   # The proof this bound does not refuse a legitimate large profile:
   # structurally valid (128-byte header, "acsp" at the ICC signature
-  # offset png_conform itself checks), decompresses to 40 MiB -- 24 MiB
+  # offset eikopixel-png itself checks), decompresses to 40 MiB -- 24 MiB
   # under the ceiling -- and is highly compressible so the PNG carrying it
   # stays small. Reaches the REAL delegate (no stub), and its own report
   # is what is asserted, not merely "the guard let it through".
   #
-  # png_conform 0.1.8 imposes a byte limit of its own on decompressed data
+  # eikopixel-png 0.1.8 imposes a byte limit of its own on decompressed data
   # (measured: 1 MiB), so a 40 MiB profile is the delegate's refusal now
   # rather than the iCCP note 0.1.4 reported. Both halves still hold, and
   # they are the two halves that matter: claricle's ceiling stays silent,
@@ -309,7 +309,7 @@ RSpec.describe "Claricle PNG handler's decompression bound" do
     expect(report.issues.map(&:code)).not_to include("png.decompression_bound_exceeded")
   end
 
-  # Pins the fix for a bypass found while designing this guard: png_conform
+  # Pins the fix for a bypass found while designing this guard: eikopixel-png
   # does not stop at IEND (measured directly -- a zTXt chunk appended
   # after a complete PNG's IEND is still inflated and reported), so a
   # guard that stopped scanning there would miss a bomb chunk placed after
@@ -324,7 +324,7 @@ RSpec.describe "Claricle PNG handler's decompression bound" do
   # about the same chunk. This example is only about the bound-exceeded
   # issue still firing past IEND, not about it being the sole issue.
   it "still flags a bomb-shaped zTXt chunk placed after IEND" do
-    expect(PngConform::Services::ValidationService).not_to receive(:new)
+    expect(Eikopixel::Png::Services::ValidationService).not_to receive(:new)
     idat = chunk("IDAT", Zlib::Deflate.deflate("\x00" * 3))
     bomb = ztxt_chunk(deflated(max_decompressed_bytes + 1))
     bytes = png_with_trailing(idat + chunk("IEND", "") + bomb)
@@ -336,7 +336,7 @@ RSpec.describe "Claricle PNG handler's decompression bound" do
     )
   end
 
-  # A pre-existing, out-of-scope png_conform defect, found while designing
+  # A pre-existing, out-of-scope eikopixel-png defect, found while designing
   # this guard (not introduced by it): this exact payload shape raises
   # `NoMethodError` deep inside the real delegate's own
   # `check_compression_method` (`nil.ord`, off this repo's

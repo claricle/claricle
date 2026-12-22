@@ -15,7 +15,7 @@ Gem::Specification.new do |spec|
     The name combines "clarity" and "particle". It inspects, checks
     conformance and converts between formats, wrapping eikogram-emf,
     eikogram-emfsvg, eikogram-postscript, eikogram-postsvg, eikogram-svg,
-    eikogram-pdf, eikogram-svg-conform and png_conform behind a single
+    eikogram-pdf, eikogram-svg-conform and eikopixel-png behind a single
     interface.
   HEREDOC
 
@@ -46,8 +46,8 @@ Gem::Specification.new do |spec|
   spec.add_dependency "eikogram-postsvg", "~> 0.3.0"
   spec.add_dependency "eikogram-svg", "~> 0.13.0"
   spec.add_dependency "eikogram-svg-conform", "~> 0.2.2"
+  spec.add_dependency "eikopixel-png", "~> 0.2.0"
   spec.add_dependency "lutaml", "~> 0.12.0"
-  spec.add_dependency "png_conform", "~> 0.1.4"
   spec.add_dependency "rexml", "~> 3.4.4"
   spec.add_dependency "thor", "~> 1.2"
 end
