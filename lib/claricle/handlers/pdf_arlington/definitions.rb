@@ -27,8 +27,8 @@ module Claricle
         end
 
         def load(name)
-          ::Pdfrb::Arlington::Loader.object_definition(name)
-        rescue ::Pdfrb::Error
+          ::Eikogram::Pdf::Arlington::Loader.object_definition(name)
+        rescue ::Eikogram::Pdf::Error
           nil
         end
 

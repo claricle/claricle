@@ -201,7 +201,7 @@ module Claricle
         def self.malformed_report(path, error)
           Models::Report.new(
             source_path: path, format: "svg",
-            validator_version: ::SvgConform::VERSION,
+            validator_version: ::Eikogram::SvgConform::VERSION,
             issues: [Models::Issue.new(
               severity: "error", code: "svg.not_well_formed",
               message: "the document is not well-formed XML: #{error.message.lines.first.to_s.strip}"
@@ -211,11 +211,11 @@ module Claricle
 
         def self.report_for(image, path, profile)
           warm_profile_cache
-          result = ::SvgConform::Validator.new.validate_file(path, profile: profile)
+          result = ::Eikogram::SvgConform::Validator.new.validate_file(path, profile: profile)
 
           Models::Report.new(
             source_path: image.path, format: image.format.to_s,
-            profile: profile.to_s, validator_version: ::SvgConform::VERSION,
+            profile: profile.to_s, validator_version: ::Eikogram::SvgConform::VERSION,
             issues: issues_from(result, profile: profile)
           )
         end
@@ -246,7 +246,7 @@ module Claricle
         # once; a warm validation costs 0.08 ms against 0.81 ms when the
         # cache was cleared each time.
         def self.warm_profile_cache
-          Svg.supported_profiles.each { |name| ::SvgConform::Profiles.get(name) }
+          Svg.supported_profiles.each { |name| ::Eikogram::SvgConform::Profiles.get(name) }
         end
 
         def self.issues_from(result, profile:)
@@ -651,7 +651,7 @@ module Claricle
         # `require "png_conform"`: the detector's `emf` is the only eager
         # delegate, and svg_conform pulls in a profile loader and a SAX
         # stack that a plain `inspect` run has no use for.
-        require "svg_conform"
+        require "eikogram-svg-conform"
 
         ConformanceMapper.report(image, profile: profile || self.class.supported_profiles.first)
       end
@@ -689,13 +689,13 @@ module Claricle
       # NOT an exhaustive list of what the delegate chain can raise --
       # `rescue StandardError` mirrors Handlers::Metafile's own documented
       # deviation (metafile.rb) rather than a narrower explicit-class list.
-      # `utf16_gradient.svg` is a real, permanent input-shape failure
-      # (Vectory::ParsingError) with no equivalent fix; the cold-process
-      # `Postsvg::Model::UnknownOperator` NameError this same rescue used to
-      # exist for is fixed by ConversionEngine immediately before this call.
+      # A delegate parse failure (Eikogram::Svg::ParsingError) surfaces as
+      # ConversionError; the cold-process autoload NameError this same
+      # rescue used to exist for is fixed by ConversionEngine immediately
+      # before this call.
       def convert_content(content, to)
         PostscriptFidelity.convert(content, to) do |svg|
-          EmfHeader.seal(to, ::Vectory::Svg.from_content(svg).public_send(CONVERT_TARGET_METHODS.fetch(to)).content)
+          EmfHeader.seal(to, ::Eikogram::Svg::Svg.from_content(svg).public_send(CONVERT_TARGET_METHODS.fetch(to)).content)
         end
       rescue StandardError => e
         raise ConversionError, "#{e.class}: #{e.message}"

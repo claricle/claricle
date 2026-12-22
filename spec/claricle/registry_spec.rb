@@ -235,13 +235,13 @@ RSpec.describe "Claricle::Registry" do
     it "loads the PostScript delegate only when an inspection needs it" do
       ok, output, stderr = run.call(<<~RUBY)
         require "claricle"
-        before = Object.const_defined?(:Postscript, false)
+        before = Eikogram.const_defined?(:Postscript, false)
         source = ["%!PS-Adobe-3.0", "%%BoundingBox: 0 0 100 50",
                   "%%EndComments"].join("\\n") + "\\n"
         image = Claricle::Image.from_content(source, format: :ps)
-        after_image = Object.const_defined?(:Postscript, false)
+        after_image = Eikogram.const_defined?(:Postscript, false)
         width = image.inspection.width
-        after_inspection = Object.const_defined?(:Postscript, false)
+        after_inspection = Eikogram.const_defined?(:Postscript, false)
         print [before, after_image, after_inspection, width].inspect
       RUBY
 
@@ -249,7 +249,7 @@ RSpec.describe "Claricle::Registry" do
       expect(output).to eq("[false, false, true, 100.0]")
     end
 
-    # The same shape for pdfrb. `require "pdfrb"` sits inside the
+    # The same shape for pdfrb. `require "eikogram-pdf"` sits inside the
     # inspection path rather than at the top of the handler file, because
     # registry.rb requires every handler eagerly -- measured, best of 9
     # on a monotonic clock, a top-level require costs ~43 ms on every
@@ -262,11 +262,11 @@ RSpec.describe "Claricle::Registry" do
       pdf = PdfBuilder.path(name: "lazy")
       ok, output, stderr = run.call(<<~RUBY)
         require "claricle"
-        before = Object.const_defined?(:Pdfrb, false)
+        before = Eikogram.const_defined?(:Pdf, false)
         image = Claricle::Image.from_path(#{pdf.inspect})
-        after_image = Object.const_defined?(:Pdfrb, false)
+        after_image = Eikogram.const_defined?(:Pdf, false)
         pages = image.inspection.meta["pages"]
-        print [before, after_image, Object.const_defined?(:Pdfrb, false), pages].inspect
+        print [before, after_image, Eikogram.const_defined?(:Pdf, false), pages].inspect
       RUBY
 
       expect(ok).to be(true), "subprocess failed: #{output}\nSTDERR: #{stderr}"

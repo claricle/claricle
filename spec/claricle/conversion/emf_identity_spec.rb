@@ -1,12 +1,12 @@
 # frozen_string_literal: true
 
-require "emf"
+require "eikogram-emf"
 require_relative "../../support/convert_semantics"
 
 # 00-overview.md D11: "same-format parse->serialize identity for EMF". There
 # is no emf -> emf conversion (`Claricle.convert_one` refuses a same-format
-# target), so the identity lives in the `emf` gem itself: `Emf.parse` and
-# `Emf.serialize`, which the metafile handler delegates its parsing to.
+# target), so the identity lives in the `emf` gem itself: `Eikogram::Emf.parse` and
+# `Eikogram::Emf.serialize`, which the metafile handler delegates its parsing to.
 # emf 0.1.0's README claims byte-identical round-trips; this pins that claim on
 # the fixtures this gem ships, so a gem bump that loses it goes red here.
 RSpec.describe "EMF same-format identity" do
@@ -31,9 +31,9 @@ RSpec.describe "EMF same-format identity" do
   round_trippable.each do |path|
     it "serializes #{File.basename(path)} back to the bytes it was parsed from" do
       bytes = File.binread(path)
-      metafile = Emf.parse(bytes)
+      metafile = Eikogram::Emf.parse(bytes)
 
-      expect(Emf.serialize(metafile)).to eq(bytes)
+      expect(Eikogram::Emf.serialize(metafile)).to eq(bytes)
     end
   end
 
@@ -44,7 +44,7 @@ RSpec.describe "EMF same-format identity" do
 
   reported_malformed.each do |path|
     it "reports a parse error for #{File.basename(path)}, the reason it is outside the identity claim" do
-      metafile = Emf.parse(File.binread(path))
+      metafile = Eikogram::Emf.parse(File.binread(path))
 
       expect(metafile.errors).not_to be_empty
     end
@@ -55,20 +55,20 @@ RSpec.describe "EMF same-format identity" do
   it "round-trips the emf bytes svg -> emf produces" do
     image = Claricle::Image.from_path(ConvertSemantics.fixture_path("rect_and_line", "svg"))
     bytes = image.convert(to: :emf).content
-    metafile = Emf.parse(bytes)
+    metafile = Eikogram::Emf.parse(bytes)
 
     expect(metafile.errors).to be_empty
-    expect(Emf.serialize(metafile)).to eq(bytes)
+    expect(Eikogram::Emf.serialize(metafile)).to eq(bytes)
   end
 
   %i[eps ps].each do |source|
     it "round-trips the emf bytes #{source} -> emf produces" do
       image = Claricle::Image.from_path(ConvertSemantics.fixture_path("rect_and_line", source.to_s))
       bytes = image.convert(to: :emf).content
-      metafile = Emf.parse(bytes)
+      metafile = Eikogram::Emf.parse(bytes)
 
       expect(metafile.errors).to be_empty
-      expect(Emf.serialize(metafile)).to eq(bytes)
+      expect(Eikogram::Emf.serialize(metafile)).to eq(bytes)
     end
   end
 end

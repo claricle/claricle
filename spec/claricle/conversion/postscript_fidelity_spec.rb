@@ -142,10 +142,13 @@ RSpec.describe "svg -> eps/ps fidelity repairs" do
 
     it "is drawn upright inside the flipped page" do
       lines = postscript(text).lines.map(&:strip)
-      at = lines.index("(Hi \\(a\\)) show")
+      at = lines.index("(Hi \\(a\\))")
 
-      expect(lines[(at - 4)..(at + 1)])
-        .to eq(["gsave", "10 20 translate", "1 -1 scale", "0 0 moveto", "(Hi \\(a\\)) show", "grestore"])
+      expect(lines[(at - 15)..(at + 2)]).to eq(
+        ["gsave", "/Helvetica", "findfont", "14", "scalefont", "setfont",
+         "10", "20", "translate", "1", "-1", "scale", "0", "0", "moveto",
+         "(Hi \\(a\\))", "show", "grestore"]
+      )
     end
   end
 

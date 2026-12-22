@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require "emf"
+require "eikogram-emf"
 
 require_relative "base"
 require_relative "../conversion_engine"
@@ -408,7 +408,7 @@ module Claricle
       # bytes it actually parsed, so `getbyte` returns nil and the shift
       # raises. Left off the allowlist, a real malformed file exits 4 --
       # an internal error -- instead of 1.
-      MALFORMED = [::Emf::FormatError, ::IOError, ::NoMethodError].freeze
+      MALFORMED = [::Eikogram::Emf::FormatError, ::IOError, ::NoMethodError].freeze
 
       # Its own copies, not `Metafile`'s: those are `private_constant` on a
       # class this module sits beside, and reaching for them would couple
@@ -434,7 +434,7 @@ module Claricle
 
         Models::Report.new(
           source_path: image.path, format: image.format.to_s,
-          validator_version: ::Emf::VERSION, issues: issues
+          validator_version: ::Eikogram::Emf::VERSION, issues: issues
         )
       end
 
@@ -499,7 +499,7 @@ module Claricle
       end
 
       def self.parsed(content)
-        ::Emf.parse(content)
+        ::Eikogram::Emf.parse(content)
       rescue *MALFORMED => e
         e
       end
@@ -578,7 +578,7 @@ module Claricle
       # closed table is what a third target (a future `:png` once
       # vectory gains one) would have to be added to, rather than
       # trusting every future target's symbol to spell a real
-      # `Vectory::Emf` method.
+      # `Eikogram::Svg::Emf` method.
       TARGET_METHODS = { svg: :to_svg, eps: :to_eps, ps: :to_ps }.freeze
 
       # Matches Metafile's own `SCAN_LIMIT` (below) and the underlying
@@ -656,7 +656,7 @@ module Claricle
       # to cover, so a bug inside `build` surfaces as itself rather than
       # being relabelled a conversion failure.
       def convert_content(content, to)
-        ::Vectory::Emf.from_content(content).public_send(TARGET_METHODS.fetch(to))
+        ::Eikogram::Svg::Emf.from_content(content).public_send(TARGET_METHODS.fetch(to))
       rescue StandardError => e
         raise ConversionError, "#{e.class}: #{e.message}"
       end
@@ -710,7 +710,7 @@ module Claricle
       # png and pdf have no vectory class (04-convert.md); :emf itself is
       # not a target -- Base's same-format guard in `Claricle.convert_one`
       # already refuses that before any handler is reached, and
-      # `Vectory::Emf` has no `#to_emf` to route it to regardless.
+      # `Eikogram::Svg::Emf` has no `#to_emf` to route it to regardless.
       convert_to :svg, :eps, :ps
 
       # EMR_HEADER's declared size, a 4-byte little-endian value at a
@@ -728,7 +728,7 @@ module Claricle
       # headers -- every failure was an `Emf::Error`, none reached an
       # IO arm. An IOError raised AFTER the parse still propagates, and
       # a spec pins that.
-      PARSE_FAILURES = [::Emf::Error].freeze
+      PARSE_FAILURES = [::Eikogram::Emf::Error].freeze
 
       # The delegate refuses whole streams above this, so the walk does
       # not go further than the parser it replaces would have. It bounds
@@ -830,7 +830,7 @@ module Claricle
       # it parses natively. The real `nSize` is still validated, by
       # `declared_size`, before this runs.
       def read_header(prefix)
-        ::Emf.parse(fixed_header(prefix)).header
+        ::Eikogram::Emf.parse(fixed_header(prefix)).header
       rescue *PARSE_FAILURES
         nil
       end

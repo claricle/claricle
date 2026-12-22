@@ -75,43 +75,81 @@ module ConvertSemantics
   # Returns the painted shapes with ABSOLUTE points and colours scaled to
   # 0..255. Raises on an operator it does not know, so an unmodelled operator
   # is a failure here, never a silently skipped shape.
+  #
+  # postscript 0.2.2's serializer writes operands one per line, so the
+  # interpreter carries an operand stack across lines rather than matching
+  # one whole instruction per line.
   class Interpreter
-    NUMBER = "(-?[\\d.]+)"
-    PATH_OP = /\A#{NUMBER} #{NUMBER} (moveto|lineto|rlineto)\z/
+    NUMBER = /\A-?\d+(?:\.\d+)?\z/
     IDENTITY = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].freeze
-    COLOUR = /\A#{NUMBER} #{NUMBER} #{NUMBER} setrgbcolor\z/
-    WIDTH = /\A#{NUMBER} setlinewidth\z/
-    TRANSLATE = /\A#{NUMBER} #{NUMBER} translate\z/
-    SCALE = /\A#{NUMBER} #{NUMBER} scale\z/
-    IGNORED = /\A(\d+ set(linecap|linejoin)|closepath|showpage|%.*)?\z/
 
     def initialize
       @state = { color: [0, 0, 0], width: 1, path: [], ctm: IDENTITY }
       @stack = []
+      @operands = []
       @shapes = []
     end
 
     def run(postscript)
-      postscript.each_line { |line| apply(line.strip) }
+      postscript.each_line do |line|
+        line = line.strip
+        next if line.empty? || line.start_with?("%")
+
+        tokenize(line).each { |token| apply(token) }
+      end
       @shapes
     end
 
     private
 
-    def apply(line)
-      return if IGNORED.match?(line)
+    def tokenize(line)
+      line.scan(/\[[^\]]*\]|\((?:\\.|[^\\)])*\)|\S+/)
+    end
 
-      case line
-      when "newpath", "gsave", "grestore", "fill", "stroke" then operator(line)
-      when PATH_OP then step(Regexp.last_match)
-      when COLOUR then colour(Regexp.last_match)
-      when WIDTH then @state[:width] = Regexp.last_match(1).to_f
-      else transform(line) || raise("ConvertSemantics: unmodelled PostScript line #{line.inspect}")
+    def apply(token)
+      case token
+      when NUMBER then @operands << token.to_f
+      when %r{\A[/\[(]} then @operands << token
+      else apply_operator(token)
       end
     end
 
-    def colour(match)
-      @state[:color] = match.captures.map { |channel| (channel.to_f * 255).round }
+    def apply_operator(token)
+      case token
+      when "newpath", "gsave", "grestore", "fill", "stroke" then operator(token)
+      when "closepath", "showpage" then nil
+      when "setlinecap", "setlinejoin", "setfont", "show" then pop
+      when "setrgbcolor" then colour
+      when "setgray" then gray
+      when "setlinewidth" then @state[:width] = pop
+      else apply_geometry(token)
+      end
+    end
+
+    def apply_geometry(token)
+      case token
+      when "moveto", "lineto", "rlineto" then step(token)
+      when "translate" then translate
+      when "scale" then scale
+      when "concat" then concat_matrix
+      when "findfont" then pop.then { @operands << :font }
+      when "scalefont" then pop(2).then { |_size, _font| @operands << :font }
+      else raise("ConvertSemantics: unmodelled PostScript token #{token.inspect}")
+      end
+    end
+
+    def pop(count = 1)
+      count == 1 ? @operands.pop : Array.new(count) { @operands.pop }
+    end
+
+    def colour
+      b, g, r = pop(3)
+      @state[:color] = [r, g, b].map { |channel| (channel * 255).round }
+    end
+
+    def gray
+      level = pop
+      @state[:color] = Array.new(3) { (level * 255).round }
     end
 
     def operator(name)
@@ -123,12 +161,23 @@ module ConvertSemantics
       end
     end
 
-    # PLRM `translate` and `scale` compose onto the CTM; nil for any other line.
-    def transform(line)
-      case line
-      when TRANSLATE then concat(1, 0, 0, 1, *Regexp.last_match.captures.map(&:to_f))
-      when SCALE then concat(*Regexp.last_match.captures.map(&:to_f).then { |(x, y)| [x, 0, 0, y, 0, 0] })
-      end
+    # PLRM `translate` and `scale` compose onto the CTM.
+    def translate
+      ty, tx = pop(2)
+      concat(1, 0, 0, 1, tx, ty)
+    end
+
+    def scale
+      sy, sx = pop(2)
+      concat(sx, 0, 0, sy, 0, 0)
+    end
+
+    def concat_matrix
+      matrix = @operands.pop
+      numbers = matrix.gsub(/[\[\]]/, "").split.map(&:to_f)
+      raise "ConvertSemantics: malformed concat matrix #{matrix.inspect}" unless numbers.length == 6
+
+      concat(*numbers)
     end
 
     # Cells are PostScript's [a b c d tx ty]; new CTM = given x current.
@@ -147,14 +196,10 @@ module ConvertSemantics
       @shapes << Shape.new(kind, device(@state[:path]), @state[:color], kind == :stroke ? @state[:width] : nil)
     end
 
-    def step(match)
-      x = match[1].to_f
-      y = match[2].to_f
-      if match[3] == "rlineto"
-        x += @state[:path].last[0]
-        y += @state[:path].last[1]
-      end
-      @state[:path] << [x, y]
+    def step(kind)
+      y, x = pop(2)
+      base = kind == "rlineto" ? @state[:path].last : [0, 0]
+      @state[:path] << [x + base[0], y + base[1]]
     end
   end
 end

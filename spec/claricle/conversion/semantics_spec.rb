@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require "emf"
+require "eikogram-emf"
 require_relative "../../support/convert_semantics"
 
 # 04-convert.md "Done when": every `:lossless` classification is fixture-proven
@@ -115,7 +115,7 @@ RSpec.describe "Conversion semantics" do
   describe "emf output" do
     def records(name, ext)
       bytes = convert(name, :emf, ext: ext).content
-      metafile = Emf.parse(bytes)
+      metafile = Eikogram::Emf.parse(bytes)
       expect(metafile.errors).to be_empty
       metafile.records.map { |record| [record.type_id, record.wire.snapshot] }
     end
@@ -161,10 +161,10 @@ RSpec.describe "Conversion semantics" do
       it "#{source} -> #{target} keeps the rect edge, the line, red and black" do
         content = convert("rect_and_line", target, ext: source.to_s).content
 
-        expect(content).to match(/^10 0 rlineto$/)
-        expect(content).to match(/^10 10 lineto$/)
-        expect(content).to match(/^1 0 0 setrgbcolor$/)
-        expect(content).to match(/^0 0 0 setrgbcolor$/)
+        expect(content).to match(/^10\n0\nrlineto$/)
+        expect(content).to match(/^10\n10\nlineto$/)
+        expect(content).to match(/^1\n0\n0\nsetrgbcolor$/)
+        expect(content).to match(/^0\n0\n0\nsetrgbcolor$/)
       end
     end
 
@@ -199,7 +199,7 @@ RSpec.describe "Conversion semantics" do
             # how the same box is carried, not over the clip path. With that
             # one substitution the records are the control's exactly, which
             # is the claim the label makes.
-            record_types = ->(bytes) { Emf.parse(bytes).records.map(&:type_id) }
+            record_types = ->(bytes) { Eikogram::Emf.parse(bytes).records.map(&:type_id) }
             expect(record_types.call(conversion.content).map { |type| type == 43 ? 76 : type })
               .to eq(record_types.call(convert("rect_and_line", target).content))
           else

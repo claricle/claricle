@@ -12,7 +12,7 @@ module Claricle
     module PdfArlington
       module_function
 
-      # `document` is a `Pdfrb::Document`. Returns an Array of
+      # `document` is a `Eikogram::Pdf::Document`. Returns an Array of
       # `Models::Issue`; empty when the document has no Catalog (the
       # structural check reports that).
       def issues(document)
@@ -24,14 +24,14 @@ module Claricle
       # A Catalog that cannot be read is the structural check's finding.
       def catalog?(document)
         Kind.plain(document.catalog).is_a?(::Hash)
-      rescue ::Pdfrb::Error, NoMethodError, SystemStackError
+      rescue ::Eikogram::Pdf::Error, NoMethodError, SystemStackError
         false
       end
 
       def version_of(document)
-        ::Pdfrb::Arlington::PdfVersion.new(document.version.to_s)
-      rescue ::Pdfrb::Error, ArgumentError
-        ::Pdfrb::Arlington::PdfVersion.new("1.0")
+        ::Eikogram::Pdf::Arlington::PdfVersion.new(document.version.to_s)
+      rescue ::Eikogram::Pdf::Error, ArgumentError
+        ::Eikogram::Pdf::Arlington::PdfVersion.new("1.0")
       end
     end
   end

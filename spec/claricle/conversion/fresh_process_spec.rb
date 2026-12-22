@@ -14,7 +14,7 @@ RSpec.describe "Convert edges in a fresh process" do
   it "does not load conversion delegates when claricle is required" do
     output, status = Open3.capture2(
       RbConfig.ruby, "-I#{File.join(root, "lib")}", "-e",
-      'require "claricle"; puts [defined?(Vectory), defined?(Postsvg)].inspect'
+      'require "claricle"; puts [defined?(Eikogram::Svg), defined?(Eikogram::Postsvg)].inspect'
     )
 
     expect(status).to be_success

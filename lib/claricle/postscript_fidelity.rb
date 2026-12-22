@@ -3,26 +3,29 @@
 require "rexml/document"
 require_relative "detector"
 require_relative "postscript_fidelity/view_box"
+require_relative "postscript_fidelity/orientation"
 require_relative "postscript_fidelity/verdict"
 
 module Claricle
-  # Closes seven silent losses in postsvg-0.3.0's SVG -> PS/EPS writer, so the
-  # `:lossless` verdict for the shapes Lossiness proves kept is true.
-  # `repair` rewrites the SVG before the writer sees it; `orient` fixes the
-  # PostScript it returns. Both pass their input through untouched when they
-  # cannot read it, leaving the writer's own error to surface.
+  # Closes the silent losses in the SVG -> PS/EPS writer that postsvg 0.3.1
+  # does not, so the `:lossless` verdict for the shapes Lossiness proves
+  # kept is true. `repair` rewrites the SVG before the writer sees it;
+  # `orient` fixes the PostScript it returns. Both pass their input
+  # through untouched when they cannot read it, leaving the writer's own
+  # error to surface.
   #
-  #   color.rb:60             /\argb\(/ is BEL, not \A: rgb() never parses, paint is dropped
-  #   attribute_parser.rb:25  number() takes bare "-?\d+(\.\d+)?" only: "10px", ".5", "+5" read as 0
-  #   line_handler.rb:12      a <line> is always stroked; SVG's default stroke is none
-  #   (no code)               user space is y-down; PostScript is y-up and nothing flips it.
-  #                         `translate` + `scale`, not `concat`: Postsvg.to_svg ignores concat.
-  #   svg/parser.rb:27-33     viewBox is read as [llx lly urx ury], so a non-zero origin is
-  #                         misplaced: `repair` rewrites it to origin 0 0, `orient` shifts by it.
-  #   (no code)               width/height are ignored when a viewBox is present: `orient` fits the
-  #                         viewBox into them (xMidYMid meet) and sizes the page to them.
-  #   (no code)               the flip mirrors `show` text: each is counter-flipped about its origin.
-  #                         (`<image>` is emitted as a bare `image` operator with no data: nothing to flip.)
+  # postsvg 0.3.1 fixes the y-down flip, rgb() paint, unstroked lines and
+  # upright text itself. What still needs correcting here:
+  #
+  #   attribute_parser.rb  number() takes bare "-?\d+(\.\d+)?" only: "10px", ".5", "+5" read as 0
+  #   line_handler.rb      a <line> is emitted stroked even when its paint is none
+  #   svg/parser.rb        viewBox is read as [llx lly urx ury], so a non-zero origin is
+  #                        misplaced: `repair` rewrites it to origin 0 0, `orient` shifts by it.
+  #   ps_renderer.rb       width/height are ignored when a viewBox is present: `orient` fits the
+  #                        viewBox into them (xMidYMid meet) and sizes the page to them.
+  #   ps_renderer.rb       the page flip uses the content-expanded box height, not the SVG
+  #                        viewport's; `orient` restates the flip and the BoundingBox in the
+  #                        viewport's own coordinates.
   module PostscriptFidelity
     SVG_NAMESPACE = "http://www.w3.org/2000/svg"
     LENGTH_ATTRIBUTES = %w[width height x y x1 y1 x2 y2].freeze
@@ -32,7 +35,6 @@ module Claricle
     STROKE_INHERITING = %w[stroke style class].freeze
     BBOX = /^%%BoundingBox: (\S+) (\S+) (\S+) (\S+)$/
     HINT = /px|rgb\(|<line|[+.]\d|viewBox/i
-    SHOW = /^(\S+) (\S+) moveto\n(\((?:\\.|[^\\)])*\) show)$/
 
     POSTSCRIPT_TARGETS = %i[eps ps].freeze
 
@@ -60,6 +62,9 @@ module Claricle
       svg
     end
 
+    # postsvg's own coordinate conversion flips about `box[3] - box[1]` (the
+    # content-expanded box height); the flip belongs to the SVG viewport.
+    # Restate both the flip and the page box in viewport coordinates.
     def orient(postscript, svg, origin = [0.0, 0.0])
       match = BBOX.match(postscript)
       return postscript unless match && postscript.include?("%%EndComments\n")
@@ -67,39 +72,11 @@ module Claricle
       box = match.captures.map { |text| Float(text, exception: false) }
       return postscript unless box.all?
 
-      fit = ViewBox.fit(svg)
-      return upright(scaled(postscript, fit, origin)) if fit
+      rewritten, height, motion = Orientation.mapping(svg, box)
+      prefix = Orientation.prefix(box, height, motion, origin)
 
-      upright(reflect(postscript, box, ViewBox.viewport_sum(svg) || (box[1] + box[3]), origin))
-    end
-
-    # width/height differ from the viewBox: postsvg sized the page to the viewBox and applied no scale.
-    def scaled(postscript, fit, origin)
-      width, height, scale, dx, dy = fit
-      shift = origin_shift(origin)
-      steps = "#{number(dx)} #{number(dy)} translate\n#{number(scale)} #{number(scale)} scale\n"
-      postscript.sub(BBOX) { "%%BoundingBox: 0 0 #{number(width)} #{number(height)}" }
-                .sub("%%EndComments\n") { "%%EndComments\n0 #{number(height)} translate\n1 -1 scale\n#{steps}#{shift}" }
-    end
-
-    def origin_shift(origin)
-      origin.all?(&:zero?) ? "" : "#{origin.map { |value| number(-value) }.join(" ")} translate\n"
-    end
-
-    def reflect(postscript, box, sum, origin)
-      llx, lly, urx, ury = box
-      bbox = [llx, sum - ury, urx, sum - lly].map { |value| number(value) }.join(" ")
-      shift = origin_shift(origin)
-      postscript.sub(BBOX) { "%%BoundingBox: #{bbox}" }
-                .sub("%%EndComments\n") { "%%EndComments\n0 #{number(sum)} translate\n1 -1 scale\n#{shift}" }
-    end
-
-    # The page flip mirrors glyphs; flip each `show` back about its own origin.
-    def upright(postscript)
-      postscript.gsub(SHOW) do
-        x, y, text = Regexp.last_match.captures
-        "gsave\n#{x} #{y} translate\n1 -1 scale\n0 0 moveto\n#{text}\ngrestore"
-      end
+      postscript.sub(BBOX) { rewritten }
+                .sub("%%EndComments\n") { "%%EndComments\n#{prefix}" }
     end
 
     def svg_elements(root)
@@ -119,7 +96,7 @@ module Claricle
 
     def rewrite(name, value)
       if LENGTH_ATTRIBUTES.include?(name) && (match = LENGTH.match(value))
-        number(Float(match[1]))
+        Orientation.number(Float(match[1]))
       elsif PAINT_ATTRIBUTES.include?(name) && (match = RGB.match(value))
         match.captures.map { |channel| format("%02x", [channel.to_i, 255].min) }.join.prepend("#")
       end
@@ -147,13 +124,7 @@ module Claricle
       ancestors.none? { |el| STROKE_INHERITING.any? { |name| el.attributes[name] } }
     end
 
-    def number(value)
-      text = format("%.12f", value).sub(/\.?0+\z/, "")
-      text == "-0" ? "0" : text
-    end
-
-    private_class_method :svg_elements, :repaired?, :rewrite, :removed_unstroked_line?, :stroke_free?, :number,
-                         :reflect, :upright, :scaled, :origin_shift
+    private_class_method :svg_elements, :repaired?, :rewrite, :removed_unstroked_line?, :stroke_free?
   end
 
   private_constant :PostscriptFidelity

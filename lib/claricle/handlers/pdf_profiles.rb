@@ -39,7 +39,7 @@ module Claricle
       def self.levels_for(profile) = PROFILE_LEVELS.fetch(profile)
 
       def self.issues(document, profile, level)
-        validator = ::Pdfrb::Conformance.const_get(VALIDATORS.fetch(profile))
+        validator = ::Eikogram::Pdf::Conformance.const_get(VALIDATORS.fetch(profile))
         arguments = level ? { level: delegate_level(profile, level) } : {}
         validator.validate(document, **arguments).violations.map { |violation| issue(violation) }
       end

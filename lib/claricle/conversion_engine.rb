@@ -7,13 +7,17 @@ module Claricle
     module_function
 
     def load!
-      require "vectory"
-      require "postsvg"
+      require "eikogram-emf"
+      require "eikogram-emfsvg"
+      require "eikogram-postscript"
+      require "eikogram-postsvg"
+      require "eikogram-svg"
 
-      # postsvg 0.3.0 declares UnknownOperator through the wrong autoload
-      # path. Loading every operator category once prevents a cold process
-      # from failing only when a rendered SVG contains an embedded raster.
-      ::Postsvg::Model::Operators.load_all!
+      # The PostScript operator catalogue is autoloaded per category;
+      # loading every category once prevents a cold process from failing
+      # only when a rendered SVG contains an operator whose category has
+      # not been touched yet.
+      ::Eikogram::Postscript::Model::Operators.load_all!
     end
   end
 

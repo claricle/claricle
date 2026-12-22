@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require "timeout"
-require "pdfrb"
+require "eikogram-pdf"
 
 require_relative "../../support/pdf_builder"
 
@@ -124,6 +124,6 @@ RSpec.describe "Claricle PDF handler Arlington conformance" do
   it "reports nothing for a document with no Catalog" do
     path = PdfBuilder.path(name: "arlington-no-catalog", trailer: "<< /Size 4 >>")
 
-    expect(arlington.issues(Pdfrb::Document.open(path))).to eq([])
+    expect(arlington.issues(Eikogram::Pdf::Document.open(path))).to eq([])
   end
 end

@@ -792,7 +792,7 @@ RSpec.describe "Claricle SVG handler" do
     # real svg_conform objects (see spec/support/svg_conform_results.rb).
     def stub_validation(errors: [], warnings: [], validity_errors: [])
       result = svg_result(errors: errors, warnings: warnings, validity_errors: validity_errors)
-      allow(SvgConform::Validator).to receive(:new).and_return(svg_validator_returning(result))
+      allow(Eikogram::SvgConform::Validator).to receive(:new).and_return(svg_validator_returning(result))
     end
 
     # svg_conform keeps XML parse failures in its SAX handler's own
@@ -876,34 +876,34 @@ RSpec.describe "Claricle SVG handler" do
     # being repaired.
     it "still discovers every profile when the cache arrives partly warm" do
       conform("valid")
-      SvgConform::Profiles.clear_cache!
-      SvgConform::Profiles.get(:base)
+      Eikogram::SvgConform::Profiles.clear_cache!
+      Eikogram::SvgConform::Profiles.get(:base)
 
       conform("valid")
 
-      expect(SvgConform::Profiles.available_profiles).to match_array(
+      expect(Eikogram::SvgConform::Profiles.available_profiles).to match_array(
         Claricle.const_get(:Handlers).const_get(:Svg).supported_profiles
       )
     ensure
-      SvgConform::Profiles.clear_cache!
+      Eikogram::SvgConform::Profiles.clear_cache!
     end
 
     it "leaves a host's own profile customisation alone" do
-      SvgConform::Profiles.clear_cache!
-      SvgConform::Profiles.get(:base).remove_requirement("viewbox_required")
-      customised = SvgConform::Validator.new.validate_file(
+      Eikogram::SvgConform::Profiles.clear_cache!
+      Eikogram::SvgConform::Profiles.get(:base).remove_requirement("viewbox_required")
+      customised = Eikogram::SvgConform::Validator.new.validate_file(
         File.join(conform_fixtures, "no_viewbox.svg"), profile: :base
       ).errors
 
       conform("valid")
 
-      after = SvgConform::Validator.new.validate_file(
+      after = Eikogram::SvgConform::Validator.new.validate_file(
         File.join(conform_fixtures, "no_viewbox.svg"), profile: :base
       ).errors
       expect(customised.map(&:requirement_id)).to eq([])
       expect(after.map(&:requirement_id)).to eq([])
     ensure
-      SvgConform::Profiles.clear_cache!
+      Eikogram::SvgConform::Profiles.clear_cache!
     end
 
     it "reports a conformant document as valid with no issues" do
@@ -967,7 +967,7 @@ RSpec.describe "Claricle SVG handler" do
 
       expect(report.source_path).to end_with("conform/valid.svg")
       expect(report.profile).to eq("base")
-      expect(report.validator_version).to eq(SvgConform::VERSION)
+      expect(report.validator_version).to eq(Eikogram::SvgConform::VERSION)
     end
 
     # D21 says a generic conform runs `base`. What this catches is the
@@ -979,10 +979,10 @@ RSpec.describe "Claricle SVG handler" do
     it "runs the base profile rather than svg_conform's own default" do
       expect(conform("valid").issues).to be_empty
 
-      under_default = SvgConform::Validator.new.validate_file(
+      under_default = Eikogram::SvgConform::Validator.new.validate_file(
         File.join(conform_fixtures, "valid.svg")
       )
-      SvgConform::Profiles.clear_cache!
+      Eikogram::SvgConform::Profiles.clear_cache!
 
       expect(under_default.errors.map(&:requirement_id)).to include("color_restrictions")
     end
@@ -992,13 +992,13 @@ RSpec.describe "Claricle SVG handler" do
     # later `--profile` check against a list of one. Measured on 0.2.2:
     # six before, `[:base]` after, six again once the cache is cleared.
     it "leaves every profile still discoverable afterwards" do
-      SvgConform::Profiles.clear_cache!
-      before = SvgConform::Profiles.available_profiles
+      Eikogram::SvgConform::Profiles.clear_cache!
+      before = Eikogram::SvgConform::Profiles.available_profiles
 
       conform("valid")
 
       expect(before.length).to be > 1
-      expect(SvgConform::Profiles.available_profiles).to match_array(before)
+      expect(Eikogram::SvgConform::Profiles.available_profiles).to match_array(before)
     end
 
     # A failure must not leave the profile list short. Nothing CLEARS the
@@ -1012,12 +1012,12 @@ RSpec.describe "Claricle SVG handler" do
     # from `Models::Report.new` puts the failure on the far side of a real
     # validation. Measured at that point, the cache holds all six.
     it "leaves every profile discoverable when the report cannot be built" do
-      SvgConform::Profiles.clear_cache!
-      before = SvgConform::Profiles.available_profiles
+      Eikogram::SvgConform::Profiles.clear_cache!
+      before = Eikogram::SvgConform::Profiles.available_profiles
       allow(Claricle::Models::Report).to receive(:new).and_raise(RuntimeError, "boom")
 
       expect { conform("valid") }.to raise_error(RuntimeError, "boom")
-      expect(SvgConform::Profiles.available_profiles).to match_array(before)
+      expect(Eikogram::SvgConform::Profiles.available_profiles).to match_array(before)
     end
 
     # svg_conform leaves `severity` nil on most issues -- its own
@@ -1134,8 +1134,8 @@ RSpec.describe "Claricle SVG handler" do
     # boundary metafile_spec.rb's own svg-target marker uses in reverse.
     def content_marker_for(target)
       {
-        eps: "%!PS-Adobe-3.0 EPSF-3.0\n%%Creator: Postsvg 0.3.0\n",
-        ps: "%!PS-Adobe-3.0\n%%Creator: Postsvg 0.3.0\n",
+        eps: "%!PS-Adobe-3.0 EPSF-3.0\n%%Creator: Eikogram::Postscript 0.2.2\n",
+        ps: "%!PS-Adobe-3.0\n%%Creator: Eikogram::Postscript 0.2.2\n",
         emf: "\x01\x00\x00\x00X\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00d\x00\x00\x00" \
              "2\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00U\n\x00\x00*\x05\x00\x00 EMF"
       }.fetch(target)
@@ -1237,32 +1237,20 @@ RSpec.describe "Claricle SVG handler" do
       end
     end
 
-    # utf16_gradient.svg is a real, permanent input-shape failure --
-    # Nokogiri (via vectory) rejects what Claricle's own detector/REXML
-    # accept as :svg -- with no equivalent fix, unlike the cold-process
-    # NameError below. Built content-born with an explicit format: the
-    # UTF-16 bytes are exactly what Claricle's OWN signature detector
-    # cannot identify (Claricle::UnknownFormat) -- a different failure
-    # from the one this example is pinning, which is vectory's own
-    # Nokogiri-based parse rejecting bytes Claricle's detector/REXML
-    # already accepted as :svg.
-    #
-    # One example per target, not because the rescue arm differs today --
-    # spec-auditor proved by construction that calling convert_content
-    # with a target outside CONVERT_TARGET_METHODS entirely still raises
-    # the identical error, because Vectory::Svg.from_content(content)
-    # fails and short-circuits before `to` is ever consulted, so both
-    # targets exercise one identical path right now -- but as a
-    # deliberate guard: keep both, they become the only check that
-    # catches a future postsvg/vectory version that makes per-target
-    # parsing diverge.
+    # utf16_gradient.svg is UTF-16 encoded content. Built content-born with
+    # an explicit format: the UTF-16 bytes are exactly what Claricle's OWN
+    # signature detector cannot identify (Claricle::UnknownFormat), and
+    # eikogram-svg 0.13.7 parses them where vectory 0.12.0 refused them.
+    # One example per target so a future version that makes per-target
+    # parsing diverge is caught for that target.
     %i[eps ps emf].each do |target|
-      it "wraps a delegate parse failure as ConversionError, through the real chain (to: #{target})" do
+      it "converts a UTF-16 SVG to #{target}, through the real chain" do
         content = File.binread(convert_fixture("utf16_gradient"))
         image = Claricle::Image.from_content(content, format: :svg)
 
-        expect { handler.convert(image, to: target) }
-          .to raise_error(Claricle::ConversionError, /Vectory::ParsingError/)
+        conversion = handler.convert(image, to: target)
+
+        expect(conversion.content).to start_with(content_marker_for(target))
       end
     end
 
