@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require "png_conform"
+require "eikopixel-png"
 require "stringio"
 require "tmpdir"
 require "zlib"
@@ -204,8 +204,8 @@ RSpec.describe "Claricle PNG handler" do
   # one place still doing it.
   def image_info(name)
     path = fixture(name)
-    reader = PngConform::Readers::FullLoadReader.new(path)
-    PngConform::Services::ValidationService.new(reader, path).validate.image_info
+    reader = Eikopixel::Png::Readers::FullLoadReader.new(path)
+    Eikopixel::Png::Services::ValidationService.new(reader, path).validate.image_info
   ensure
     reader&.close
   end
@@ -239,7 +239,7 @@ RSpec.describe "Claricle PNG handler" do
 
     # The handler unpacks IHDR by hand rather than running the validator,
     # so this is what stops the two drifting apart.
-    it "agrees with png_conform's own ImageInfo" do
+    it "agrees with eikopixel-png's own ImageInfo" do
       info = image_info("valid.png")
 
       expect([inspection.width.to_i, inspection.height.to_i, inspection.meta["bit_depth"]])
@@ -248,12 +248,12 @@ RSpec.describe "Claricle PNG handler" do
   end
 
   # One fixture only exercises one colour type, so the other four could
-  # drift from png_conform's vocabulary unnoticed. Comparing the table
+  # drift from eikopixel-png's vocabulary unnoticed. Comparing the table
   # against itself would not catch that, so each type is checked against
   # ImageInfo -- which is how the "indexed" / "palette" mismatch surfaced.
   describe "the colour-type table" do
     %w[grayscale.png truecolor.png indexed.png gray_alpha.png valid.png].each do |name|
-      it "agrees with png_conform's vocabulary for #{name}" do
+      it "agrees with eikopixel-png's vocabulary for #{name}" do
         expect(inspect_file(name).color_space).to eq(image_info(name).color_type)
       end
     end
@@ -388,7 +388,7 @@ RSpec.describe "Claricle PNG handler" do
     end
 
     # A wanted chunk is only kept once its CRC is confirmed present --
-    # png_conform's own atomic chunk read never hands `gather` a chunk
+    # eikopixel-png's own atomic chunk read never hands `gather` a chunk
     # whose CRC didn't fully arrive either, and the new hand-rolled read
     # has to keep that guarantee now that it reads the CRC itself.
     describe "a truncated CRC on a wanted chunk" do
@@ -420,14 +420,14 @@ RSpec.describe "Claricle PNG handler" do
     # runner maps the propagated error to 2, which is the code the README
     # gives for a missing file.
     it "lets a vanished file surface as the missing-file error" do
-      allow(PngConform::Readers::StreamingReader).to receive(:open)
+      allow(Eikopixel::Png::Readers::StreamingReader).to receive(:open)
         .and_raise(Errno::ENOENT, "vanished")
 
       expect { inspect_file("valid.png") }.to raise_error(Errno::ENOENT)
     end
 
     it "exits 2, not 0, when the file vanishes mid-inspection" do
-      allow(PngConform::Readers::StreamingReader).to receive(:open)
+      allow(Eikopixel::Png::Readers::StreamingReader).to receive(:open)
         .and_raise(Errno::ENOENT, "vanished")
 
       code = Claricle::Cli::Runner.run(["inspect", fixture("valid.png")], output: StringIO.new)
@@ -481,18 +481,18 @@ RSpec.describe "Claricle PNG handler" do
       expect(handler.inspection(image).parse_status).to eq("failed")
     end
 
-    # Stubbed, and deliberately so: no code path in png_conform 0.1.4
+    # Stubbed, and deliberately so: no code path in eikopixel-png 0.1.4
     # raises this. It is the delegate's declared parse failure and the
     # gemspec admits every later 0.1.x, so this pins what happens the day
     # a patch release starts raising it -- "failed", not exit 4.
     #
-    # Raises the BASE `PngConform::Error`, not `ParseError`: `ParseError`
+    # Raises the BASE `Eikopixel::Png::Error`, not `ParseError`: `ParseError`
     # is a subclass, so a regression that narrowed the rescue clause to
     # `ParseError` only would still pass a spec that raised `ParseError`.
     # Raising the base is what a narrowed rescue clause would miss.
     it "absorbs the delegate's own error class" do
-      allow(PngConform::Readers::StreamingReader).to receive(:open)
-        .and_raise(PngConform::Error, "bad chunk")
+      allow(Eikopixel::Png::Readers::StreamingReader).to receive(:open)
+        .and_raise(Eikopixel::Png::Error, "bad chunk")
 
       expect(inspect_file("valid.png").parse_status).to eq("failed")
     end
@@ -500,7 +500,7 @@ RSpec.describe "Claricle PNG handler" do
     # A delegate defect is a defect. Absorbing it would report "this file
     # does not parse" for a file that parses fine.
     it "lets an off-allowlist error propagate" do
-      allow(PngConform::Readers::StreamingReader).to receive(:open)
+      allow(Eikopixel::Png::Readers::StreamingReader).to receive(:open)
         .and_raise(NoMethodError, "undefined method")
 
       expect { inspect_file("valid.png") }.to raise_error(NoMethodError)
@@ -816,7 +816,7 @@ RSpec.describe "Claricle PNG handler" do
     end
 
     # basn2c08.png, from PngSuite (schaik.com/pngsuite): a real,
-    # conformant truecolor 8-bit PNG. png_conform still reports one INFO
+    # conformant truecolor 8-bit PNG. eikopixel-png still reports one INFO
     # entry for it -- a gAMA note -- which is what proves the info bucket
     # is actually read: a Report built from `all_errors` alone would
     # report zero issues here and this example would not catch it.
@@ -838,7 +838,7 @@ RSpec.describe "Claricle PNG handler" do
     # still carries, and the location keeps no chunk name because the name is
     # exactly what is corrupt. Measured on lutaml 0.12.5, the mapper instead
     # saw a pre-sanitised "IDA" and a location naming it -- that was lutaml
-    # skipping a Hash type's own serialize on emission, not png_conform, and
+    # skipping a Hash type's own serialize on emission, not eikopixel-png, and
     # 0.12.6 restored the shape this example was written against.
     it "sanitizes binary validator issue text instead of crashing the report" do
       bytes = File.binread(conform_fixture("valid.png")).dup
@@ -856,7 +856,7 @@ RSpec.describe "Claricle PNG handler" do
       expect { report.to_json }.not_to raise_error
     end
 
-    # png_conform 0.1.8 answers content shorter than the signature itself:
+    # eikopixel-png 0.1.8 answers content shorter than the signature itself:
     # its own truncated-file error plus its own signature error, both
     # located. Measured on 0.1.4, it raised out of the reader instead and
     # claricle's `png.delegate_truncated` arm reported on its behalf. The
@@ -878,7 +878,7 @@ RSpec.describe "Claricle PNG handler" do
     # file descriptor per conformance check until GC finalizes it.
     it "closes the reader's file handle rather than leaking it" do
       opened_reader = nil
-      allow(PngConform::Readers::FullLoadReader).to receive(:new).and_wrap_original do |method, *args|
+      allow(Eikopixel::Png::Readers::FullLoadReader).to receive(:new).and_wrap_original do |method, *args|
         opened_reader = method.call(*args)
       end
 
@@ -898,7 +898,7 @@ RSpec.describe "Claricle PNG handler" do
         expect(report.valid).to eq(:no)
       end
 
-      it "maps a real png_conform error with its chunk and offset" do
+      it "maps a real eikopixel-png error with its chunk and offset" do
         expect(report.issues).to include(
           have_attributes(
             severity: "error", code: "png.iend_chunk_before_idat",
@@ -908,7 +908,7 @@ RSpec.describe "Claricle PNG handler" do
         )
       end
 
-      # Never invented: png_conform's own sequence check runs before any
+      # Never invented: eikopixel-png's own sequence check runs before any
       # IDAT chunk is located, so it has no offset to report.
       it "leaves the offset nil rather than inventing one" do
         expect(report.issues).to include(
@@ -942,7 +942,7 @@ RSpec.describe "Claricle PNG handler" do
     # SEPARATE property and is asserted by the two rows at the end of this
     # describe, not here.
     it "maps a malformed-input errno from the delegate to a nonconformant report" do
-      allow(PngConform::Services::ValidationService).to receive(:new).and_raise(Errno::EINVAL)
+      allow(Eikopixel::Png::Services::ValidationService).to receive(:new).and_raise(Errno::EINVAL)
 
       report = Claricle::Image.from_path(conform_fixture("valid.png")).conformance_report
 
@@ -957,7 +957,7 @@ RSpec.describe "Claricle PNG handler" do
 
     # A chunk declaring a length near the 32-bit ceiling asks the OS for
     # more than a single read can carry. What happens next is the
-    # PLATFORM's call, not png_conform's: macOS `read(2)` refuses a
+    # PLATFORM's call, not eikopixel-png's: macOS `read(2)` refuses a
     # length above INT_MAX and the delegate dies with `Errno::EINVAL`
     # before any ValidationContext exists; Linux caps the transfer at
     # 0x7ffff000, hands back the 16 bytes that are there, and the
@@ -987,7 +987,7 @@ RSpec.describe "Claricle PNG handler" do
           severity: "error", code: "png.chunk_truncated",
           location: have_attributes(chunk: "IHDR", byte_offset: 8, byte_length: 8)
         )
-        # png_conform 0.1.8 refuses the length before it ever reads, so the
+        # eikopixel-png 0.1.8 refuses the length before it ever reads, so the
         # two platform arms converged on one answer: its own over-maximum
         # error (located at the chunk, no length) and the three missing-chunk
         # errors. Measured on 0.1.4, the read still happened -- macOS died
@@ -1015,14 +1015,14 @@ RSpec.describe "Claricle PNG handler" do
     # end-to-end examples above; this keeps an unrelated implementation
     # failure from being mistaken for ordinary nonconformance.
     it "does not rescue an exception off its malformed-input allowlist" do
-      allow(PngConform::Services::ValidationService).to receive(:new).and_raise(RuntimeError, "boom")
+      allow(Eikopixel::Png::Services::ValidationService).to receive(:new).and_raise(RuntimeError, "boom")
       image = Claricle::Image.from_path(conform_fixture("valid.png"))
 
       expect { image.conformance_report }.to raise_error(RuntimeError, "boom")
     end
 
     it "does not rescue an unrelated IO error from the delegate" do
-      allow(PngConform::Services::ValidationService).to receive(:new).and_raise(IOError, "boom")
+      allow(Eikopixel::Png::Services::ValidationService).to receive(:new).and_raise(IOError, "boom")
       image = Claricle::Image.from_path(conform_fixture("valid.png"))
 
       expect { image.conformance_report }.to raise_error(IOError, "boom")
@@ -1037,7 +1037,7 @@ RSpec.describe "Claricle PNG handler" do
     # be exit 4, which is exactly what the row above says must not happen.
     # A NEIGHBOUR of the allowlisted errno is what closes it.
     it "still propagates a system call error that is not on the allowlist" do
-      allow(PngConform::Services::ValidationService).to receive(:new).and_raise(Errno::EACCES)
+      allow(Eikopixel::Png::Services::ValidationService).to receive(:new).and_raise(Errno::EACCES)
       image = Claricle::Image.from_path(conform_fixture("valid.png"))
 
       expect { image.conformance_report }.to raise_error(Errno::EACCES)
@@ -1095,7 +1095,7 @@ RSpec.describe "Claricle PNG handler" do
     end
 
     # Ordering holds even against an `info`-severity delegate issue, so it
-    # is positional rather than an artifact of a severity sort. png_conform
+    # is positional rather than an artifact of a severity sort. eikopixel-png
     # 0.1.8 also reads the trailing bytes as a chunk length and reports that
     # itself, between claricle's own structural finding and the gAMA note;
     # on 0.1.4 it stayed silent about them.
@@ -1791,7 +1791,7 @@ RSpec.describe "Claricle PNG structural scanner" do
       expect(messages).to eq(["duplicate IHDR chunk; a PNG datastream carries exactly one"])
     end
 
-    # `AncillaryBoundsGuard` (checked against png_conform's own iCCP/zTXt/
+    # `AncillaryBoundsGuard` (checked against eikopixel-png's own iCCP/zTXt/
     # iTXt validators calling `Zlib::Inflate.inflate` with no output bound)
     # has its own spec file -- png_decompression_bound_spec.rb -- rather
     # than a nested describe here: a distinct resource-safety concern, with

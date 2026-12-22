@@ -11,12 +11,12 @@ require_relative "../models/report"
 module Claricle
   module Handlers
     # A conformance issue's `code` has no upstream equivalent --
-    # png_conform's own hash carries no discriminant beyond the free-text
+    # eikopixel-png's own hash carries no discriminant beyond the free-text
     # `message` -- so one is derived from the message's fixed wording with
     # every value-shaped detail stripped: parenthetical asides (`"(9, must
     # be one of 0, 2, 3, 4, 6)"`), and bare numbers such as the "1.0" in a
     # gAMA note. What is left is stable across which file produced the
-    # issue; it changes only if a png_conform release changes the wording
+    # issue; it changes only if a eikopixel-png release changes the wording
     # a message ships with.
     #
     # A sibling module, not nested inside `Png`, for the same reason
@@ -38,7 +38,7 @@ module Claricle
 
     private_constant :IssueCode
 
-    # Reads PNG metadata. It deliberately does not validate: png_conform's
+    # Reads PNG metadata. It deliberately does not validate: eikopixel-png's
     # ValidationService would hand us a parsed ImageInfo for free, but it
     # runs conformance checks along the way, so `inspect` would mean
     # "conforms" for PNG and "metadata" for every other format (D17).
@@ -66,7 +66,7 @@ module Claricle
       # (D-bounded-read).
       WANTED_CHUNKS = %w[IHDR pHYs].freeze
 
-      # png_conform's own vocabulary, verified against ImageInfo#color_type
+      # eikopixel-png's own vocabulary, verified against ImageInfo#color_type
       # for all five types, so the two never disagree if a later slice does
       # reach for the validator. Note "palette", not "indexed" -- that is
       # the delegate's word for colour type 3.
@@ -114,7 +114,7 @@ module Claricle
       # reads and 0.031s.
       DRAIN_BUFFER = 16_384
 
-      # png_conform's own iCCP/zTXt/iTXt validators each call
+      # eikopixel-png's own iCCP/zTXt/iTXt validators each call
       # `Zlib::Inflate.inflate` on attacker-controlled bytes with no output
       # bound (measured against the installed 0.1.4 gem's
       # `validators/ancillary/{iccp,ztxt,itxt}_validator.rb`) --
@@ -128,7 +128,7 @@ module Claricle
       # RSS before this guard existed.
       #
       # Cumulative across every watched chunk in the file, not a per-chunk
-      # allowance -- png_conform's own `zTXt`/`iTXt` validators retain each
+      # allowance -- eikopixel-png's own `zTXt`/`iTXt` validators retain each
       # decompressed chunk's text in a growing `context.store(:text_chunks,
       # ...)` array across the WHOLE file, not one at a time. A per-chunk-only
       # ceiling was measured letting eight 32 MiB zTXt chunks (each under it
@@ -137,7 +137,7 @@ module Claricle
       # chunks instead of concentrated in one.
       MAX_DECOMPRESSED_BYTES = 64 * 1024 * 1024
 
-      # What `ChunkReader#gather` collects. png_conform's own chunk
+      # What `ChunkReader#gather` collects. eikopixel-png's own chunk
       # object is gone from this handler entirely now that its bytes
       # come from a hand read rather than `StreamingReader#each_chunk`;
       # only `.type` and `.data` were ever read off it, so this replaces
@@ -149,7 +149,7 @@ module Claricle
       # kept apart from PNG metadata interpretation (IHDR/pHYs decoding,
       # dpi, colour spaces) so the two concerns stay easy to read apart.
       #
-      # png_conform 0.1.4 has no public API that exposes a chunk's
+      # eikopixel-png 0.1.4 has no public API that exposes a chunk's
       # length+type without first reading its data (measured against
       # every method on `StreamingReader`), so bounding the read means
       # reading the header by hand and deciding before the payload is
@@ -224,7 +224,7 @@ module Claricle
         end
 
         # Read, not skipped: a wanted chunk is only appended to `into`
-        # once its CRC is confirmed present, matching png_conform's own
+        # once its CRC is confirmed present, matching eikopixel-png's own
         # atomic chunk read, which never hands `gather` a chunk whose
         # CRC didn't fully arrive either.
         def read_crc
@@ -271,7 +271,7 @@ module Claricle
       # Walks the raw chunk stream for `iCCP`/`zTXt`/`iTXt` and asks one
       # question, kept running across every occurrence in the file: has
       # decompressing them exceeded `MAX_DECOMPRESSED_BYTES` IN TOTAL. Runs
-      # BEFORE png_conform ever sees the file, so a scan that exceeds it
+      # BEFORE eikopixel-png ever sees the file, so a scan that exceeds it
       # never reaches the delegate's own unbounded `Zlib::Inflate.inflate`
       # at all.
       #
@@ -283,7 +283,7 @@ module Claricle
       # measured against the installed delegate, a chunk appended after
       # `IEND` is still inflated and reported, so stopping here would let a
       # bomb chunk placed after `IEND` bypass this guard while still
-      # reaching png_conform.
+      # reaching eikopixel-png.
       #
       # Does not reuse `ChunkReader`'s CRC method or "nil on a short read"
       # discipline -- both exist there to decide whether to KEEP a chunk
@@ -357,7 +357,7 @@ module Claricle
         # validator calls `check_crc` FIRST and stops on failure, so a
         # chunk with a bad CRC is never decompressed by the delegate at
         # all -- counting it here would inflate `@total` for bytes
-        # png_conform never actually produces.
+        # eikopixel-png never actually produces.
         def bomb_at?(type, length)
           data = io.read(length)
           crc = io.read(4)
@@ -417,7 +417,7 @@ module Claricle
         # mid-stream exactly as before, AND several sub-ceiling chunks are
         # caught once their sum crosses it. `@total` is only committed once
         # this chunk decompresses cleanly AND (for iTXt) its text is valid
-        # UTF-8 -- a chunk that fails either never reaches png_conform's
+        # UTF-8 -- a chunk that fails either never reaches eikopixel-png's
         # own `store_profile_info`/`store_text_info` either (every
         # validator calls `check_decompression` first and stops on
         # failure; iTXt's own `check_decompression` additionally rejects
@@ -503,7 +503,7 @@ module Claricle
       # `report` is PNG conformance specifically, where `IssueCode` above
       # is free-text-message slugging that owes nothing to PNG at all.
       class ConformanceMapper
-        # png_conform's own `Models::ValidationError`, read attribute by
+        # eikopixel-png's own `Models::ValidationError`, read attribute by
         # attribute -- measured against the installed 0.1.8 gem, not
         # assumed. Up to 0.1.4 the context handed back a Hash keyed
         # `chunk_type, message, severity, offset`; 0.1.8 builds a model
@@ -543,7 +543,7 @@ module Claricle
         TRUNCATED_CODE = "#{IssueCode::PREFIX}delegate_truncated".freeze
         TRUNCATED_MESSAGE = "PNG input ended before validation could complete"
 
-        # Claricle's own finding, not a mapped png_conform message -- same
+        # Claricle's own finding, not a mapped eikopixel-png message -- same
         # treatment MALFORMED_CODE above gets, and for the same reason:
         # there is no upstream type to synthesize one from.
         BOUND_EXCEEDED_CODE = "#{IssueCode::PREFIX}decompression_bound_exceeded".freeze
@@ -567,7 +567,7 @@ module Claricle
         # constructor), so nothing here needs to hand over an already-open
         # file. `AncillaryBoundsGuard` runs first, inside that same block --
         # one Tempfile for a content-born image, not two -- and
-        # short-circuits before `png_conform` ever opens the file if any
+        # short-circuits before `eikopixel-png` ever opens the file if any
         # watched chunk would decompress past its ceiling (see the class
         # above for why).
         def self.report(image)
@@ -595,8 +595,8 @@ module Claricle
         end
 
         def self.validated_context(path)
-          reader = ::PngConform::Readers::FullLoadReader.new(path)
-          service = ::PngConform::Services::ValidationService.new(reader, path)
+          reader = ::Eikopixel::Png::Readers::FullLoadReader.new(path)
+          service = ::Eikopixel::Png::Services::ValidationService.new(reader, path)
           service.validate
           service.context
         ensure
@@ -632,7 +632,7 @@ module Claricle
         # nil rather than an all-nil Location: chunk_type is populated on
         # every row reachable through this delegate (measured), but
         # nothing here should invent a location for a hash shape a later
-        # png_conform release might still hand back with neither field
+        # eikopixel-png release might still hand back with neither field
         # set.
         def self.location_for(chunk_type, offset)
           return nil if chunk_type.nil? && offset.nil?
@@ -644,7 +644,7 @@ module Claricle
           Models::Issue.new(severity: "error", code: MALFORMED_CODE, message: MALFORMED_MESSAGE)
         end
 
-        # png_conform raises EOFError for empty input and `IOError: data
+        # eikopixel-png raises EOFError for empty input and `IOError: data
         # truncated` for the other sub-signature lengths. Treat only those
         # parser outcomes as nonconformance while propagating unrelated IO
         # failures.
@@ -668,7 +668,7 @@ module Claricle
 
       private_constant :ConformanceMapper
 
-      # Chunk-sequence faults png_conform 0.1.4 does not correctly
+      # Chunk-sequence faults eikopixel-png 0.1.4 does not correctly
       # report (D23). Reads ONLY 8-byte chunk headers and seeks over
       # every payload, so the bytes read are 8 x the HEADERS EXAMINED --
       # measured 24 bytes for a 75-byte file and for a 10 MiB one. Not
@@ -979,7 +979,7 @@ module Claricle
         MetadataInspector.readable(image, ihdr, chunks)
       end
 
-      # png_conform's own mapping is documented on `ConformanceMapper.report`
+      # eikopixel-png's own mapping is documented on `ConformanceMapper.report`
       # above. Structural issues run FIRST (D23): a cheap bounded-header
       # pass answering whether the chunk sequence is well-formed, before
       # the delegate's semantic opinions. Neither short-circuits nor
@@ -987,7 +987,7 @@ module Claricle
       # and each catches shapes the other misses (a duplicate IHDR here,
       # a bad signature only there), so both ship as-is.
       def conformance_report(image)
-        require "png_conform"
+        require "eikopixel-png"
 
         Models::Report.new(source_path: image.path, format: image.format.to_s,
                            issues: structural_issues(image) + ConformanceMapper.report(image).issues)
@@ -1028,11 +1028,11 @@ module Claricle
       # already collected" is just where the loop ends, not something
       # caught here.
       def read_chunks(image)
-        require "png_conform"
+        require "eikopixel-png"
 
         chunks = []
         image.with_path do |path|
-          PngConform::Readers::StreamingReader.open(path) { |reader| ChunkReader.new(reader.io).gather(into: chunks) }
+          Eikopixel::Png::Readers::StreamingReader.open(path) { |reader| ChunkReader.new(reader.io).gather(into: chunks) }
         end
         chunks
       # `gather` no longer hands a declared length to `#read` unbounded,
@@ -1041,7 +1041,7 @@ module Claricle
       # `read(2)` refuses a length above INT_MAX -- macOS does, Linux
       # does not) and the reader's own
       # `IOError: data truncated` cannot happen from THIS path any more
-      # -- measured against png_conform 0.1.4 rather than assumed. This
+      # -- measured against eikopixel-png 0.1.4 rather than assumed. This
       # is scoped to malformed input, not "impossible in general": an
       # `IOError` from an IO that closes unexpectedly mid-inspection
       # would still be a real defect and still propagate to exit 4.
@@ -1052,12 +1052,12 @@ module Claricle
       # propagates, and the runner already maps it to exit 2 -- the code
       # the README gives for a missing file.
       #
-      # PngConform::Error stays named although no code path in 0.1.4
+      # Eikopixel::Png::Error stays named although no code path in 0.1.4
       # raises it: it is the delegate's declared parse failure, the
       # gemspec admits every later 0.1.x, and a patch release that starts
       # raising it would otherwise turn a bad file into exit 4. ParseError
       # descends from it, so naming both is redundant.
-      rescue PngConform::Error
+      rescue Eikopixel::Png::Error
         chunks
       end
 

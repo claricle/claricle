@@ -648,7 +648,7 @@ module Claricle
       # drift, and `profiles` already puts the default first.
       def conformance_report(image, profile: nil)
         # Lazily required (D5), matching `Png#read_chunks`'s own lazy
-        # `require "png_conform"`: the detector's `emf` is the only eager
+        # `require "eikopixel-png"`: the detector's `emf` is the only eager
         # delegate, and svg_conform pulls in a profile loader and a SAX
         # stack that a plain `inspect` run has no use for.
         require "eikogram-svg-conform"
