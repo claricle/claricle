@@ -36,7 +36,7 @@ module Claricle
         end
 
         def stream?(object)
-          ::Pdfrb::Model::Cos::Stream === object # rubocop:disable Style/CaseEquality
+          ::Eikogram::Pdf::Model::Cos::Stream === object # rubocop:disable Style/CaseEquality
         end
 
         def of(value)

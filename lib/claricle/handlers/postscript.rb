@@ -943,7 +943,7 @@ module Claricle
     module PostscriptConvert
       # Symbol -> the vectory class name that owns that SOURCE format. The
       # class itself is resolved only after ConversionEngine loads vectory.
-      DELEGATE_CLASS_NAMES = { eps: "Vectory::Eps", ps: "Vectory::Ps" }.freeze
+      DELEGATE_CLASS_NAMES = { eps: "Eikogram::Svg::Eps", ps: "Eikogram::Svg::Ps" }.freeze
 
       # Symbol -> the vectory method it dispatches to, matching
       # Handlers::Svg's own CONVERT_TARGET_METHODS convention for the same
@@ -1190,11 +1190,11 @@ module Claricle
       private
 
       def read_header(source)
-        require "postscript"
+        require "eikogram-postscript"
 
         begin
-          ::Postscript.parse(PostscriptInspection.filtered(source, FIELD_COMMENTS)).header
-        rescue ::Postscript::ParseError
+          ::Eikogram::Postscript.parse(PostscriptInspection.filtered(source, FIELD_COMMENTS)).header
+        rescue ::Eikogram::Postscript::ParseError
           nil
         end
       end

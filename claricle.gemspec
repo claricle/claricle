@@ -13,8 +13,10 @@ Gem::Specification.new do |spec|
     Claricle detects an image's format from its bytes -- PNG, SVG, EMF, WMF,
     EPS, PS and PDF -- and gives one object and one set of models to work with.
     The name combines "clarity" and "particle". It inspects, checks
-    conformance and converts between formats, wrapping
-    png_conform, svg_conform, vectory and pdfrb behind a single interface.
+    conformance and converts between formats, wrapping eikogram-emf,
+    eikogram-emfsvg, eikogram-postscript, eikogram-postsvg, eikogram-svg,
+    eikogram-pdf, eikogram-svg-conform and png_conform behind a single
+    interface.
   HEREDOC
 
   spec.homepage = "https://github.com/claricle/claricle"
@@ -37,15 +39,15 @@ Gem::Specification.new do |spec|
   spec.executables = spec.files.grep(%r{\Aexe/}) { |f| File.basename(f) }
   spec.require_paths = ["lib"]
 
-  spec.add_dependency "emf", "~> 0.2"
-  spec.add_dependency "emfsvg", "~> 0.1.2"
+  spec.add_dependency "eikogram-emf", "~> 0.2"
+  spec.add_dependency "eikogram-emfsvg", "~> 0.1.2"
+  spec.add_dependency "eikogram-pdf", "~> 0.8.0"
+  spec.add_dependency "eikogram-postscript", "~> 0.2.0"
+  spec.add_dependency "eikogram-postsvg", "~> 0.3.0"
+  spec.add_dependency "eikogram-svg", "~> 0.13.0"
+  spec.add_dependency "eikogram-svg-conform", "~> 0.2.2"
   spec.add_dependency "lutaml", "~> 0.12.0"
-  spec.add_dependency "pdfrb", "~> 0.7.23"
   spec.add_dependency "png_conform", "~> 0.1.4"
-  spec.add_dependency "postscript", "~> 0.2.0"
-  spec.add_dependency "postsvg", "~> 0.3.0"
   spec.add_dependency "rexml", "~> 3.4.4"
-  spec.add_dependency "svg_conform", "~> 0.2.2"
   spec.add_dependency "thor", "~> 1.2"
-  spec.add_dependency "vectory", "~> 0.12.0"
 end

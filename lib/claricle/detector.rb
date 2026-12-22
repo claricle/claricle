@@ -5,7 +5,7 @@ require "rexml/parsers/pullparser"
 require "rexml/source"
 require "rexml/text"
 require "rexml/xmltokens"
-require "emf"
+require "eikogram-emf"
 
 module Claricle
   # The table of contents at the front of a DOS/Windows binary-preview
@@ -497,8 +497,8 @@ module Claricle
       end
 
       def metafile_format(header)
-        ::Emf.detect_format(header)
-      rescue ::Emf::FormatError
+        ::Eikogram::Emf.detect_format(header)
+      rescue ::Eikogram::Emf::FormatError
         nil
       end
 

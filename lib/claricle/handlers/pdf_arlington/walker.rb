@@ -83,7 +83,7 @@ module Claricle
         end
 
         def first_visit?(raw)
-          return true unless raw.is_a?(::Pdfrb::Model::Reference)
+          return true unless raw.is_a?(::Eikogram::Pdf::Model::Reference)
 
           @seen.key?(raw.oid) ? false : (@seen[raw.oid] = true)
         end
@@ -103,7 +103,7 @@ module Claricle
 
         def parent_of(dict, seen)
           parent = dict[:Parent]
-          return unless parent.is_a?(::Pdfrb::Model::Reference) && !seen.key?(parent.oid)
+          return unless parent.is_a?(::Eikogram::Pdf::Model::Reference) && !seen.key?(parent.oid)
 
           seen[parent.oid] = true
           resolved = Kind.plain(resolve(parent))
@@ -115,7 +115,7 @@ module Claricle
         # structural check owns reporting the file as broken.
         def resolve(value)
           @document.object(value)
-        rescue ::Pdfrb::Error, NoMethodError, TypeError, ArgumentError
+        rescue ::Eikogram::Pdf::Error, NoMethodError, TypeError, ArgumentError
           nil
         end
 

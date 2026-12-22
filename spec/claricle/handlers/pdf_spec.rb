@@ -4,9 +4,9 @@ require "fileutils"
 require "json"
 require "timeout"
 
-# Many examples below name `Pdfrb::...` in their own body, as a
+# Many examples below name `Eikogram::Pdf::...` in their own body, as a
 # precondition, before any inspection has triggered the handler's lazy
-# `require "pdfrb"`. Without this they pass only when some earlier
+# `require "eikogram-pdf"`. Without this they pass only when some earlier
 # example happened to load it, so running one alone -- which
 # `spec_helper.rb`'s `--only-failures` makes the normal workflow -- or
 # running under `--order random` failed spuriously.
@@ -17,7 +17,7 @@ require "timeout"
 # This cannot mask the lazy-load guarantee. That guarantee is pinned in
 # `registry_spec.rb` by a bare SUBPROCESS, where this process's requires
 # do not reach. Do not "fix" this line back out.
-require "pdfrb"
+require "eikogram-pdf"
 
 require_relative "../../support/pdf_builder"
 require_relative "../../support/pdf_objstm_builder"
@@ -40,7 +40,7 @@ RSpec.describe "Claricle PDF handler" do
       it "maps pdfrb violations and records the profile that ran" do
         report = image_for(path).conformance_report(profile: :pdf_a, level: :a1b)
 
-        expect(report).to have_attributes(profile: "pdf_a", validator_version: Pdfrb::VERSION, valid: :no)
+        expect(report).to have_attributes(profile: "pdf_a", validator_version: Eikogram::Pdf::VERSION, valid: :no)
         expect(report.issues).to include(
           have_attributes(
             severity: "error", code: "6.1-2",
@@ -51,8 +51,8 @@ RSpec.describe "Claricle PDF handler" do
       end
 
       it "runs structural validation before a named profile" do
-        allow(Pdfrb::Validator).to receive(:validate).and_return(["structurally broken"])
-        expect(Pdfrb::Conformance::Pdf2AF).not_to receive(:validate)
+        allow(Eikogram::Pdf::Validator).to receive(:validate).and_return(["structurally broken"])
+        expect(Eikogram::Pdf::Conformance::Pdf2AF).not_to receive(:validate)
 
         report = image_for(path).conformance_report(profile: :pdf_2_af)
 
@@ -74,8 +74,8 @@ RSpec.describe "Claricle PDF handler" do
       end
 
       it "maps the lowercase PAdES CLI level to pdfrb's level name" do
-        expect(Pdfrb::Conformance::Pades).to receive(:validate)
-          .with(an_instance_of(Pdfrb::Document), level: :"B-LTA").and_call_original
+        expect(Eikogram::Pdf::Conformance::Pades).to receive(:validate)
+          .with(an_instance_of(Eikogram::Pdf::Document), level: :"B-LTA").and_call_original
 
         image_for(path).conformance_report(profile: :pades, level: :"b-lta")
       end
@@ -92,7 +92,7 @@ RSpec.describe "Claricle PDF handler" do
     # empty-issues result is a symptom of "validate ran and found
     # nothing", not proof of it.
     it "reports a conformant PDF" do
-      expect(Pdfrb::Validator).to receive(:validate).and_call_original
+      expect(Eikogram::Pdf::Validator).to receive(:validate).and_call_original
       resourced = "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << >> >>"
       path = PdfBuilder.path(name: "valid", objects: [[1, 0, PdfBuilder::CATALOG],
                                                       [2, 0, PdfBuilder::PAGES], [3, 0, resourced]])
@@ -112,7 +112,7 @@ RSpec.describe "Claricle PDF handler" do
 
     # Measured against the installed pdfrb gem: a trailer with no /Root
     # makes `document.catalog` nil, and `Validator.check_pages` raises
-    # `Pdfrb::Error` ("Document has no Catalog") reaching into
+    # `Eikogram::Pdf::Error` ("Document has no Catalog") reaching into
     # `Document::Pages#pages_root` before it ever returns an issue list.
     describe "a catalog-less document" do
       let(:report) do
@@ -124,7 +124,7 @@ RSpec.describe "Claricle PDF handler" do
         expect(report.valid).to eq(:no)
       end
 
-      it "maps the raised Pdfrb::Error to a synthetic structure issue" do
+      it "maps the raised Eikogram::Pdf::Error to a synthetic structure issue" do
         expect(report.issues).to contain_exactly(
           have_attributes(
             severity: "error", code: "PDF_STRUCTURE_UNREADABLE",
@@ -135,7 +135,7 @@ RSpec.describe "Claricle PDF handler" do
     end
 
     # Found while dependency-contract-checking the allowlist against the
-    # real gem: `Pdfrb::Error` has several subclasses (ParseError,
+    # real gem: `Eikogram::Pdf::Error` has several subclasses (ParseError,
     # SyntaxError, MalformedPdfError, ...), and the allowlist rescues the
     # base class, so it catches all of them -- but only a real one proves
     # that generalisation is right rather than assumed. An xref entry
@@ -143,9 +143,9 @@ RSpec.describe "Claricle PDF handler" do
     # no "N G obj" anywhere else in the file either, sends
     # `ObjectReader#recover_parse` (reached from `check_catalog`'s own
     # `document.catalog` call, not `check_pages`) to raise
-    # `Pdfrb::MalformedPdfError` -- a different class, and a different
+    # `Eikogram::Pdf::MalformedPdfError` -- a different class, and a different
     # call site, than the "no /Root at all" case above, and still an
-    # ordinary `Pdfrb::Error` as far as this handler's rescue is
+    # ordinary `Eikogram::Pdf::Error` as far as this handler's rescue is
     # concerned.
     describe "a reference to an object the xref claims exists but cannot be found anywhere" do
       let(:report) do
@@ -159,7 +159,7 @@ RSpec.describe "Claricle PDF handler" do
         expect(report.valid).to eq(:no)
       end
 
-      it "maps the raised Pdfrb::MalformedPdfError to the same synthetic issue" do
+      it "maps the raised Eikogram::Pdf::MalformedPdfError to the same synthetic issue" do
         expect(report.issues).to contain_exactly(
           have_attributes(
             severity: "error", code: "PDF_STRUCTURE_UNREADABLE",
@@ -172,7 +172,7 @@ RSpec.describe "Claricle PDF handler" do
     # A /Pages reference to an object that does not exist. Measured:
     # `document.object(ref)` returns nil, `Document::Pages#walk` then
     # subscripts that nil directly, raising `NoMethodError: undefined
-    # method '[]' for nil` -- not `Pdfrb::Error`. The allowlist has to
+    # method '[]' for nil` -- not `Eikogram::Pdf::Error`. The allowlist has to
     # name this specific NoMethodError, scoped to the validate call, not
     # NoMethodError in general (03-conform.md).
     describe "a /Pages reference to a missing object" do
@@ -261,7 +261,7 @@ RSpec.describe "Claricle PDF handler" do
     # instead of the internal-error code (exit 4) that says something
     # needs fixing.
     it "does not rescue an exception off its malformed-input allowlist" do
-      allow(Pdfrb::Validator).to receive(:validate).and_raise(RuntimeError, "boom")
+      allow(Eikogram::Pdf::Validator).to receive(:validate).and_raise(RuntimeError, "boom")
       path = PdfBuilder.path(name: "valid")
 
       expect { image_for(path).conformance_report }.to raise_error(RuntimeError, "boom")
@@ -400,8 +400,8 @@ RSpec.describe "Claricle PDF handler" do
   # guard is this handler's own asserts this as a precondition, because
   # the guard is worth nothing if the delegate refused the file anyway.
   def bare_walk(path)
-    require "pdfrb"
-    Pdfrb::Document.open(path) do |doc|
+    require "eikogram-pdf"
+    Eikogram::Pdf::Document.open(path) do |doc|
       catalog = doc.object(doc.trailer[:Root])
       doc.object(catalog.value[:Pages])
     end
@@ -442,7 +442,7 @@ RSpec.describe "Claricle PDF handler" do
   end
 
   # Every time this handler's OWN header read runs, one entry per call --
-  # not `Pdfrb::Model::Cos::Stream#decoded_stream`'s call count, which
+  # not `Eikogram::Pdf::Model::Cos::Stream#decoded_stream`'s call count, which
   # also includes pdfrb's own `ObjectReader#load_from_objstm` read and
   # would make a count here depend on the delegate's internal caching
   # rather than on this handler's.
@@ -498,7 +498,7 @@ RSpec.describe "Claricle PDF handler" do
 
       expect(inspection.parse_status).to eq("failed")
       expect(inspection.meta).to be_nil
-      expect(inspection.issues.map(&:code)).to eq(["pdf.unreadable"])
+      expect(inspection.issues.map(&:code)).to eq(["pdf.structure_unreadable"])
     end
 
     # 1.4 is what the delegate FABRICATES for an unreadable header, so the
@@ -509,7 +509,7 @@ RSpec.describe "Claricle PDF handler" do
 
     it "refuses an empty file, though the delegate opens it and offers 1.4" do
       path = raw_pdf("")
-      expect(Pdfrb::Document.open(path, &:version)).to eq("1.4")
+      expect(Eikogram::Pdf::Document.open(path, &:version)).to eq("1.4")
 
       inspection = inspect_pdf(path)
       expect(inspection.parse_status).to eq("failed")
@@ -518,7 +518,7 @@ RSpec.describe "Claricle PDF handler" do
 
     it "refuses garbage, though the delegate opens it too" do
       path = raw_pdf("this is not a pdf at all\n")
-      expect(Pdfrb::Document.open(path, &:version)).to eq("1.4")
+      expect(Eikogram::Pdf::Document.open(path, &:version)).to eq("1.4")
       expect(inspect_pdf(path).parse_status).to eq("failed")
     end
 
@@ -721,9 +721,9 @@ RSpec.describe "Claricle PDF handler" do
     # whole reason the guard exists.
     it "refuses an indirect /Version whose generation does not match" do
       path = versioned("%PDF-1.4", "/Version 4 9 R")
-      Pdfrb::Document.open(path) do |doc|
+      Eikogram::Pdf::Document.open(path) do |doc|
         expect(doc.xref[4].gen).to eq(0)
-        expect(doc.object(Pdfrb::Model::Reference.new(4, 9)).value).to eq(:"1.7")
+        expect(doc.object(Eikogram::Pdf::Model::Reference.new(4, 9)).value).to eq(:"1.7")
       end
 
       expect(inspect_pdf(path).meta["version"]).to eq("1.4")
@@ -872,7 +872,7 @@ RSpec.describe "Claricle PDF handler" do
     it "takes the block form, so no whole-file buffer is retained" do
       seen = nil
       gave_block = nil
-      allow(Pdfrb::Document).to receive(:open).and_wrap_original do |original, *args, &block|
+      allow(Eikogram::Pdf::Document).to receive(:open).and_wrap_original do |original, *args, &block|
         gave_block = !block.nil?
         original.call(*args) { |doc| seen = doc.io and block.call(doc) }
       end
@@ -893,7 +893,7 @@ RSpec.describe "Claricle PDF handler" do
       readers = { nothing: nil, raw_other: ->(n) { n.value[:Type] },
                   typed_other: ->(n) { n[:Type] }, typed_same: ->(n) { n[:Count] } }
       results = readers.transform_values do |first|
-        Pdfrb::Document.open(pdf(objects: objects(pages: pages_node(" /Count 5.0")))) do |doc|
+        Eikogram::Pdf::Document.open(pdf(objects: objects(pages: pages_node(" /Count 5.0")))) do |doc|
           node = bare_pages(doc)
           first&.call(node)
           node.value[:Count]
@@ -910,24 +910,24 @@ RSpec.describe "Claricle PDF handler" do
                   typed_same: ->(c, _d) { c[:Pages] },
                   page_count: ->(_c, d) { d.catalog.page_count } }
       results = readers.transform_values do |first|
-        Pdfrb::Document.open(pdf) do |doc|
+        Eikogram::Pdf::Document.open(pdf) do |doc|
           catalog = doc.object(doc.trailer[:Root])
           first&.call(catalog, doc)
           catalog.value[:Pages].class
         end
       end
 
-      expect(results).to eq(nothing: Pdfrb::Model::Reference,
-                            typed_other: Pdfrb::Model::Reference,
-                            typed_same: Pdfrb::Model::Type::PageTreeNode,
-                            page_count: Pdfrb::Model::Type::PageTreeNode)
+      expect(results).to eq(nothing: Eikogram::Pdf::Model::Reference,
+                            typed_other: Eikogram::Pdf::Model::Reference,
+                            typed_same: Eikogram::Pdf::Model::Type::PageTreeNode,
+                            page_count: Eikogram::Pdf::Model::Type::PageTreeNode)
     end
 
     # So a refactor reaching for `document.catalog` turns this red rather
     # than silently retiring the generation guard.
     it "leaves /Pages a Reference after a whole inspection" do
       seen = nil
-      allow(Pdfrb::Document).to receive(:open).and_wrap_original do |original, *args, &block|
+      allow(Eikogram::Pdf::Document).to receive(:open).and_wrap_original do |original, *args, &block|
         original.call(*args) do |doc|
           block.call(doc)
           seen = doc.object(doc.trailer[:Root]).value[:Pages].class
@@ -935,7 +935,7 @@ RSpec.describe "Claricle PDF handler" do
       end
 
       expect(inspect_pdf(pdf).parse_status).to eq("ok")
-      expect(seen).to be(Pdfrb::Model::Reference)
+      expect(seen).to be(Eikogram::Pdf::Model::Reference)
     end
 
     it "reports no count for a Float, however the file spells it" do
@@ -948,7 +948,7 @@ RSpec.describe "Claricle PDF handler" do
   describe "the structure gate" do
     it "refuses a header-only file the delegate opens happily" do
       path = raw_pdf("%PDF-1.4\n")
-      expect(Pdfrb::Document.open(path, &:trailer)).to be_nil
+      expect(Eikogram::Pdf::Document.open(path, &:trailer)).to be_nil
 
       inspection = inspect_pdf(path)
       expect(inspection.parse_status).to eq("failed")
@@ -961,7 +961,7 @@ RSpec.describe "Claricle PDF handler" do
     # cannot retire the refusal.
     it "refuses a file truncated mid-body, on the trailer and not a rescue" do
       path = raw_pdf(PdfBuilder.document[0, 60])
-      expect(Pdfrb::Document.open(path, &:trailer)).to be_nil
+      expect(Eikogram::Pdf::Document.open(path, &:trailer)).to be_nil
 
       caught = recording_handler.last
       expect(inspect_pdf(path).parse_status).to eq("failed")
@@ -970,7 +970,7 @@ RSpec.describe "Claricle PDF handler" do
 
     it "refuses a real trailer that carries no /Root" do
       path = pdf(trailer: "<< /Size 4 >>")
-      trailer = Pdfrb::Document.open(path, &:trailer)
+      trailer = Eikogram::Pdf::Document.open(path, &:trailer)
       expect(trailer).to be_instance_of(Hash)
       expect(trailer).not_to have_key(:Root)
 
@@ -1002,8 +1002,8 @@ RSpec.describe "Claricle PDF handler" do
     end
 
     it "refuses an unterminated dictionary and an unterminated string" do
-      { "<< /Type /Catalog /Pages 2 0 R" => Pdfrb::SyntaxError,
-        "<< /Type /Catalog /T (abc >>" => Pdfrb::LexError }.each do |catalog, klass|
+      { "<< /Type /Catalog /Pages 2 0 R" => Eikogram::Pdf::SyntaxError,
+        "<< /Type /Catalog /T (abc >>" => Eikogram::Pdf::LexError }.each do |catalog, klass|
         path = pdf(objects: objects(cat: catalog))
         expect(raised_by(path)).to be(klass)
 
@@ -1046,11 +1046,11 @@ RSpec.describe "Claricle PDF handler" do
   describe "compressed objects" do
     it "inspects a document whose catalog and page tree are compressed" do
       path = objstm
-      Pdfrb::Document.open(path) do |doc|
+      Eikogram::Pdf::Document.open(path) do |doc|
         expect(doc.xref[1].type).to be(:compressed)
         expect(doc.xref[1].gen).to be_nil
         expect(doc.object(doc.trailer[:Root]).value[:Pages])
-          .to be_a(Pdfrb::Model::Reference)
+          .to be_a(Eikogram::Pdf::Model::Reference)
       end
 
       expect(inspect_pdf(path).meta).to eq("version" => "1.5", "pages" => 1)
@@ -1094,10 +1094,10 @@ RSpec.describe "Claricle PDF handler" do
       path = objstm(bodies: [PdfBuilder::CATALOG, pages_honest, pages_other],
                     entries: { 2 => [2, PdfObjstmBuilder::OBJSTM_OID, 2] })
 
-      Pdfrb::Document.open(path) do |doc|
+      Eikogram::Pdf::Document.open(path) do |doc|
         expect(doc.xref[2].type).to be(:compressed)
         expect(doc.xref[2].index).to eq(2)
-        mislabeled = doc.object(Pdfrb::Model::Reference.new(2, 0))
+        mislabeled = doc.object(Eikogram::Pdf::Model::Reference.new(2, 0))
         expect(mislabeled.value[:Count]).to eq(999)
       end
 
@@ -1116,7 +1116,7 @@ RSpec.describe "Claricle PDF handler" do
     it "refuses a compressed entry whose object stream is itself marked compressed" do
       path = objstm(entries: { PdfObjstmBuilder::OBJSTM_OID => [2, PdfObjstmBuilder::OBJSTM_OID, 0] })
 
-      Pdfrb::Document.open(path) do |doc|
+      Eikogram::Pdf::Document.open(path) do |doc|
         expect(doc.xref[PdfObjstmBuilder::OBJSTM_OID].type).to be(:compressed)
       end
 
@@ -1130,7 +1130,7 @@ RSpec.describe "Claricle PDF handler" do
     # CATALOG, so a poisoned value anywhere in the stream body fails the
     # structure gate whatever index it sits at.
     it "fails the structure gate on a poisoned stream body, before any count read" do
-      { NoMethodError => "(abc\\", SystemStackError => nested_array }
+      { NoMethodError => "(abc\\", Eikogram::Pdf::ParseError::NestingDepthExceeded => nested_array }
         .each do |klass, body|
           path = objstm(bodies: [PdfBuilder::CATALOG, PdfBuilder::PAGES, body])
           expect(raised_by(path)).to be(klass)
@@ -1146,17 +1146,17 @@ RSpec.describe "Claricle PDF handler" do
     # Measured individually against the fix (each case run alone, not
     # inferred): `compressed_oid_matches?` reads `objstm.decoded_stream`
     # and `/First` for every one of these malformed streams too, so
-    # `Pdfrb::MalformedPdfError` (the ObjStm object absent entirely),
-    # `Pdfrb::ParseError` (missing /N -- only raised once resolution
+    # `Eikogram::Pdf::MalformedPdfError` (the ObjStm object absent entirely),
+    # `Eikogram::Pdf::ParseError` (missing /N -- only raised once resolution
     # reaches pdfrb's own `ObjectStreamReader.read`, since the new check
     # never looks at /N) and `ArgumentError` (an invalid Predictor,
     # raised decoding the very bytes the new check also needs) are all
     # UNCHANGED: still raised, still caught here. `TypeError` moved out
     # below -- it is the one case the new check now intercepts itself.
     it "reports failed for every other malformed object stream, naming its class" do
-      { Pdfrb::MalformedPdfError => { omit_stream: true },
-        Pdfrb::ParseError => { stream_dict: objstm_dict("/First 12") },
-        ArgumentError => { stream_dict: objstm_dict(
+      { Eikogram::Pdf::MalformedPdfError => { omit_stream: true },
+        Eikogram::Pdf::ParseError => { stream_dict: objstm_dict("/First 12") },
+        Eikogram::Pdf::FilterError => { stream_dict: objstm_dict(
           "/N 3 /First 12 /DecodeParms << /Predictor 12 /Columns -1 >>"
         ) } }.each do |klass, parts|
         path = objstm(**parts)
@@ -1215,7 +1215,7 @@ RSpec.describe "Claricle PDF handler" do
     # BEFORE the delegate ever raises.
     it "refuses a compressed entry whose object stream declares a /First past the end of its own decoded bytes" do
       path = objstm(stream_dict: objstm_dict("/N 3 /First 999999"))
-      expect(raised_by(path)).to be(Pdfrb::ParseError)
+      expect(raised_by(path)).to be(Eikogram::Pdf::ParseError)
 
       caught = recording_handler.last
       expect(inspect_pdf(path).parse_status).to eq("failed")
@@ -1253,8 +1253,8 @@ RSpec.describe "Claricle PDF handler" do
         negative: [pages_node(" /Count -3"), -3],
         float: [pages_node(" /Count 5.0"), 5.0] }.each do |label, (node, raw)|
         path = pdf(objects: objects(pages: node))
-        expect(Pdfrb::Document.open(path) { |doc| bare_pages(doc).value[:Count] }).to eq(raw),
-                                                                                      label.to_s
+        count = Eikogram::Pdf::Document.open(path) { |doc| bare_pages(doc).value[:Count] }
+        expect(count).to eq(raw), label.to_s
 
         expect(inspect_pdf(path).meta).to eq("version" => "1.4"), label.to_s
       end
@@ -1263,8 +1263,8 @@ RSpec.describe "Claricle PDF handler" do
     it "reports ok with no count for an indirect /Count that is not a whole number" do
       { float: ["5.0", 5.0], name: ["/Bad", :Bad] }.each do |label, (body, resolved)|
         path = indirect_count_pdf(body)
-        expect(Pdfrb::Document.open(path) { |doc| bare_pages(doc).value[:Count] })
-          .to be_a(Pdfrb::Model::Reference)
+        expect(Eikogram::Pdf::Document.open(path) { |doc| bare_pages(doc).value[:Count] })
+          .to be_a(Eikogram::Pdf::Model::Reference)
         expect(bare_count(path)).to eq(resolved), label.to_s
 
         expect(inspect_pdf(path).meta).to eq("version" => "1.4"), label.to_s
@@ -1272,7 +1272,7 @@ RSpec.describe "Claricle PDF handler" do
     end
 
     it "reports ok with no count when resolving /Count raises" do
-      { "<< /V 1" => Pdfrb::SyntaxError, "(abc" => Pdfrb::LexError }.each do |body, klass|
+      { "<< /V 1" => Eikogram::Pdf::SyntaxError, "(abc" => Eikogram::Pdf::LexError }.each do |body, klass|
         path = indirect_count_pdf(body)
         caught = recording_handler.last
 
@@ -1302,9 +1302,9 @@ RSpec.describe "Claricle PDF handler" do
     it "never asks the delegate to resolve a /Count whose entry is free" do
       path = pdf(objects: objects(pages: pages_node(" /Count 4 0 R"), extra: [[4, 0, "1"]]),
                  entries: { 4 => { type: "f" } }, trailer: "<< /Size 5 /Root 1 0 R >>")
-      Pdfrb::Document.open(path) do |doc|
+      Eikogram::Pdf::Document.open(path) do |doc|
         expect(doc.xref[4].type).to be(:free)
-        expect(doc.object(Pdfrb::Model::Reference.new(4, 0))).to be_nil
+        expect(doc.object(Eikogram::Pdf::Model::Reference.new(4, 0))).to be_nil
       end
 
       asked = asked_of_delegate
@@ -1339,10 +1339,10 @@ RSpec.describe "Claricle PDF handler" do
     it "never messages Document#pages, even on a self-cycling /Kids tree" do
       path = pdf(objects: objects(pages: "<< /Type /Pages /Kids [2 0 R] >>"))
       expect(File.binread(path)).not_to include("/Count")
-      expect { Pdfrb::Document.open(path) { |doc| doc.pages.count } }
-        .to raise_error(SystemStackError)
+      expect { Eikogram::Pdf::Document.open(path) { |doc| doc.pages.count } }
+        .to raise_error(Eikogram::Pdf::ValidationError, /cyclic page tree/)
 
-      expect_any_instance_of(Pdfrb::Document).not_to receive(:pages)
+      expect_any_instance_of(Eikogram::Pdf::Document).not_to receive(:pages)
       expect(inspect_pdf(path).meta).to eq("version" => "1.4")
     end
   end
@@ -1387,29 +1387,24 @@ RSpec.describe "Claricle PDF handler" do
       end
     end
 
-    # ONE size bound and the raise itself, not three "preconditions".
-    # The fixture raises only while both bracketing conditions hold --
-    # the keyword must begin within the final 1,024 bytes, and the file
-    # must be at most 999999 - 2048 = 997,951 bytes. At 308 bytes BOTH
-    # follow arithmetically from the bound below, so asserting them
-    # separately was asserting two things that cannot fail. This is the
-    # one that can: it stops a regeneration quietly growing the fixture
-    # toward either edge, and the raise says the fixture still works.
-    it "keeps far_startxref small enough to satisfy both conditions" do
+    # A far startxref used to make `Document.open` raise `NoMethodError`
+    # from `find_xref_keyword`; eikogram-pdf 0.8.13 recovers and hands
+    # back a document with no trailer instead. The handler must still
+    # refuse the file.
+    it "reports failed for a far startxref the delegate opens without a trailer" do
       path = pdf(startxref: 999_999)
 
-      expect(File.size(path)).to be < 1024
-      expect(open_raised_by(path)).to be(NoMethodError)
+      expect(open_raised_by(path)).to be_nil
+      inspection = inspect_pdf(path)
+      expect(inspection.parse_status).to eq("failed")
+      expect(inspection.issues.map(&:code)).to eq(["pdf.structure_unreadable"])
     end
 
-    # Depth is a platform property, not a constant: 60,000 exhausts the
-    # stack on this Ruby with the default thread stack size, and a larger
-    # RUBY_THREAD_VM_STACK_SIZE could raise the threshold. The
-    # precondition is what makes that fail loudly rather than silently
-    # passing while testing nothing.
-    it "reports failed on a trailer nested past the stack" do
+    # The delegate now bounds its parser nesting depth instead of
+    # exhausting the Ruby stack; the handler still reports the file failed.
+    it "reports failed on a trailer nested past the parser's depth limit" do
       path = deep_trailer_pdf
-      expect(open_raised_by(path)).to be(SystemStackError)
+      expect(open_raised_by(path)).to be_nil
       expect(inspect_pdf(path).parse_status).to eq("failed")
     end
   end
@@ -1447,14 +1442,12 @@ RSpec.describe "Claricle PDF handler" do
         .to eq(["ok", { "version" => "1.4" }])
     end
 
-    # A `/Prev` pointing at its own xref offset never returns at all, so
-    # this is the one fixture whose failure is a deadline rather than a
-    # class -- and it is driven short, because at the production value it
-    # would cost five real seconds twice over.
+    # A `/Prev` pointing at its own xref offset used to loop forever;
+    # eikogram-pdf 0.8.13 breaks the cycle itself. The deadline still has
+    # to bound a delegate open that never returns, so simulate that.
     it "returns failed on a document the delegate never finishes opening" do
-      path = prev_cycle_pdf
-      expect { Timeout.timeout(0.4) { Pdfrb::Document.open(path, &:trailer) } }
-        .to raise_error(Timeout::Error)
+      path = pdf
+      allow(Eikogram::Pdf::Document).to receive(:open) { sleep 5 }
 
       with_deadline(0.4)
       inspection = inspect_pdf(path)
@@ -1479,7 +1472,7 @@ RSpec.describe "Claricle PDF handler" do
     end
 
     # The delegate is loaded BEFORE the clock starts. With the require
-    # inside the block, a deadline expiring during it left `Pdfrb`
+    # inside the block, a deadline expiring during it left `Eikogram::Pdf`
     # undefined and the next line raised a raw `NameError` -- measured,
     # escaping `inspection` entirely rather than reporting anything. The
     # deadline is there to bound reading an untrusted FILE, and loading
@@ -1493,7 +1486,7 @@ RSpec.describe "Claricle PDF handler" do
     it "loads the delegate before the deadline starts, not inside it" do
       order = []
       allow(handler).to receive(:require).and_wrap_original do |original, name|
-        order << :require if name == "pdfrb"
+        order << :require if name == "eikogram-pdf"
         original.call(name)
       end
       allow(Timeout).to receive(:timeout).and_wrap_original do |original, *args, &block|
@@ -1617,7 +1610,7 @@ RSpec.describe "Claricle PDF handler" do
     end
 
     it "propagates an Interrupt from the delegate's open" do
-      allow(Pdfrb::Document).to receive(:open).and_raise(Interrupt)
+      allow(Eikogram::Pdf::Document).to receive(:open).and_raise(Interrupt)
 
       expect { inspect_pdf(pdf) }.to raise_error(Interrupt)
     end
@@ -1746,25 +1739,24 @@ RSpec.describe "Claricle PDF handler" do
   end
 
   def open_failures
-    { far_startxref: [pdf(startxref: 999_999), NoMethodError],
-      huge_startxref: [pdf(startxref: 2**70), RangeError],
+    { huge_startxref: [pdf(startxref: 2**70), RangeError],
       prev_indirect: [pdf(trailer: trailer_with("/Prev 3 0 R")), TypeError],
       prev_negative: [pdf(trailer: trailer_with("/Prev -1")), Errno::EINVAL],
       bad_predictor_xref: [objstm(
         xref_extra: " /DecodeParms << /Predictor 12 /Columns -1 >>"
-      ), ArgumentError],
-      filter_error_xref: [objstm(xref_data: "not flate data at all"), Pdfrb::FilterError] }
+      ), Eikogram::Pdf::FilterError],
+      filter_error_xref: [objstm(xref_data: "not flate data at all"), Eikogram::Pdf::FilterError] }
   end
 
   def open_raised_by(path)
-    Pdfrb::Document.open(path, &:trailer)
+    Eikogram::Pdf::Document.open(path, &:trailer)
     nil
   rescue StandardError, SystemStackError => e
     e.class
   end
 
   def bare_count(path)
-    Pdfrb::Document.open(path) { |doc| doc.object(bare_pages(doc).value[:Count])&.value }
+    Eikogram::Pdf::Document.open(path) { |doc| doc.object(bare_pages(doc).value[:Count])&.value }
   end
 
   def bare_count_raise(path)
@@ -1779,7 +1771,7 @@ RSpec.describe "Claricle PDF handler" do
   # class, so nothing survives the example.
   def asked_of_delegate
     asked = []
-    allow(Pdfrb::Document).to receive(:open).and_wrap_original do |original, *args, &block|
+    allow(Eikogram::Pdf::Document).to receive(:open).and_wrap_original do |original, *args, &block|
       original.call(*args) { |doc| block.call(recording_objects(doc, asked)) }
     end
     asked

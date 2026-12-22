@@ -12,13 +12,23 @@ RSpec.describe "PostScript conversion deadline" do
     end
   end
 
-  it "turns a malformed-input parser hang into a conversion error" do
+  it "rejects a malformed program instead of hanging in the parser" do
     stub_const("#{postscript_convert}::DEADLINE_SECONDS", 0.05)
     path = File.expand_path("../../fixtures/convert/rect_and_line.ps", __dir__)
     content = File.binread(path).sub("grestore\nshowpage", "grestor)\nshowpage")
     image = Claricle::Image.from_content(content, format: :ps)
 
     expect { Timeout.timeout(1) { image.convert(to: :svg) } }
+      .to raise_error(Claricle::ConversionError, /Eikogram::Postscript::(Lex|Syntax)Error/)
+  end
+
+  it "turns a delegate call that outlasts the deadline into a conversion error" do
+    stub_const("#{postscript_convert}::DEADLINE_SECONDS", 0.05)
+    allow(postscript_convert).to receive(:convert_content) { sleep 1 }
+    path = File.expand_path("../../fixtures/convert/rect_and_line.ps", __dir__)
+    image = Claricle::Image.from_path(path)
+
+    expect { image.convert(to: :svg) }
       .to raise_error(Claricle::ConversionError, /within 0\.05 seconds/)
   end
 

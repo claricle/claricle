@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require "json"
-require "postscript"
+require "eikogram-postscript"
 require "tempfile"
 
 RSpec.describe "Claricle PostScript handler" do
@@ -78,11 +78,11 @@ RSpec.describe "Claricle PostScript handler" do
   end
 
   describe "the signature gate" do
-    # Postscript.parse succeeds on plain prose, so "the delegate did not
+    # Eikogram::Postscript.parse succeeds on plain prose, so "the delegate did not
     # raise" means nothing here (D17). This example passes every other
     # test in this file for a handler wired to the parse alone.
     it "fails prose that the delegate parses cleanly" do
-      expect(Postscript.parse(File.binread(fixture("garbage.ps")))).to be_truthy
+      expect(Eikogram::Postscript.parse(File.binread(fixture("garbage.ps")))).to be_truthy
 
       expect(inspect_ps("garbage.ps", format: :ps).parse_status).to eq("failed")
     end
@@ -229,13 +229,13 @@ RSpec.describe "Claricle PostScript handler" do
     # parse_status means the metadata parsed, not that the PostScript
     # program is valid -- the same line D22 draws for conformance.
     {
-      "lex_error.ps" => Postscript::LexError,
-      "syntax_error.ps" => Postscript::SyntaxError
+      "lex_error.ps" => Eikogram::Postscript::LexError,
+      "syntax_error.ps" => Eikogram::Postscript::SyntaxError
     }.each do |name, error|
       it "reports ok for #{name}, whose #{error} is in the body" do
-        expect { Postscript.parse(File.binread(fixture(name))) }
+        expect { Eikogram::Postscript.parse(File.binread(fixture(name))) }
           .to raise_error(error)
-        expect(error).to be < Postscript::ParseError
+        expect(error).to be < Eikogram::Postscript::ParseError
 
         expect(inspect_ps(name, format: :ps))
           .to have_attributes(parse_status: "ok", width: 100.0, height: 50.0)
@@ -249,16 +249,16 @@ RSpec.describe "Claricle PostScript handler" do
     # input is all comment tokens. The gemspec permits any 0.2.x, so the
     # guard is pinned by stubbing rather than left as an ancestry
     # assertion that exercises nothing.
-    [Postscript::LexError, Postscript::SyntaxError].each do |error|
+    [Eikogram::Postscript::LexError, Eikogram::Postscript::SyntaxError].each do |error|
       it "reports failed when the header parse raises #{error}" do
-        allow(Postscript).to receive(:parse).and_raise(error, "from the header")
+        allow(Eikogram::Postscript).to receive(:parse).and_raise(error, "from the header")
 
         expect(inspect_ps("basic.eps").parse_status).to eq("failed")
       end
     end
 
     it "propagates an off-allowlist error" do
-      allow(Postscript).to receive(:parse).and_raise(NoMethodError, "delegate defect")
+      allow(Eikogram::Postscript).to receive(:parse).and_raise(NoMethodError, "delegate defect")
 
       expect { inspect_ps("basic.eps") }.to raise_error(NoMethodError)
     end
@@ -355,13 +355,13 @@ RSpec.describe "Claricle PostScript handler" do
       it "returns nil for %%BoundingBox: #{declared.inspect}" do
         source = "%!PS-Adobe-3.0\n%%BoundingBox: #{declared}\n%%EndComments\n"
 
-        expect(Postscript.parse(source).header.bounding_box).to be_nil
+        expect(Eikogram::Postscript.parse(source).header.bounding_box).to be_nil
       end
     end
 
     it "returns exactly four Floats for a readable box" do
       source = "%!PS-Adobe-3.0\n%%BoundingBox:  0   0   100   50  \n%%EndComments\n"
-      box = Postscript.parse(source).header.bounding_box
+      box = Eikogram::Postscript.parse(source).header.bounding_box
 
       expect(box).to eq([0.0, 0.0, 100.0, 50.0])
       expect(box.map(&:class).uniq).to eq([Float])
@@ -372,7 +372,7 @@ RSpec.describe "Claricle PostScript handler" do
   # the handler supports. The behavioural examples below separately pin
   # that an unexpected future shape is refused rather than stringified.
   it "types the header fields it populates" do
-    header = Postscript.parse(File.binread(fixture("basic.eps"))).header
+    header = Eikogram::Postscript.parse(File.binread(fixture("basic.eps"))).header
 
     expect(header).to have_attributes(title: an_instance_of(String),
                                       creator: an_instance_of(String),
@@ -386,13 +386,13 @@ RSpec.describe "Claricle PostScript handler" do
   }.each do |field, (comment, rendered, key)|
     it "omits an unsupported #{field} object even when to_s agrees" do
       source = "%!PS-Adobe-3.0\n#{comment}\n%%EndComments\n"
-      parsed = Postscript.parse(source)
+      parsed = Eikogram::Postscript.parse(source)
       masquerader = Object.new
       masquerader.define_singleton_method(:to_s) { rendered }
       changed = parsed.with(
         header: parsed.header.with(**{ field => masquerader })
       )
-      allow(Postscript).to receive(:parse).and_return(changed)
+      allow(Eikogram::Postscript).to receive(:parse).and_return(changed)
 
       result = handler.inspection(
         Claricle::Image.from_content(source, format: :ps)
@@ -410,7 +410,7 @@ RSpec.describe "Claricle PostScript handler" do
     # overwrite earlier ones, so this document reported its CHILD's
     # 10x20 / Inner. Scoping fixes it by construction.
     it "reads the outer header, not a nested document's" do
-      full = Postscript.parse(File.binread(fixture("nested_document.ps"))).header
+      full = Eikogram::Postscript.parse(File.binread(fixture("nested_document.ps"))).header
       expect(full).to have_attributes(bounding_box: [0.0, 0.0, 10.0, 20.0],
                                       title: "Inner")
 
@@ -429,7 +429,7 @@ RSpec.describe "Claricle PostScript handler" do
       "deep_nesting.ps" => "3000 levels of nesting"
     }.each do |name, description|
       it "never reaches #{description} in the body" do
-        expect { Postscript.parse(File.binread(fixture(name))) }
+        expect { Eikogram::Postscript.parse(File.binread(fixture(name))) }
           .to raise_error(Exception)
 
         expect(inspect_ps(name, format: :ps))
@@ -442,7 +442,7 @@ RSpec.describe "Claricle PostScript handler" do
     # is the one where the header it has to keep is a real one, and where
     # the body past the boundary raises FloatDomainError if it is read.
     it "ends the header at the first non-comment line" do
-      expect { Postscript.parse(File.binread(fixture("no_end_comments.ps"))) }
+      expect { Eikogram::Postscript.parse(File.binread(fixture("no_end_comments.ps"))) }
         .to raise_error(FloatDomainError)
 
       result = inspect_ps("no_end_comments.ps", format: :ps)
@@ -524,7 +524,7 @@ RSpec.describe "Claricle PostScript handler" do
     # was dropped. `nested_document.ps` cannot reach this: it has
     # `%%EndComments`, which stops the scan earlier for another reason.
     it "does not read a nested document's header as the outer one's" do
-      full = Postscript.parse(File.binread(fixture("begin_document.ps"))).header
+      full = Eikogram::Postscript.parse(File.binread(fixture("begin_document.ps"))).header
       expect(full.bounding_box).to eq([0.0, 0.0, 10.0, 20.0])
 
       expect(inspect_ps("begin_document.ps", format: :ps))
@@ -729,8 +729,8 @@ RSpec.describe "Claricle PostScript handler" do
   # header, each a well-formed DSC real.
   describe "boxes the delegate fabricates" do
     it "falls back to the coarse box when the hires one is fabricated" do
-      hires = Postscript.parse(File.binread(fixture("fabricated_hires.ps")))
-                        .header.hires_bounding_box
+      hires = Eikogram::Postscript.parse(File.binread(fixture("fabricated_hires.ps")))
+                                  .header.hires_bounding_box
       expect(hires).to eq([0.0, 0.0, 0.0, 0.0])
 
       expect(inspect_ps("fabricated_hires.ps", format: :ps))
@@ -752,7 +752,7 @@ RSpec.describe "Claricle PostScript handler" do
     # SECOND declaration. A loosened grammar therefore publishes a box
     # built from a hex literal the file never legally declared.
     it "refuses a first declaration whose operand is not a DSC real" do
-      header = Postscript.parse(File.binread(fixture("hex_first_box.ps"))).header
+      header = Eikogram::Postscript.parse(File.binread(fixture("hex_first_box.ps"))).header
       expect(header.bounding_box).to eq([16.0, 0.0, 116.0, 50.0])
       expect(Float("0x10", exception: false)).to eq(16.0)
 
@@ -765,7 +765,7 @@ RSpec.describe "Claricle PostScript handler" do
     # First-occurrence precedence is not a box rule -- DSC applies it to
     # every header comment, and 0.2.0 is last-wins throughout.
     it "refuses a repeated %%Title rather than publishing the last" do
-      header = Postscript.parse(File.binread(fixture("duplicate_title.ps"))).header
+      header = Eikogram::Postscript.parse(File.binread(fixture("duplicate_title.ps"))).header
       expect(header.title).to eq("Second")
 
       expect(inspect_ps("duplicate_title.ps", format: :ps).meta)
@@ -776,7 +776,7 @@ RSpec.describe "Claricle PostScript handler" do
     # call site, not only Title's -- Creator and CreationDate go through
     # the same `authoritative` textual branch.
     it "refuses a repeated %%Creator rather than publishing the last" do
-      header = Postscript.parse(File.binread(fixture("duplicate_creator.ps"))).header
+      header = Eikogram::Postscript.parse(File.binread(fixture("duplicate_creator.ps"))).header
       expect(header.creator).to eq("Second")
 
       expect(inspect_ps("duplicate_creator.ps", format: :ps).meta)
@@ -784,7 +784,7 @@ RSpec.describe "Claricle PostScript handler" do
     end
 
     it "refuses a repeated %%CreationDate rather than publishing the last" do
-      header = Postscript.parse(File.binread(fixture("duplicate_creation_date.ps"))).header
+      header = Eikogram::Postscript.parse(File.binread(fixture("duplicate_creation_date.ps"))).header
       expect(header.creation_date).to eq("2026-01-02")
 
       expect(inspect_ps("duplicate_creation_date.ps", format: :ps).meta)
@@ -796,7 +796,7 @@ RSpec.describe "Claricle PostScript handler" do
     # this is the one fixture where `Dsc.unsigned(declared) == value`
     # is reached and has to reject on the VALUES actually differing.
     it "refuses a LanguageLevel whose two valid declarations differ" do
-      header = Postscript.parse(File.binread(fixture("duplicate_language_level.ps"))).header
+      header = Eikogram::Postscript.parse(File.binread(fixture("duplicate_language_level.ps"))).header
       expect(header.language_level).to eq(3)
 
       expect(inspect_ps("duplicate_language_level.ps", format: :ps).meta)
@@ -808,7 +808,7 @@ RSpec.describe "Claricle PostScript handler" do
     # that came from another is its own kind of wrong, so they have to
     # agree.
     it "refuses a box when the delegate reports a later declaration" do
-      header = Postscript.parse(File.binread(fixture("duplicate_box.ps"))).header
+      header = Eikogram::Postscript.parse(File.binread(fixture("duplicate_box.ps"))).header
       expect(header.bounding_box).to eq([0.0, 0.0, 999.0, 999.0])
 
       result = inspect_ps("duplicate_box.ps", format: :ps)
@@ -863,7 +863,7 @@ RSpec.describe "Claricle PostScript handler" do
     # takes reals. Applying real syntax to both published these.
     %w[real_coarse_box.ps exponent_coarse.ps].each do |name|
       it "refuses #{name}, whose coarse operands are not integers" do
-        expect(Postscript.parse(File.binread(fixture(name))).header.bounding_box)
+        expect(Eikogram::Postscript.parse(File.binread(fixture(name))).header.bounding_box)
           .not_to be_nil
 
         result = inspect_ps(name, format: :ps)
@@ -894,7 +894,7 @@ RSpec.describe "Claricle PostScript handler" do
   # continuation guard covered the scalar fields first; a continued box
   # truncates exactly the same way.
   it "omits a bounding box whose declaration is continued by %%+" do
-    header = Postscript.parse(File.binread(fixture("continued_box.ps"))).header
+    header = Eikogram::Postscript.parse(File.binread(fixture("continued_box.ps"))).header
     expect(header.bounding_box).to eq([0.0, 0.0, 100.0, 50.0])
 
     result = inspect_ps("continued_box.ps", format: :ps)
@@ -907,7 +907,7 @@ RSpec.describe "Claricle PostScript handler" do
   # fragment in the field and puts the rest in `custom`, so publishing
   # the field reports a truncated value as a complete one.
   it "omits a field whose declaration is continued by %%+" do
-    header = Postscript.parse(File.binread(fixture("continued_title.ps"))).header
+    header = Eikogram::Postscript.parse(File.binread(fixture("continued_title.ps"))).header
     expect(header.title).to eq("First part")
 
     result = inspect_ps("continued_title.ps", format: :ps)
@@ -981,7 +981,7 @@ RSpec.describe "Claricle PostScript handler" do
     it "carries equal box values without sharing the delegate's arrays" do
       delegate_header = nil
       carried_meta = nil
-      allow(Postscript).to receive(:parse).and_wrap_original do |original, source|
+      allow(Eikogram::Postscript).to receive(:parse).and_wrap_original do |original, source|
         original.call(source).tap { |program| delegate_header = program.header }
       end
       allow(Claricle::Models::Inspection).to receive(:new)
@@ -1012,7 +1012,7 @@ RSpec.describe "Claricle PostScript handler" do
     # would read as "the document did not declare it" when the truth is
     # "the delegate does not report it".
     it "omits epsf, which the delegate never populates" do
-      header = Postscript.parse(File.binread(fixture("basic.eps"))).header
+      header = Eikogram::Postscript.parse(File.binread(fixture("basic.eps"))).header
       expect(header.epsf).to be(false)
 
       expect(inspect_ps("basic.eps").meta).not_to have_key("epsf")
@@ -1023,7 +1023,7 @@ RSpec.describe "Claricle PostScript handler" do
     # consumer would see a count for some files and nil for others with
     # no way to tell which case it was in.
     it "omits the page fields even when the delegate populates them" do
-      header = Postscript.parse(File.binread(fixture("two_arg_pages.ps"))).header
+      header = Eikogram::Postscript.parse(File.binread(fixture("two_arg_pages.ps"))).header
       expect(header).to have_attributes(page_count: 3, pages: 1)
 
       meta = inspect_ps("two_arg_pages.ps", format: :ps).meta
@@ -1032,7 +1032,7 @@ RSpec.describe "Claricle PostScript handler" do
     end
 
     it "gets nil page fields from the one-argument form" do
-      header = Postscript.parse(File.binread(fixture("one_arg_pages.ps"))).header
+      header = Eikogram::Postscript.parse(File.binread(fixture("one_arg_pages.ps"))).header
 
       expect(header).to have_attributes(page_count: nil, pages: nil)
     end
@@ -1044,8 +1044,8 @@ RSpec.describe "Claricle PostScript handler" do
     # record of what the parser failed to read, wearing a Hash, and
     # forwarding it would put that shape into meta.
     it "omits custom, which collects the comments it could not read" do
-      unread = Postscript.parse(File.binread(fixture("one_arg_pages.ps"))).header
-      understood = Postscript.parse(File.binread(fixture("two_arg_pages.ps"))).header
+      unread = Eikogram::Postscript.parse(File.binread(fixture("one_arg_pages.ps"))).header
+      understood = Eikogram::Postscript.parse(File.binread(fixture("two_arg_pages.ps"))).header
 
       expect(unread.custom).to eq("Pages: 3" => true)
       expect(understood.custom).to be_empty
@@ -1094,7 +1094,7 @@ RSpec.describe "Claricle PostScript handler" do
   end
 
   it "reads DSC comments from a CR-only file" do
-    expect(Postscript.parse(File.binread(fixture("cr_only.ps"))).header.bounding_box)
+    expect(Eikogram::Postscript.parse(File.binread(fixture("cr_only.ps"))).header.bounding_box)
       .to be_nil
 
     expect(inspect_ps("cr_only.ps", format: :ps))
@@ -1107,7 +1107,7 @@ RSpec.describe "Claricle PostScript handler" do
   # the second -- where it agreed with the delegate's last-wins value and
   # published 100.0 x 200.0, a box that was not the file's first.
   it "refuses a box whose first declaration is CR-delimited" do
-    header = Postscript.parse(File.binread(fixture("mixed_endings.ps"))).header
+    header = Eikogram::Postscript.parse(File.binread(fixture("mixed_endings.ps"))).header
     expect(header.bounding_box).to eq([0.0, 0.0, 100.0, 200.0])
 
     result = inspect_ps("mixed_endings.ps", format: :ps)
@@ -1121,7 +1121,7 @@ RSpec.describe "Claricle PostScript handler" do
   # grammar a clean `0 0 100 50` and published a box from a declaration
   # ending in a byte DSC does not allow.
   it "refuses a box declaration padded with a NUL" do
-    header = Postscript.parse(File.binread(fixture("nul_padded_box.ps"))).header
+    header = Eikogram::Postscript.parse(File.binread(fixture("nul_padded_box.ps"))).header
     expect(header.bounding_box).to eq([0.0, 0.0, 100.0, 50.0])
 
     result = inspect_ps("nul_padded_box.ps", format: :ps)
@@ -1137,7 +1137,7 @@ RSpec.describe "Claricle PostScript handler" do
   # reached through a different conversion. The box in the same file
   # still comes through, so the level alone is what this refuses.
   it "refuses a LanguageLevel whose first declaration is not DSC syntax" do
-    header = Postscript.parse(File.binread(fixture("underscored_level.ps"))).header
+    header = Eikogram::Postscript.parse(File.binread(fixture("underscored_level.ps"))).header
     expect(header).to have_attributes(language_level: 20,
                                       custom: { "LanguageLevel: 2_0" => true })
     expect(Integer("2_0", 10, exception: false)).to eq(20)
@@ -1155,7 +1155,7 @@ RSpec.describe "Claricle PostScript handler" do
   # file would inspect and conform differently -- the line `cr_only.ps`
   # already draws. If 0.2.0 ever decodes the form, this goes red.
   it "carries a parenthesized title exactly as the delegate read it" do
-    expect(Postscript.parse(File.binread(fixture("parenthesized_title.ps")))
+    expect(Eikogram::Postscript.parse(File.binread(fixture("parenthesized_title.ps")))
                      .header.title).to eq("(Draft)")
 
     expect(inspect_ps("parenthesized_title.ps", format: :ps).meta)
@@ -1195,7 +1195,7 @@ RSpec.describe "Claricle PostScript handler" do
     content = image.content
     seen = []
 
-    allow(Postscript).to receive(:parse).and_wrap_original do |original, arg|
+    allow(Eikogram::Postscript).to receive(:parse).and_wrap_original do |original, arg|
       seen << arg
       original.call(arg)
     end
@@ -1222,7 +1222,7 @@ RSpec.describe "Claricle PostScript handler" do
     content = image.content
     seen = []
 
-    allow(Postscript).to receive(:parse).and_wrap_original do |original, arg|
+    allow(Eikogram::Postscript).to receive(:parse).and_wrap_original do |original, arg|
       seen << arg
       original.call(arg)
     end
@@ -1241,7 +1241,7 @@ RSpec.describe "Claricle PostScript handler" do
     source = "%!PS-Adobe-3.0\n%%For: someone\n%%BoundingBox: 0 0 100 50\n" \
              "%%Title: Kept\n%%EndComments\n"
     seen = []
-    allow(Postscript).to receive(:parse).and_wrap_original do |original, arg|
+    allow(Eikogram::Postscript).to receive(:parse).and_wrap_original do |original, arg|
       seen << arg
       original.call(arg)
     end
@@ -1267,7 +1267,7 @@ RSpec.describe "Claricle PostScript handler" do
     # delegate, whether or not the field it follows is kept.
     source = "%!PS-Adobe-3.0\n%%Title: Kept\n%%+ more\n%%BoundingBox: 0 0 100 50\n%%EndComments\n"
     seen = []
-    allow(Postscript).to receive(:parse).and_wrap_original do |original, arg|
+    allow(Eikogram::Postscript).to receive(:parse).and_wrap_original do |original, arg|
       seen << arg
       original.call(arg)
     end
@@ -1310,7 +1310,7 @@ RSpec.describe "Claricle PostScript handler" do
 
     def parsed_source(content)
       seen = []
-      allow(Postscript).to receive(:parse).and_wrap_original do |original, arg|
+      allow(Eikogram::Postscript).to receive(:parse).and_wrap_original do |original, arg|
         seen << arg
         original.call(arg)
       end
@@ -1790,7 +1790,7 @@ RSpec.describe "Claricle PostScript handler" do
       image = Claricle::Image.from_content(bytes, format: :eps)
       seen = []
 
-      allow(Postscript).to receive(:parse).and_wrap_original do |original, arg|
+      allow(Eikogram::Postscript).to receive(:parse).and_wrap_original do |original, arg|
         seen << arg
         original.call(arg)
       end
@@ -1803,7 +1803,7 @@ RSpec.describe "Claricle PostScript handler" do
   end
 
   # The six edges item 04 wires from this handler: eps -> svg/emf/ps and
-  # ps -> svg/emf/eps, through vectory (Vectory::Eps / Vectory::Ps). One
+  # ps -> svg/emf/eps, through vectory (Eikogram::Svg::Eps / Eikogram::Svg::Ps). One
   # class owns both source formats, unlike svg.rb/metafile.rb where the
   # handler's own format and its delegate class are both singular -- so
   # every marker and refusal below is checked per SOURCE format, not just
@@ -1820,7 +1820,7 @@ RSpec.describe "Claricle PostScript handler" do
     # Measured against the real, committed fixture bytes -- without these,
     # swapping CONVERT_TARGET_METHODS leaves every example in a bare loop
     # green. Does NOT catch a DELEGATE_CLASS_NAMES swap for the svg/emf
-    # targets: Vectory::Eps and Vectory::Ps produce byte-identical
+    # targets: Eikogram::Svg::Eps and Eikogram::Svg::Ps produce byte-identical
     # to_svg/to_emf output for this fixture, so only the eps<->ps edges
     # would go red under that mutant, and only because same-format
     # conversion is refused, not because the marker caught the swap.
@@ -1831,8 +1831,8 @@ RSpec.describe "Claricle PostScript handler" do
         svg: "<svg xmlns=\"http://www.w3.org/2000/svg\" ",
         emf: "\x01\x00\x00\x00X\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00d\x00\x00\x00" \
              "2\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00U\n\x00\x00*\x05\x00\x00 EMF",
-        eps: "%!PS-Adobe-3.0 EPSF-3.0\n%%Creator: Posts",
-        ps: "%!PS-Adobe-3.0\n%%Creator: Postsvg 0.3.0\n"
+        eps: "%!PS-Adobe-3.0 EPSF-3.0\n%%Creator: Eikogram::Postscript",
+        ps: "%!PS-Adobe-3.0\n%%Creator: Eikogram::Postscript 0.2.2\n"
       }.fetch(target)
     end
 
@@ -1869,7 +1869,7 @@ RSpec.describe "Claricle PostScript handler" do
       # construction: weakening `run`'s combined guard back to
       # `convert_targets.include?(to)` alone left this example calling
       # `DELEGATE_CLASS_NAMES.fetch(:#{source}).from_content(...).public_send(:to_#{source})`,
-      # and neither Vectory::Eps nor Vectory::Ps defines that method, so it
+      # and neither Eikogram::Svg::Eps nor Eikogram::Svg::Ps defines that method, so it
       # raised a leaked `ConversionError: NoMethodError` instead of
       # `UnsupportedFormat`.
       it "refuses to convert #{source} to itself" do
@@ -1905,9 +1905,9 @@ RSpec.describe "Claricle PostScript handler" do
     end
 
     # Two independently reproducible delegate failures (measured directly
-    # against Vectory::Eps/Vectory::Ps, not guessed), through the real
-    # chain -- Postsvg::LexError on an unterminated string literal and
-    # Postsvg::SyntaxError on unbalanced procedure braces. Neither is a
+    # against Eikogram::Svg::Eps/Eikogram::Svg::Ps, not guessed), through the real
+    # chain -- Eikogram::Postscript::LexError on an unterminated string literal and
+    # Eikogram::Postscript::SyntaxError on unbalanced procedure braces. Neither is a
     # defect in postscript.rb: this method's body calls nothing but the
     # delegate chain, mirroring svg.rb's/metafile.rb's own documented
     # `rescue StandardError` deviation from the house explicit-class
@@ -1921,7 +1921,7 @@ RSpec.describe "Claricle PostScript handler" do
           image = Claricle::Image.from_content(bad_content, format: source)
 
           expect { handler.convert(image, to: :svg) }
-            .to raise_error(Claricle::ConversionError, /Postsvg::(Lex|Syntax)Error/)
+            .to raise_error(Claricle::ConversionError, /Eikogram::Postscript::(Lex|Syntax)Error/)
         end
       end
     end

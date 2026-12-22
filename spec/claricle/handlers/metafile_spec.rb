@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require "open3"
-require "emf"
+require "eikogram-emf"
 require "json"
 require "tempfile"
 require "timeout"
@@ -196,8 +196,8 @@ RSpec.describe "Claricle metafile handler" do
     # nsize_87; 0.2 recovers the one and refuses the other. The handler
     # still decides from the header, not from what the delegate raises.
     it "separates a bad stream from a bad header" do
-      expect(Emf.parse(File.binread(fixture("truncated_117"))).ok?).to be(false)
-      expect { Emf.parse(File.binread(fixture("nsize_87"))) }.to raise_error(Emf::FormatError)
+      expect(Eikogram::Emf.parse(File.binread(fixture("truncated_117"))).ok?).to be(false)
+      expect { Eikogram::Emf.parse(File.binread(fixture("nsize_87"))) }.to raise_error(Eikogram::Emf::FormatError)
 
       expect(inspect_emf("truncated_117").parse_status).to eq("ok")
       expect(inspect_emf("nsize_87").parse_status).to eq("failed")
@@ -216,11 +216,11 @@ RSpec.describe "Claricle metafile handler" do
         # files, rather than one defect copied six times.
         #
         # None of them reaches the delegate through the handler --
-        # measured, `Emf.parse` is called zero times for all six,
+        # measured, `Eikogram::Emf.parse` is called zero times for all six,
         # because `declared_size` refuses them first. That is the
         # header-first pass working, and it is why `PARSE_FAILURES`
-        # names only `Emf::Error`.
-        expect { Emf.parse(File.binread(fixture(name))) }.to raise_error(Emf::FormatError, raised)
+        # names only `Eikogram::Emf::Error`.
+        expect { Eikogram::Emf.parse(File.binread(fixture(name))) }.to raise_error(Eikogram::Emf::FormatError, raised)
         expect(inspect_emf(name).parse_status).to eq("failed")
       end
     end
@@ -255,7 +255,7 @@ RSpec.describe "Claricle metafile handler" do
     it "refuses a header declaring #{declared}, which is not four-byte aligned" do
       bytes = File.binread(fixture("valid")).dup
       bytes[4, 4] = [declared].pack("V")
-      expect(Emf.parse(bytes.byteslice(0, declared)).ok?).to be(true)
+      expect(Eikogram::Emf.parse(bytes.byteslice(0, declared)).ok?).to be(true)
 
       image = Claricle::Image.from_content(bytes, format: :emf)
       expect(handler.inspection(image).parse_status).to eq("failed")
@@ -266,15 +266,15 @@ RSpec.describe "Claricle metafile handler" do
   # fixed 88-byte header, so nSize legitimately lands on 92 or 96.
   # An nSize above 88 makes emf read the Win95 optional header fields --
   # twelve more bytes -- so it wants a full 100 and refuses both of these
-  # (EOFError before 0.2, Emf::FormatError since): on the declared prefix
+  # (EOFError before 0.2, Eikogram::Emf::FormatError since): on the declared prefix
   # AND on the full stream, which is why re-slicing cannot fix it. The handler parses
   # the fixed 88 bytes with nSize normalised instead.
   [["described_92", 92], ["described_96", 96]].each do |name, declared|
     it "reads a standards-valid header declaring #{declared}" do
       bytes = File.binread(fixture(name))
       expect(bytes.byteslice(4, 4).unpack1("V")).to eq(declared)
-      expect { Emf.parse(bytes) }.to raise_error(Emf::FormatError)
-      expect { Emf.parse(bytes.byteslice(0, declared)) }.to raise_error(Emf::FormatError)
+      expect { Eikogram::Emf.parse(bytes) }.to raise_error(Eikogram::Emf::FormatError)
+      expect { Eikogram::Emf.parse(bytes.byteslice(0, declared)) }.to raise_error(Eikogram::Emf::FormatError)
 
       expect(inspect_emf(name)).to have_attributes(
         parse_status: "ok", width: 100.0, height: 50.0, dpi: 97.69
@@ -455,7 +455,7 @@ RSpec.describe "Claricle metafile handler" do
         image = Claricle::Image.from_content(File.binread(fixture(name)), format: :emf)
         seen = []
 
-        allow(Emf).to receive(:parse).and_wrap_original do |original, arg|
+        allow(Eikogram::Emf).to receive(:parse).and_wrap_original do |original, arg|
           seen << arg
           original.call(arg)
         end
@@ -519,7 +519,7 @@ RSpec.describe "Claricle metafile handler" do
                 end
         seen = []
 
-        allow(Emf).to receive(:parse).and_wrap_original do |original, arg|
+        allow(Eikogram::Emf).to receive(:parse).and_wrap_original do |original, arg|
           seen << arg
           original.call(arg)
         end
@@ -544,7 +544,7 @@ RSpec.describe "Claricle metafile handler" do
     # 0.2 reads the file.
     it "survives a comment whose cbData overruns its own record" do
       bytes = File.binread(fixture("bad_comment"))
-      expect(Emf.parse(bytes).ok?).to be(true)
+      expect(Eikogram::Emf.parse(bytes).ok?).to be(true)
 
       expect(inspect_emf("bad_comment")).to have_attributes(
         parse_status: "ok", width: 100.0, height: 50.0
@@ -682,7 +682,7 @@ RSpec.describe "Claricle metafile handler" do
     # counting the padding. That is a third thing emf 0.1.0 gets wrong
     # about EMF+, after the unimplemented parser and the cbData crash.
     it "excludes alignment padding from the payload count" do
-      expect(Emf.parse(File.binread(fixture("padded_comment"))).emf_plus.bytesize)
+      expect(Eikogram::Emf.parse(File.binread(fixture("padded_comment"))).emf_plus.bytesize)
         .to eq(4)
 
       expect(inspect_emf("padded_comment").meta)
@@ -710,7 +710,7 @@ RSpec.describe "Claricle metafile handler" do
       it "does not treat a type-14 record of #{declared} bytes as end of stream" do
         bytes = File.binread(fixture(name))
         expect(bytes.byteslice(88, 8).unpack("VV")).to eq([14, declared])
-        expect(Emf.parse(bytes).emf_plus.bytesize).to eq(12)
+        expect(Eikogram::Emf.parse(bytes).emf_plus.bytesize).to eq(12)
 
         expect(inspect_emf(name).meta)
           .to include("emf_plus_present" => true, "emf_plus_bytes" => 12)
@@ -999,7 +999,7 @@ RSpec.describe "Claricle metafile handler" do
     # stopping there reported no EMF+ for a file the delegate reads as
     # carrying 12 bytes.
     it "keeps walking past a comment whose cbData overruns" do
-      expect(Emf.parse(File.binread(fixture("overrun_then_carrier"))).emf_plus.bytesize)
+      expect(Eikogram::Emf.parse(File.binread(fixture("overrun_then_carrier"))).emf_plus.bytesize)
         .to eq(12)
 
       expect(inspect_emf("overrun_then_carrier").meta)
@@ -1012,7 +1012,7 @@ RSpec.describe "Claricle metafile handler" do
     # no EMF+ for a file the delegate reads as carrying 40 bytes --
     # a false negative about a fact we had already established.
     it "keeps a validated total when the framing breaks after it" do
-      expect(Emf.parse(File.binread(fixture("broken_suffix"))).emf_plus.bytesize)
+      expect(Eikogram::Emf.parse(File.binread(fixture("broken_suffix"))).emf_plus.bytesize)
         .to eq(40)
 
       expect(inspect_emf("broken_suffix").meta)
@@ -1086,7 +1086,7 @@ RSpec.describe "Claricle metafile handler" do
     # carrier as trailing data and reports no EMF+ at all.
     it "treats an EMR_EOF larger than the minimum as end of stream" do
       eof = [14, 24, 0, 20, 24, 0].pack("V6")
-      expect(Emf.parse(stream_of(eof, carrier(12))).emf_plus).to be_nil
+      expect(Eikogram::Emf.parse(stream_of(eof, carrier(12))).emf_plus).to be_nil
 
       expect(inspect_stream(eof, carrier(12)).meta)
         .to include("emf_plus_present" => false)
@@ -1159,14 +1159,14 @@ RSpec.describe "Claricle metafile handler" do
   # rescue arm had no coverage of its own -- it was reachable only in
   # principle.
   describe "the header parse rescue" do
-    it "reports failed when the delegate raises Emf::Error" do
-      allow(Emf).to receive(:parse).and_raise(Emf::FormatError, "from the header")
+    it "reports failed when the delegate raises Eikogram::Emf::Error" do
+      allow(Eikogram::Emf).to receive(:parse).and_raise(Eikogram::Emf::FormatError, "from the header")
 
       expect(inspect_emf("valid").parse_status).to eq("failed")
     end
 
-    it "reports failed for a bare Emf::Error too" do
-      allow(Emf).to receive(:parse).and_raise(Emf::Error, "from the header")
+    it "reports failed for a bare Eikogram::Emf::Error too" do
+      allow(Eikogram::Emf).to receive(:parse).and_raise(Eikogram::Emf::Error, "from the header")
 
       expect(inspect_emf("valid").parse_status).to eq("failed")
     end
@@ -1174,7 +1174,7 @@ RSpec.describe "Claricle metafile handler" do
 
   describe "errors it must not swallow" do
     it "propagates an off-allowlist error" do
-      allow(Emf).to receive(:parse).and_raise(NoMethodError, "delegate defect")
+      allow(Eikogram::Emf).to receive(:parse).and_raise(NoMethodError, "delegate defect")
 
       expect { inspect_emf("valid") }.to raise_error(NoMethodError)
     end
@@ -1188,9 +1188,9 @@ RSpec.describe "Claricle metafile handler" do
     # stand-in wired to return a fixed header would keep passing even
     # if `header` stopped handing back the same object twice.
     it "propagates an IOError raised after the parse" do
-      metafile = Emf.parse(File.binread(fixture("valid")))
+      metafile = Eikogram::Emf.parse(File.binread(fixture("valid")))
       allow(metafile.header).to receive(:n_records).and_raise(IOError, "not input")
-      allow(Emf).to receive(:parse).and_return(metafile)
+      allow(Eikogram::Emf).to receive(:parse).and_return(metafile)
 
       expect { inspect_emf("valid") }.to raise_error(IOError)
     end
@@ -1217,8 +1217,8 @@ RSpec.describe "Claricle metafile handler" do
     def content_marker_for(target)
       {
         svg: '<svg xmlns="http://www.w3.org/2000/svg" ',
-        eps: "%!PS-Adobe-3.0 EPSF-3.0\n%%Creator: Posts",
-        ps: "%!PS-Adobe-3.0\n%%Creator: Postsvg 0.3.0\n"
+        eps: "%!PS-Adobe-3.0 EPSF-3.0\n%%Creator: Eikogram::Postscript",
+        ps: "%!PS-Adobe-3.0\n%%Creator: Eikogram::Postscript 0.2.2\n"
       }.fetch(target)
     end
 
@@ -1293,7 +1293,7 @@ RSpec.describe "Claricle metafile handler" do
     # Regression for dependency-contract-check's F1: a single-byte-corrupted
     # CreatePen record raised emfsvg's own IndexError deep in its object
     # table (object_table.rb), which the original four-class FAILURES list
-    # (Vectory::Error, Emf::Error, Emfsvg::Error, Postsvg::Error) did not
+    # (Vectory::Error, Eikogram::Emf::Error, Emfsvg::Error, Postsvg::Error) did not
     # cover -- it escaped #convert unwrapped. Byte 96 was found by fuzzing
     # the real fixture for the smallest single-byte flip that reaches this
     # exact exception class; it is not a documented offset of the format.
@@ -1321,7 +1321,7 @@ RSpec.describe "Claricle metafile handler" do
       truncated = File.binread(convert_fixture)[0, 351]
       image = Claricle::Image.from_content(truncated, format: :emf)
 
-      expect(Emf.parse(truncated).errors.map(&:class)).to eq([Emf::ParseError])
+      expect(Eikogram::Emf.parse(truncated).errors.map(&:class)).to eq([Eikogram::Emf::ParseError])
       expect(handler.convert(image, to: :svg).content).to include("<svg")
     end
 
@@ -1421,7 +1421,7 @@ RSpec.describe "Claricle metafile handler" do
     end
 
     it "names the delegate it judged with" do
-      expect(conform_emf("valid").validator_version).to eq(Emf::VERSION)
+      expect(conform_emf("valid").validator_version).to eq(Eikogram::Emf::VERSION)
     end
 
     def codes_at(report)
@@ -1442,7 +1442,7 @@ RSpec.describe "Claricle metafile handler" do
       source = File.binread(fixture("valid"))
       truncated = source[0, 344]
 
-      expect(Emf.parse(truncated)).to have_attributes(ok?: true, errors: [])
+      expect(Eikogram::Emf.parse(truncated)).to have_attributes(ok?: true, errors: [])
       report = conform_bytes(truncated)
 
       expect(report.valid).to eq(:no)
@@ -1454,13 +1454,13 @@ RSpec.describe "Claricle metafile handler" do
     # and IS 392, because whoever appended the bytes updated the header.
     it "refuses bytes that follow the EMR_EOF record" do
       expect(File.size(fixture("after_eof"))).to eq(392)
-      expect(Emf.parse(File.binread(fixture("after_eof"))).header.n_bytes).to eq(392)
+      expect(Eikogram::Emf.parse(File.binread(fixture("after_eof"))).header.n_bytes).to eq(392)
 
       expect(conform_emf("after_eof").issues.map(&:code)).to eq(["emf.trailing_bytes"])
     end
 
     it "refuses a misaligned record the delegate parses clean" do
-      expect(Emf.parse(File.binread(fixture("misaligned_record"))))
+      expect(Eikogram::Emf.parse(File.binread(fixture("misaligned_record"))))
         .to have_attributes(ok?: true, errors: [])
 
       expect(codes_at(conform_emf("misaligned_record"))).to eq([["emf.record_framing", 88]])
@@ -1515,15 +1515,15 @@ RSpec.describe "Claricle metafile handler" do
     end
 
     # Every header the gem refuses, and what the walk reports in its
-    # place. Since emf 0.2 each refusal is an Emf::FormatError.
+    # place. Since emf 0.2 each refusal is an Eikogram::Emf::FormatError.
     {
       "truncated_44" => ["emf.record_framing", 0],
       "nsize_87" => ["emf.record_framing", 0],
       "nsize_44" => ["emf.record_framing", 0],
       "described_92" => ["emf.unverified", nil]
     }.each do |name, found|
-      it "reports #{found.first} for #{name}.emf rather than letting Emf::FormatError escape" do
-        expect { Emf.parse(File.binread(fixture(name))) }.to raise_error(Emf::FormatError)
+      it "reports #{found.first} for #{name}.emf rather than letting Eikogram::Emf::FormatError escape" do
+        expect { Eikogram::Emf.parse(File.binread(fixture(name))) }.to raise_error(Eikogram::Emf::FormatError)
 
         expect(codes_at(conform_emf(name))).to eq([found])
       end
@@ -1532,7 +1532,7 @@ RSpec.describe "Claricle metafile handler" do
     # emf before 0.2 raised NoMethodError on this file; 0.2 reads it, and
     # the walk still finds the overrun the gem does not report.
     it "reports emf.comment_overrun for bad_comment.emf, which emf reads" do
-      expect(Emf.parse(File.binread(fixture("bad_comment"))).ok?).to be(true)
+      expect(Eikogram::Emf.parse(File.binread(fixture("bad_comment"))).ok?).to be(true)
 
       expect(codes_at(conform_emf("bad_comment"))).to eq([["emf.comment_overrun", 88]])
     end
@@ -1550,7 +1550,7 @@ RSpec.describe "Claricle metafile handler" do
       source = File.binread(fixture("described_92")).dup
       source[52, 4] = [999].pack("V")
 
-      expect { Emf.parse(source) }.to raise_error(Emf::FormatError)
+      expect { Eikogram::Emf.parse(source) }.to raise_error(Eikogram::Emf::FormatError)
 
       report = conform_bytes(source)
       expect(report.valid).to eq(:no)

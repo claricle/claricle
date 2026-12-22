@@ -22,15 +22,15 @@ module Claricle
         private
 
         def parse(source)
-          ::Pdfrb::Arlington::Predicate::Parser.parse(source)
-        rescue ::Pdfrb::Error
+          ::Eikogram::Pdf::Arlington::Predicate::Parser.parse(source)
+        rescue ::Eikogram::Pdf::Error
           nil
         end
 
         def evaluate(ast, dict)
-          context = ::Pdfrb::Arlington::Predicate::Context.new(current: dict, version: @version)
-          ::Pdfrb::Arlington::Predicate::Evaluator.call(ast, context)
-        rescue ::Pdfrb::Error, NoMethodError, TypeError, ArgumentError
+          context = ::Eikogram::Pdf::Arlington::Predicate::Context.new(current: dict, version: @version)
+          ::Eikogram::Pdf::Arlington::Predicate::Evaluator.call(ast, context)
+        rescue ::Eikogram::Pdf::Error, NoMethodError, TypeError, ArgumentError
           nil
         end
       end

@@ -94,7 +94,7 @@ module Claricle
         #
         # A catalog-less document (no `/Root` in the trailer, or a
         # `/Root` pointing at an oid absent from the xref) raises
-        # `Pdfrb::Error` ("Document has no Catalog"). For THAT shape it
+        # `Eikogram::Pdf::Error` ("Document has no Catalog"). For THAT shape it
         # is not `check_catalog` that raises -- it only appends a string
         # to the error array and returns; the raise comes from
         # `check_pages` walking into `Document::Pages#pages_root`, which
@@ -104,10 +104,10 @@ module Claricle
         # shape: a `/Root` reference the xref marks "in use" but whose
         # bytes cannot be found anywhere in the file (a corrupt offset
         # with no matching "N G obj" elsewhere either). There,
-        # `document.catalog` itself raises `Pdfrb::MalformedPdfError` --
-        # a `Pdfrb::Error` subclass, not the base class, and not the
+        # `document.catalog` itself raises `Eikogram::Pdf::MalformedPdfError` --
+        # a `Eikogram::Pdf::Error` subclass, not the base class, and not the
         # "Document has no Catalog" message -- from
-        # `ObjectReader#recover_parse`. Rescuing the base `Pdfrb::Error`
+        # `ObjectReader#recover_parse`. Rescuing the base `Eikogram::Pdf::Error`
         # class (not just literal instances of it) is what catches this,
         # and every other subclass the gem may raise, on the same
         # reasoning: pdfrb's own error hierarchy reporting a structural
@@ -161,11 +161,11 @@ module Claricle
         # not an exception to it.
         #
         # Named directly in the `rescue` clause below rather than in a
-        # frozen constant: `Pdfrb::Error` does not exist until `require
+        # frozen constant: `Eikogram::Pdf::Error` does not exist until `require
         # "pdfrb"` has run (D5 -- the gem is loaded lazily, inside
         # `conformance_report`), and a class-level constant is evaluated
         # when this file is required, well before that -- measured, that
-        # ordering raised `NameError: uninitialized constant Pdfrb` at
+        # ordering raised `NameError: uninitialized constant Eikogram::Pdf` at
         # load time. A `rescue` clause's exception list is evaluated only
         # when `issues_for` actually runs, by which point the require has
         # already happened.
@@ -197,7 +197,7 @@ module Claricle
             format: image.format.to_s,
             issues: issues,
             profile: profile&.to_s,
-            validator_version: profile ? ::Pdfrb::VERSION : nil
+            validator_version: profile ? ::Eikogram::Pdf::VERSION : nil
           )
         end
 
@@ -208,14 +208,14 @@ module Claricle
         # this handler's own code propagates, rather than reading as an
         # ordinary nonconformant file.
         def self.open_document(path)
-          ::Pdfrb::Document.open(path)
-        rescue ::Pdfrb::Error, NoMethodError, SystemStackError
+          ::Eikogram::Pdf::Document.open(path)
+        rescue ::Eikogram::Pdf::Error, NoMethodError, SystemStackError
           nil
         end
 
         def self.structure_errors(document)
-          ::Pdfrb::Validator.validate(document)
-        rescue ::Pdfrb::Error, NoMethodError, SystemStackError
+          ::Eikogram::Pdf::Validator.validate(document)
+        rescue ::Eikogram::Pdf::Error, NoMethodError, SystemStackError
           :malformed
         end
 
@@ -254,7 +254,7 @@ module Claricle
       private_constant :ConformanceMapper
 
       def conformance_report(image, profile: nil, level: nil)
-        require "pdfrb"
+        require "eikogram-pdf"
 
         ConformanceMapper.report(image, profile: profile, level: level)
       end
@@ -435,11 +435,11 @@ module Claricle
         private
 
         # One list, named once, because it is one policy. NOT a hoisted
-        # constant: `::Pdfrb::Error` cannot be resolved at class-definition
+        # constant: `::Eikogram::Pdf::Error` cannot be resolved at class-definition
         # time while the require is lazy -- measured, a
-        # `PARSE_FAILURES = [::Pdfrb::Error, ...]` constant makes
+        # `PARSE_FAILURES = [::Eikogram::Pdf::Error, ...]` constant makes
         # `require "claricle"` itself die with
-        # `uninitialized constant Pdfrb (NameError)`. The sibling
+        # `uninitialized constant Eikogram::Pdf (NameError)`. The sibling
         # `metafile.rb:239` can hold its equivalent as a constant only
         # because `metafile.rb:3` requires `emf` at the top of the file.
         # A method defers the lookup to call time, when pdfrb is loaded.
@@ -449,7 +449,7 @@ module Claricle
         # belongs to that rescue alone; adding it to `guarded` would widen
         # the gates for a class they cannot see.
         def parse_failures
-          [::Pdfrb::Error, NoMethodError, TypeError, RangeError,
+          [::Eikogram::Pdf::Error, NoMethodError, TypeError, RangeError,
            ArgumentError, SystemStackError]
         end
 
@@ -543,7 +543,7 @@ module Claricle
         end
 
         def checked(document, value)
-          return unless value.is_a?(::Pdfrb::Model::Reference)
+          return unless value.is_a?(::Eikogram::Pdf::Model::Reference)
 
           entry = document.xref&.[](value.oid)
           return unless entry && RESOLVABLE.include?(entry.type)
@@ -605,17 +605,17 @@ module Claricle
 
         # Memoised per `obj_stm_oid`, on the handler instance. `Image#handler`
         # (image.rb) builds a fresh handler per call and this method's own
-        # instance runs exactly one `Pdfrb::Document.open` (`open_document`
+        # instance runs exactly one `Eikogram::Pdf::Document.open` (`open_document`
         # above), so the cache cannot outlive, or leak across, the one
         # document it was built for.
         #
         # Without this, a shared object stream pays `objstm_header_tokens`'s
         # decode once per COMPRESSED OBJECT the handler resolves out of it,
         # not once per stream. Measured: instrumenting
-        # `Pdfrb::Model::Cos::Stream#decoded_stream` (which pdfrb does not
+        # `Eikogram::Pdf::Model::Cos::Stream#decoded_stream` (which pdfrb does not
         # memoise -- confirmed against pdfrb-0.7.49
         # lib/pdfrb/model/cos/stream.rb, every call re-runs
-        # `Pdfrb::Filter.apply`) on the default 3-object fixture, where the
+        # `Eikogram::Pdf::Filter.apply`) on the default 3-object fixture, where the
         # handler resolves 2 distinct compressed oids (Catalog, Pages) from
         # one ObjStm, gave 4 decodes -- 1 for the xref stream, 2 for this
         # method (one per resolve), 1 more inside pdfrb's own
@@ -641,8 +641,8 @@ module Claricle
           container = document.xref&.[](obj_stm_oid)
           return unless container&.type == :in_use
 
-          objstm = document.object(::Pdfrb::Model::Reference.new(obj_stm_oid, 0))
-          return unless objstm.is_a?(::Pdfrb::Model::Cos::Stream)
+          objstm = document.object(::Eikogram::Pdf::Model::Reference.new(obj_stm_oid, 0))
+          return unless objstm.is_a?(::Eikogram::Pdf::Model::Cos::Stream)
 
           objstm_header_tokens(objstm)
         end
@@ -689,7 +689,7 @@ module Claricle
         # which is the whole reason this handler reads the bytes itself.
         def catalog_version(document, catalog)
           raw = catalog.value[:Version]
-          raw = resolve(document, raw)&.value if raw.is_a?(::Pdfrb::Model::Reference)
+          raw = resolve(document, raw)&.value if raw.is_a?(::Eikogram::Pdf::Model::Reference)
           return unless raw.is_a?(::Symbol)
 
           token = raw.name
@@ -717,7 +717,7 @@ module Claricle
         # the publication bound: at most HEADER_SCAN_BYTES decimal digits.
         def count_read(document, node)
           raw = node.value[:Count]
-          raw = resolve(document, raw)&.value if raw.is_a?(::Pdfrb::Model::Reference)
+          raw = resolve(document, raw)&.value if raw.is_a?(::Eikogram::Pdf::Model::Reference)
           raw if raw.is_a?(::Integer) && !raw.negative? && raw <= MAX_PAGE_COUNT
         end
       end
@@ -752,16 +752,16 @@ module Claricle
       # makes a real `Timeout::Error` fly inside the block, where the
       # inner rescue swallows it and the outer one sees nothing.
       #
-      # `require "pdfrb"` sits in this method rather than at the top of
+      # `require "eikogram-pdf"` sits in this method rather than at the top of
       # the file because `registry.rb` requires every handler eagerly.
       # Measured, best of 9 on a monotonic clock: bare `ruby -e ""` is
-      # 33.1 ms and `ruby -e 'require "pdfrb"'` is 76.8 ms, so a
+      # 33.1 ms and `ruby -e 'require "eikogram-pdf"'` is 76.8 ms, so a
       # top-level require would put ~43 ms on every `claricle version`
       # and every `--help`, for a delegate most invocations never touch.
       #
       # It sits OUTSIDE the Timeout block, and that is not cosmetic.
       # Measured: with the require inside, a deadline expiring during it
-      # left `Pdfrb` undefined and the next line raised a bare
+      # left `Eikogram::Pdf` undefined and the next line raised a bare
       # `NameError` -- which is not on any rescue list here, so it
       # escaped `inspection` instead of reporting `"failed"`. The
       # deadline exists to bound reading an untrusted FILE; loading our
@@ -782,7 +782,7 @@ module Claricle
       # omitted.
       def inspection(image)
         progress = Progress.new
-        require "pdfrb"
+        require "eikogram-pdf"
         result = bounded(progress) { run_stages(image, progress) }
         if progress.code
           return failed_inspection(image, code: progress.code,
@@ -859,7 +859,7 @@ module Claricle
 
         def open_native_document(path, progress)
           opened = false
-          ::Pdfrb::Document.open(path) do |document|
+          ::Eikogram::Pdf::Document.open(path) do |document|
             opened = true
             read_document(document, progress)
           end
@@ -877,7 +877,7 @@ module Claricle
         def open_cr_document(path, progress)
           opened = false
           File.open(path, "rb") do |file|
-            document = ::Pdfrb::Document.new(io: UniversalLineReader.new(file))
+            document = ::Eikogram::Pdf::Document.new(io: UniversalLineReader.new(file))
             opened = true
             read_document(document, progress)
           end
