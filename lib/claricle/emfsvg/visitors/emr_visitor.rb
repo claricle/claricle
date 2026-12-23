@@ -321,7 +321,9 @@ module Claricle
         STOCK_OBJECT_FLAG = 0x80000000
         # Stock object indices (low 31 bits when STOCK_OBJECT_FLAG is set),
         # matching MS-EMF 2.1.7. Used by visit_select_object.
-        STOCK = {
+        # Both tables are GLOBAL READ-ONLY: built here, deep-frozen, shared
+        # with every Ractor.
+        STOCK = Ractor.make_shareable({
           0 => %i[brush white],   # WHITE_BRUSH
           1 => %i[brush ltgray],  # LTGRAY_BRUSH
           2 => %i[brush gray],    # GRAY_BRUSH
@@ -331,15 +333,15 @@ module Claricle
           6 => %i[pen white],     # WHITE_PEN
           7 => %i[pen black],     # BLACK_PEN
           8 => %i[pen null]       # NULL_PEN
-        }.freeze
+        })
 
-        STOCK_BRUSH_COLORS = {
+        STOCK_BRUSH_COLORS = Ractor.make_shareable({
           white: ColorRGB.new(0xFF, 0xFF, 0xFF),
           ltgray: ColorRGB.new(0xC0, 0xC0, 0xC0),
           gray: ColorRGB.new(0x80, 0x80, 0x80),
           dkgray: ColorRGB.new(0x40, 0x40, 0x40),
           black: ColorRGB.new(0x00, 0x00, 0x00)
-        }.freeze
+        })
 
         def visit_select_object(wire)
           ih = int(wire.ih_object)
@@ -2114,14 +2116,14 @@ module Claricle
           end
         end
 
-        HATCH_PATTERNS = {
+        HATCH_PATTERNS = Ractor.make_shareable({
           0 => [%w[M0,4 L8,4], []],                                    # HS_HORIZONTAL
           1 => [%w[M4,0 L4,8], []],                                    # HS_VERTICAL
           2 => [%w[M0,8 L8,0], []],                                    # HS_FDIAGONAL
           3 => [%w[M0,0 L8,8], []],                                    # HS_BDIAGONAL
           4 => [%w[M0,4 L8,4 M4,0 L4,8], []],                          # HS_CROSS
           5 => [%w[M0,8 L8,0 M0,0 L8,8], []]                           # HS_DIAGCROSS
-        }.freeze
+        })
 
         def fill_attrs
           brush = @dc.brush

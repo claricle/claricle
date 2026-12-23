@@ -13,8 +13,11 @@ module Claricle
           freeze
         end
 
+        # GLOBAL READ-ONLY: one empty registry for every Ractor. An instance
+        # is immutable, so there is nothing per Ractor to hold -- and a
+        # lazily filled class ivar could not be filled from a worker at all.
         def self.empty
-          @empty ||= new({})
+          EMPTY
         end
 
         def lookup(id)
@@ -42,6 +45,9 @@ module Claricle
           end
           new(registry)
         end
+
+        EMPTY = new({})
+        private_constant :EMPTY
       end
     end
   end

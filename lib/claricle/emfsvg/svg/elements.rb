@@ -44,3 +44,8 @@ require "claricle/emfsvg/svg/elements/clip_path"
 require "claricle/emfsvg/svg/elements/text"
 require "claricle/emfsvg/svg/elements/image"
 require "claricle/emfsvg/svg/elements/pattern"
+
+# Every element class has registered by now, so seal the table: from here it
+# is GLOBAL READ-ONLY -- one deep-frozen table for every Ractor -- and a later
+# `Element.register` lands in the calling Ractor's own registry.
+Claricle::Emfsvg::Svg::Element.seal_registry

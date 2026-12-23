@@ -22,3 +22,7 @@ module Claricle
     end
   end
 end
+
+# Loading the element catalogue here, rather than when the parser first
+# runs, is what lets Svg::Element seal its registry at require time.
+require "claricle/postsvg/svg/elements"

@@ -398,6 +398,7 @@ RSpec.describe "the documentation" do
         Backends: { Emf: {}, Eps: {}, Image: {}, Postscript: {}, Ps: {}, Svg: {} },
         BatchResult: {},
         Cli: { Runner: { Status: {} } },
+        Context: { PerRactor: {} },
         ConversionError: {},
         Emfsvg: nil,
         Error: {},
@@ -424,8 +425,8 @@ RSpec.describe "the documentation" do
       # nothing a caller can see. Exactness is what matters, and
       # contain_exactly keeps it.
       expect(Claricle.methods(false))
-        .to contain_exactly(:conform?, :conformance_batch, :conformance_report, :convert,
-                            :convert_batch, :detect)
+        .to contain_exactly(:conform?, :conformance_batch, :conformance_report, :context,
+                            :convert, :convert_batch, :detect)
     end
 
     # The tree above is what the code exposes; this is what the README
@@ -448,7 +449,8 @@ RSpec.describe "the documentation" do
       # the same.
       claims("The public surface is `Claricle.detect`, `Claricle.conform?`, " \
              "`Claricle.conformance_report`, `Claricle.conformance_batch`, " \
-             "`Claricle.convert`, `Claricle.convert_batch`, `Claricle::Image`, " \
+             "`Claricle.convert`, `Claricle.convert_batch`, `Claricle.context`, " \
+             "`Claricle::Context`, `Claricle::Image`, " \
              "`Claricle::BatchResult`, " \
              "`Claricle::Cli` (including `Cli::Runner` and " \
              "`Runner::Status`), `Claricle::Backends` (the conversion glue), " \

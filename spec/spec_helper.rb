@@ -5,6 +5,7 @@ require "timeout"
 require "claricle"
 require_relative "support/postsvg_helper"
 require_relative "support/emfsvg_helper"
+require_relative "support/ractor"
 
 RSpec.configure do |config|
   # Enable flags like --only-failures and --next-failure

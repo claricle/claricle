@@ -16,12 +16,35 @@ module Claricle
     module FormatHelpers
       module_function
 
-      # Digit strings shared by every formatted number. Filled on first use so
-      # a render only pays for the digit groups it actually emits.
-      INTEGER_DIGITS = Hash.new { |cache, key| cache[key] = key.to_s.freeze }
-      FRACTION_DIGITS = Hash.new { |cache, key| cache[key] = format("%04d", key).freeze }
+      # Digit strings shared by every formatted number.
+      #
+      # CONTEXT: one memo per Ractor, filled on first use so a render only
+      # pays for the digit groups it actually emits. A constant table would
+      # have to keep growing at runtime -- mutable shared state, which no
+      # worker Ractor can touch -- and building all 20_000 strings at
+      # require costs ~100ms. The domain is bounded (an integer is cached
+      # only below INTEGER_CACHE_LIMIT, a fraction is a remainder mod
+      # 10_000), so each Ractor's memo stops growing.
+      DIGITS_KEY = :emfsvg_format_digits
       INTEGER_CACHE_LIMIT = 10_000
-      private_constant :INTEGER_DIGITS, :FRACTION_DIGITS, :INTEGER_CACHE_LIMIT
+      private_constant :DIGITS_KEY, :INTEGER_CACHE_LIMIT
+
+      # The per-Ractor memo.
+      class DigitCache
+        def initialize
+          @integers = {}
+          @fractions = {}
+        end
+
+        def integer(value)
+          @integers[value] ||= value.to_s.freeze
+        end
+
+        def fraction(value)
+          @fractions[value] ||= format("%04d", value).freeze
+        end
+      end
+      private_constant :DigitCache
 
       # Format a single float as "%.4f" with C printf semantics.
       def fmt(n)
@@ -43,9 +66,10 @@ module Claricle
           if (frac - 0.5).abs > 1e-6
             units = frac > 0.5 ? floor + 1 : floor
             whole = units / 10_000
+            digits = Claricle.context.fetch(DIGITS_KEY) { DigitCache.new }
             buffer << "-" if f.negative?
-            buffer << (whole < INTEGER_CACHE_LIMIT ? INTEGER_DIGITS[whole] : whole.to_s)
-            buffer << "." << FRACTION_DIGITS[units % 10_000]
+            buffer << (whole < INTEGER_CACHE_LIMIT ? digits.integer(whole) : whole.to_s)
+            buffer << "." << digits.fraction(units % 10_000)
             return buffer
           end
         end

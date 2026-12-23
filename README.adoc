@@ -424,6 +424,7 @@ lib/claricle/
   fault.rb             # an exception's exit code and renderable message
   errors.rb            # Error, UnknownFormat, UnsupportedFormat, ...
   cli.rb               # Thor CLI and the exit-code Runner
+  context.rb           # per-Ractor state, and which state is shared instead
 ----
 
 `Detector`, `Registry`, `Batch`, `Fault`, `Handlers::Base`,
@@ -433,7 +434,8 @@ lib/claricle/
 `UnsupportedFormat::ABSENT` are private constants.
 The public surface is `Claricle.detect`, `Claricle.conform?`,
 `Claricle.conformance_report`, `Claricle.conformance_batch`,
-`Claricle.convert`, `Claricle.convert_batch`,
+`Claricle.convert`, `Claricle.convert_batch`, `Claricle.context`,
+`Claricle::Context`,
 `Claricle::Image`,
 `Claricle::BatchResult`,
 `Claricle::Cli` (including `Cli::Runner` and `Runner::Status`),
@@ -444,6 +446,19 @@ namespaces `Claricle::Emfsvg` and `Claricle::Postsvg`,
 `Models::Inspection`, `Models::Issue`, `Models::Location` and `Models::Report`, and the two
 vocabularies those models validate against,
 `Inspection::PARSE_STATUSES` and `Issue::SEVERITIES`.
+
+=== Ractors
+
+Every piece of state the gem keeps outside an object is one of two things.
+
+Global read-only content -- a format table, a colour keyword, the handlers a
+transformer ships -- is built once, deep-frozen and shared with every Ractor.
+Everything else is context: a cursor, a bounded memo, a registry that
+registration mutates. That lives in `Claricle::Context`, one per Ractor, which
+is what `Claricle.context` hands back. Nothing is written to a class or a
+shared constant after require time, so a worker Ractor can detect, inspect and
+translate; what still stops a conversion short of the finished file is the
+delegates' own class-level state, not this gem's.
 
 === Adding a format
 

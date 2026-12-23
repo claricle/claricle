@@ -30,22 +30,48 @@ module Claricle
         # Registry: SVG element name -> Element subclass. OCP: register
         # new subclasses via Element.register("rect", Elements::Rect)
         # instead of editing a switch.
-        @registry = {}
+        #
+        # GLOBAL READ-ONLY: every element class registers while
+        # elements.rb loads it, and the last line of that file seals the
+        # table -- deep-frozen, so all Ractors read the same one.
+        BUILTIN_REGISTRY = {}
+
+        # The Context slot holding the calling Ractor's own registry.
+        REGISTRY_KEY = :emfsvg_element_registry
+        private_constant :REGISTRY_KEY
 
         class << self
-          attr_reader :registry
+          # The registry this Ractor dispatches through, and the one
+          # +register+ writes to: CONTEXT, because registration mutates it.
+          # Seeded from the sealed table, so a worker Ractor that never ran
+          # the load-time registrations dispatches all the same.
+          def registry
+            Claricle.context.fetch(REGISTRY_KEY) { BUILTIN_REGISTRY.dup }
+          end
 
+          # Register a subclass for an SVG element name. Before the seal the
+          # pair joins the table every Ractor shares; after it, the calling
+          # Ractor's own registry.
           def register(element_name, subclass)
-            @registry[element_name] = subclass
+            return registry[element_name] = subclass if BUILTIN_REGISTRY.frozen?
+
+            BUILTIN_REGISTRY[element_name] = subclass
           end
 
           def from_node(node, &source_tag)
-            subclass = @registry[node.name]
+            subclass = registry[node.name]
             return subclass.from_node(node, &source_tag) if subclass
 
             OpenElement.new(name: node.name, children: node.element_children.map do |c|
               from_node(c, &source_tag)
             end)
+          end
+
+          # :nodoc:
+          # Deep-freezes the builtin table, in place, once every element
+          # class has registered. Called by elements.rb.
+          def seal_registry
+            Ractor.make_shareable(BUILTIN_REGISTRY)
           end
         end
       end

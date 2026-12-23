@@ -30,13 +30,16 @@ module Claricle
     # the parse lane (Eikogram::Emf::Native) and the vectory engine (Vectory::Native).
     module Native
       LIBRARY_ENV = "EMFSVG_NATIVE_LIB"
-      REPO_ROOT = File.expand_path("../../..", __dir__)
+      REPO_ROOT = File.expand_path("../../..", __dir__).freeze
       PACKAGED_DIR = File.join(__dir__, "native").freeze
-      SEARCH_DIRS = [
+      # The Context slot holding the calling Ractor's library probe.
+      LIBRARY_KEY = :emfsvg_native_library
+      private_constant :LIBRARY_KEY
+      SEARCH_DIRS = Ractor.make_shareable([
         PACKAGED_DIR,
         File.join(REPO_ROOT, "..", "vectory", "vectory-rs", "target", "release"),
         File.join(REPO_ROOT, "..", "vectory", "vectory-rs", "target", "debug")
-      ].freeze
+      ])
 
       # The engine is demanded but nothing loadable exists. Named, never a
       # silent switch.
@@ -60,21 +63,16 @@ module Claricle
         STATUS_RENDER = 3
         STATUS_SERIALIZE = 4
 
-        # The JSON body's "class" names map to these Ruby constructors. A
-        # class maps to `klass, message`; a lambda receives the parsed body
-        # (the resource-limit error carries its keyword fields, snapshot-v4).
-        ERROR_CLASSES = {
+        # The JSON body's "class" names map to these Ruby classes. GLOBAL
+        # READ-ONLY: built here, deep-frozen, shared with every Ractor -- the
+        # resource-limit body's keyword fields are filled in by
+        # +mapped_error+, where a lambda here would have made the table
+        # unshareable.
+        ERROR_CLASSES = Ractor.make_shareable({
           "ParseError" => ::Claricle::Emfsvg::ParseError,
           "RenderError" => ::Claricle::Emfsvg::RenderError,
-          "ResourceLimitError" => lambda do |info|
-            limit = info.fetch("limit", 0)
-            ::Claricle::Emfsvg::ResourceLimitError.new(
-              resource: info.fetch("resource", "record_count").to_sym,
-              limit: limit,
-              actual: info.fetch("actual") { limit }
-            )
-          end
-        }.freeze
+          "ResourceLimitError" => ::Claricle::Emfsvg::ResourceLimitError
+        })
 
         attr_reader :path
 
@@ -168,12 +166,23 @@ module Claricle
 
         def raise_native_status(status, body)
           info = parse_error_body(status, body)
-          if info.is_a?(Hash)
-            mapped = ERROR_CLASSES.fetch(info["class"], NativeError)
-            raise mapped.is_a?(Proc) ? mapped.call(info) : mapped, info["message"].to_s
-          end
+          raise mapped_error(info), info["message"].to_s if info.is_a?(Hash)
 
           raise NativeError, "emfsvg native engine returned status #{status}: #{body}"
+        end
+
+        # The class the body names, or the error it describes: only the
+        # resource-limit body carries fields of its own (snapshot-v4).
+        def mapped_error(info)
+          klass = ERROR_CLASSES.fetch(info["class"], NativeError)
+          return klass unless klass <= ::Claricle::Emfsvg::ResourceLimitError
+
+          limit = info.fetch("limit", 0)
+          klass.new(
+            resource: info.fetch("resource", "record_count").to_sym,
+            limit: limit,
+            actual: info.fetch("actual") { limit }
+          )
         end
 
         def parse_error_body(status, body)
@@ -204,21 +213,22 @@ module Claricle
         end
 
         # The memoized Library, or nil when no library file exists. Probed
-        # once; the answer is process-lifetime (specs use reset!).
+        # once per Ractor (specs use reset!): the probe is CONTEXT, because
+        # a Fiddle handle cannot be shared -- each Ractor that needs the
+        # engine loads its own.
         def library
-          return @library if instance_variable_defined?(:@library)
+          context = Claricle.context
+          return context[LIBRARY_KEY] if context.key?(LIBRARY_KEY)
 
           path = library_path
-          @library = path.nil? ? nil : Library.new(path)
+          context.store(LIBRARY_KEY, path.nil? ? nil : Library.new(path))
         rescue Fiddle::DLError => e
           raise NativeError, "emfsvg native engine failed to load: #{e.message}"
         end
 
-        # Forget the memoized probe (specs only).
+        # Forget this Ractor's probe (specs only).
         def reset!
-          return unless instance_variable_defined?(:@library)
-
-          remove_instance_variable(:@library)
+          Claricle.context.delete(LIBRARY_KEY)
         end
 
         private
