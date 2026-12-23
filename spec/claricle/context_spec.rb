@@ -15,6 +15,28 @@ require "claricle/emfsvg/visitors"
 # which is what these examples pin from both sides. Ruby 4 in CI; the Ractor
 # API prints an experimental warning, which is expected.
 RSpec.describe "the Context architecture" do
+  # Ruby < 3.4 raises Ractor::UnsafeError when a worker Ractor autoloads a
+  # constant ("require by autoload on non-main Ractor is not supported"), so
+  # every constant the worker blocks name is loaded in the main Ractor first.
+  before(:all) do
+    source = <<~SVG
+      <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10">
+        <rect x="1" y="1" width="4" height="4" fill="#123456"/>
+      </svg>
+    SVG
+    Claricle.context
+    Claricle::Postsvg::Svg::Parser.call(source)
+    program, = Claricle::Postsvg::Translation::PsRenderer.call_with_ledger(
+      Claricle::Postsvg::Svg::Parser.call(source)
+    )
+    program.body.map(&:class)
+    Claricle::Emfsvg::Svg::Parser.call(source)
+    Claricle::Emfsvg::Svg::Elements::Stylable.paints("#123456", nil, nil, nil, nil, nil)
+    Claricle::Postsvg::Translation::PsRenderer.register_default_handlers!
+    Claricle::Emfsvg::BsdRand.next
+    Claricle.detect(File.binread(File.expand_path("../fixtures/detector/valid.png", __dir__)))
+  end
+
   # `Handlers` is a private constant; registry_spec reaches it the same way.
   handlers = Claricle.const_get(:Handlers)
   svg_handler = handlers.const_get(:Svg)

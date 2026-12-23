@@ -460,6 +460,11 @@ shared constant after require time, so a worker Ractor can detect, inspect and
 translate; what still stops a conversion short of the finished file is the
 delegates' own class-level state, not this gem's.
 
+The gem autoloads its classes: on Ruby 3.4+ a worker Ractor may autoload a
+constant, earlier rubies raise `Ractor::UnsafeError` (`require by autoload on
+non-main Ractor is not supported`), so load the constants a worker uses in the
+main Ractor before spawning it.
+
 === Adding a format
 
 One file: a handler class in `lib/claricle/handlers/`. Every file in that
