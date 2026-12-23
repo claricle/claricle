@@ -92,6 +92,14 @@ module Claricle
     #   require "claricle/postsvg/graphics_state"
     #   require "claricle/postsvg/colors"
 
+    # The %%Creator every PS/EPS this gem writes carries. The serializer's
+    # own default names its version ("Eikogram::Postscript 0.2.2"), so the
+    # same SVG gave different bytes whenever eikogram-postscript moved; the
+    # name alone keeps the output canonical. The header carries no
+    # %%CreationDate at all, so SOURCE_DATE_EPOCH has nothing to set.
+    # A caller's own +creator:+ still wins.
+    CREATOR = "Eikogram::Postscript"
+
     class << self
       # PS/EPS source -> SVG string. With +strict: true+ the conversion
       # raises Claricle::Postsvg::LossError instead of returning lossy output.
@@ -131,7 +139,8 @@ module Claricle
       def to_ps_with_ledger(svg_string, eps: false, **options)
         document = Svg::Parser.call(svg_string)
         program, ledger = Translation::PsRenderer.call_with_ledger(document, eps: eps)
-        [Serializer.call(program, eps: eps, **conversion_options(options)), ledger]
+        serializer_options = { creator: CREATOR }.merge(conversion_options(options))
+        [Serializer.call(program, eps: eps, **serializer_options), ledger]
       end
 
       # SVG string -> EPS source.

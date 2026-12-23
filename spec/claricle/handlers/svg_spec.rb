@@ -1134,8 +1134,8 @@ RSpec.describe "Claricle SVG handler" do
     # boundary metafile_spec.rb's own svg-target marker uses in reverse.
     def content_marker_for(target)
       {
-        eps: "%!PS-Adobe-3.0 EPSF-3.0\n%%Creator: Eikogram::Postscript 0.2.2\n",
-        ps: "%!PS-Adobe-3.0\n%%Creator: Eikogram::Postscript 0.2.2\n",
+        eps: "%!PS-Adobe-3.0 EPSF-3.0\n%%Creator: Eikogram::Postscript\n",
+        ps: "%!PS-Adobe-3.0\n%%Creator: Eikogram::Postscript\n",
         emf: "\x01\x00\x00\x00X\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00d\x00\x00\x00" \
              "2\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00U\n\x00\x00*\x05\x00\x00 EMF"
       }.fetch(target)
