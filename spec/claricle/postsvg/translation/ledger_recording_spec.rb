@@ -25,7 +25,8 @@ RSpec.describe "SVG to PS loss recording" do # rubocop:disable RSpec/DescribeCla
                                   "detail" => "fill url(#linear-paint): using current color" },
                               ],
                               "summary" => { "dropped" => 0, "approximated" => 1 })
-    expect(Claricle::Postsvg::Serializer.call(program)).to eq(Claricle::Postsvg.to_ps(source))
+    expect(Claricle::Postsvg::Serializer.call(program, creator: Claricle::Postsvg::CREATOR))
+      .to eq(Claricle::Postsvg.to_ps(source))
   end
 
   it "records a dropped element while rendering its supported children" do

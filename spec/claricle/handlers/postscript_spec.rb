@@ -1832,7 +1832,7 @@ RSpec.describe "Claricle PostScript handler" do
         emf: "\x01\x00\x00\x00X\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00d\x00\x00\x00" \
              "2\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00U\n\x00\x00*\x05\x00\x00 EMF",
         eps: "%!PS-Adobe-3.0 EPSF-3.0\n%%Creator: Eikogram::Postscript",
-        ps: "%!PS-Adobe-3.0\n%%Creator: Eikogram::Postscript 0.2.2\n"
+        ps: "%!PS-Adobe-3.0\n%%Creator: Eikogram::Postscript\n"
       }.fetch(target)
     end
 

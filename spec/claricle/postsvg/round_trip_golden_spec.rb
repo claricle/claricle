@@ -5,20 +5,14 @@ require "yaml"
 
 RSpec.describe "round-trip emitted PostScript goldens" do # rubocop:disable RSpec/DescribeClass
   let(:root) { File.expand_path("../../fixtures/round_trip", __dir__) }
-  # The header names the emitting versions, so a version bump would
-  # otherwise invalidate every golden. Two lines carry one: the Title line
-  # names this gem, the Creator line the `eikogram-postscript` gem that
-  # serializes the program. That dependency is resolved fresh on every CI run
-  # (`~> 0.2` in the gemspec, no committed lock), so its version moves without
-  # any change here. Compare both lines separately.
+  # The Title line names this gem's version, so a version bump would
+  # otherwise invalidate every golden: it is stripped for the byte
+  # comparison and asserted exactly below. The Creator line carries no
+  # version (Claricle::Postsvg::CREATOR), so the goldens pin it as is.
   let(:title_line) { /^(%%Title: Translated by Claricle::Postsvg ).*$/ }
-  let(:creator_line) { /^(%%Creator: Eikogram::Postscript ).*$/ }
 
-  # Both version lines are stripped for the byte comparison and asserted
-  # exactly below, so the goldens pin the emitted program rather than the
-  # versions that emitted it.
   def without_versions(ps)
-    ps.sub(title_line, '\\1X').sub(creator_line, '\\1X')
+    ps.sub(title_line, '\\1X')
   end
 
   manifest_root = File.expand_path("../../fixtures/round_trip", __dir__)
@@ -35,9 +29,6 @@ RSpec.describe "round-trip emitted PostScript goldens" do # rubocop:disable RSpe
       expect(without_versions(actual)).to eq(without_versions(expected))
       expect(actual[title_line]).to eq(
         "%%Title: Translated by Claricle::Postsvg #{Claricle::Postsvg::VERSION}",
-      )
-      expect(actual[creator_line]).to eq(
-        "%%Creator: Eikogram::Postscript #{Eikogram::Postscript::VERSION}",
       )
     end
   end
