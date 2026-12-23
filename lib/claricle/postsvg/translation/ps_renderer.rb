@@ -7,33 +7,49 @@ module Claricle
       # tree via a HandlerRegistry, and produces a Model::Program whose
       # body the Serializer consumes.
       class PsRenderer
-        DEFAULT_REGISTRY = HandlerRegistry.new
-        @default_registered = false
+        # GLOBAL READ-ONLY: the SVG element classes this renderer translates
+        # and the handler for each. Built once here, deep-frozen, shared with
+        # every Ractor; each Ractor's default registry is seeded from it.
+        DEFAULT_HANDLERS = Ractor.make_shareable({
+          Svg::Elements::Svg => Handlers::SvgHandler,
+          Svg::Elements::Group => Handlers::GroupHandler,
+          Svg::Elements::Path => Handlers::PathHandler,
+          Svg::Elements::Rect => Handlers::RectHandler,
+          Svg::Elements::Circle => Handlers::CircleHandler,
+          Svg::Elements::Ellipse => Handlers::EllipseHandler,
+          Svg::Elements::Line => Handlers::LineHandler,
+          Svg::Elements::Polyline => Handlers::PolylineHandler,
+          Svg::Elements::Polygon => Handlers::PolygonHandler,
+          Svg::Elements::Text => Handlers::TextHandler,
+          Svg::Elements::Image => Handlers::ImageHandler,
+          Svg::Elements::Defs => Handlers::DefsHandler,
+          Svg::Elements::ClipPath => Handlers::ClipPathHandler,
+          Svg::OpenElement => Handlers::OpenHandler
+        })
+
+        # The default registry. The handle is GLOBAL READ-ONLY -- frozen and
+        # shareable, so any Ractor can read the constant -- while the
+        # registry it dispatches to is CONTEXT, built and registered in the
+        # Ractor that first dispatches (see HandlerRegistry::PerRactor).
+        DEFAULT_REGISTRY = HandlerRegistry::PerRactor.new(
+          :postsvg_translation_registry, DEFAULT_HANDLERS
+        )
 
         class << self
-          attr_reader :default_registered
+          # Whether this Ractor's default registry has its handlers. CONTEXT,
+          # like the registry it describes: true in a Ractor that has
+          # dispatched through it, false in one that has not.
+          def default_registered
+            DEFAULT_REGISTRY.built?
+          end
 
-          # Idempotent: only registers once. Called automatically by
-          # +default_registry+ before each translate, so callers don't
-          # need to remember to invoke it.
+          # Idempotent, and per Ractor: the shipped pairs are what
+          # +DEFAULT_HANDLERS+ seeds, so this only builds the registry of the
+          # Ractor that calls it. Called automatically by +default_registry+
+          # before each translate, so callers don't need to remember to
+          # invoke it.
           def register_default_handlers!
-            return if @default_registered
-
-            DEFAULT_REGISTRY.register(Svg::Elements::Svg, Handlers::SvgHandler)
-            DEFAULT_REGISTRY.register(Svg::Elements::Group, Handlers::GroupHandler)
-            DEFAULT_REGISTRY.register(Svg::Elements::Path, Handlers::PathHandler)
-            DEFAULT_REGISTRY.register(Svg::Elements::Rect, Handlers::RectHandler)
-            DEFAULT_REGISTRY.register(Svg::Elements::Circle, Handlers::CircleHandler)
-            DEFAULT_REGISTRY.register(Svg::Elements::Ellipse, Handlers::EllipseHandler)
-            DEFAULT_REGISTRY.register(Svg::Elements::Line, Handlers::LineHandler)
-            DEFAULT_REGISTRY.register(Svg::Elements::Polyline, Handlers::PolylineHandler)
-            DEFAULT_REGISTRY.register(Svg::Elements::Polygon, Handlers::PolygonHandler)
-            DEFAULT_REGISTRY.register(Svg::Elements::Text, Handlers::TextHandler)
-            DEFAULT_REGISTRY.register(Svg::Elements::Image, Handlers::ImageHandler)
-            DEFAULT_REGISTRY.register(Svg::Elements::Defs, Handlers::DefsHandler)
-            DEFAULT_REGISTRY.register(Svg::Elements::ClipPath, Handlers::ClipPathHandler)
-            DEFAULT_REGISTRY.register(Svg::OpenElement, Handlers::OpenHandler)
-            @default_registered = true
+            DEFAULT_REGISTRY.build!
           end
 
           # Public accessor: returns the default registry after ensuring

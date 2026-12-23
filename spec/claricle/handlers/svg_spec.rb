@@ -1352,19 +1352,17 @@ RSpec.describe "Claricle SVG handler" do
       loop { break if parser.pull[0] == :end_document }
     end
 
-    # GC is DISABLED across the measurement, not run after it. Measured:
-    # with a trailing `GC.start` a mutant that built a whole DOM inside the
-    # scan and dropped it scored zero, because the tree was collected
-    # before it was counted. Disabling GC counts every Element the work
-    # created, retained or not.
-    def elements_created
-      GC.start
-      GC.disable
-      before = ObjectSpace.each_object(REXML::Element).count
-      yield
-      ObjectSpace.each_object(REXML::Element).count - before
-    ensure
-      GC.enable
+    # ObjectSpace.each_object stops reporting plain objects once any Ractor
+    # has been created in the process (the context spec creates them), which
+    # zeroed this count. Count Element allocations through the initializer
+    # instead, so every Element the work creates is seen, retained or not.
+    def elements_created(&block)
+      created = 0
+      trace = TracePoint.new(:call) do |tp|
+        created += 1 if tp.defined_class == REXML::Element && tp.method_id == :initialize
+      end
+      trace.enable(&block)
+      created
     end
 
     # The final entity expands to MARKUP, so a parser that expanded the

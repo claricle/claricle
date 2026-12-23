@@ -67,7 +67,9 @@ module Claricle
           def hash = NullColor.hash
         end.new.freeze
 
-        NAMED_COLORS = {
+        # GLOBAL READ-ONLY: the CSS colour keywords, deep-frozen and shared
+        # with every Ractor.
+        NAMED_COLORS = Ractor.make_shareable({
           "black" => [0x00, 0x00, 0x00],
           "silver" => [0xC0, 0xC0, 0xC0],
           "gray" => [0x80, 0x80, 0x80],
@@ -87,7 +89,7 @@ module Claricle
           "teal" => [0x00, 0x80, 0x80],
           "aqua" => [0x00, 0xFF, 0xFF],
           "cyan" => [0x00, 0xFF, 0xFF]
-        }.freeze
+        })
 
         HEX3_RE = /\A#\h{3}\z/
         HEX6_RE = /\A#\h{6}\z/

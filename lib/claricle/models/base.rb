@@ -207,6 +207,11 @@ module Claricle
       # `Thread.current[]` is fiber-local, so a boundary it does not cross
       # makes construction validate rather than skip.
       #
+      # That also makes it CONTEXT in the Ractor sense -- per fiber, so never
+      # shared with another Ractor -- which is why it stays a thread-local
+      # rather than a `Claricle::Context` slot: a slot is per Ractor, and
+      # would cross exactly the boundary this relies on.
+      #
       # `of` rather than `from`: every `from_*` parses and then delegates
       # here, so this one override also covers `of_json` and friends. A
       # top-level array arrives already finalized, because `of` maps it back

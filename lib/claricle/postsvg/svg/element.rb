@@ -47,15 +47,32 @@ module Claricle
         # instead of editing a switch. Backed by a constant Hash so
         # subclasses share a single registry regardless of +self+ at
         # the call site.
+        #
+        # GLOBAL READ-ONLY: every element class registers while elements.rb
+        # loads it, and the last line of that file seals the table in place
+        # -- deep-frozen, so all Ractors read the same one.
         REGISTRY = {}
 
+        # The Context slot holding the calling Ractor's own registry.
+        REGISTRY_KEY = :postsvg_element_registry
+        private_constant :REGISTRY_KEY
+
         class << self
+          # The registry this Ractor dispatches through, and the one
+          # +register+ writes to: CONTEXT, because registration mutates it.
+          # Seeded from the sealed table, so a worker Ractor that never ran
+          # the load-time registrations dispatches all the same.
           def registry
-            Claricle::Postsvg::Svg::Element::REGISTRY
+            Claricle.context.fetch(REGISTRY_KEY) { REGISTRY.dup }
           end
 
+          # Register a subclass for an SVG element name. Before the seal the
+          # pair joins the table every Ractor shares; after it, the calling
+          # Ractor's own registry.
           def register(element_name, subclass)
-            registry[element_name] = subclass
+            return registry[element_name] = subclass if REGISTRY.frozen?
+
+            REGISTRY[element_name] = subclass
           end
 
           def from_node(node)
@@ -66,6 +83,13 @@ module Claricle
                             children: node.element_children.map do |c|
                               from_node(c)
                             end)
+          end
+
+          # :nodoc:
+          # Deep-freezes the table, in place, once every element class has
+          # registered. Called by elements.rb.
+          def seal_registry
+            Ractor.make_shareable(REGISTRY)
           end
         end
       end

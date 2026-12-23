@@ -24,6 +24,12 @@ module Claricle
       private_constant :OPERATIONS
 
       class << self
+        # The declarations below are GLOBAL READ-ONLY: each is set once, in a
+        # class body at require time, into a frozen array of Symbols, and a
+        # second declaration is refused. So every Ractor reads the same
+        # value and nothing writes again -- which is what lets
+        # `Registry.formats` and friends answer from any Ractor.
+
         # One declaration per handler, refused on a second call. The
         # registry derives a frozen map at load, so a later redeclaration
         # would leave the two disagreeing about who owns a format --

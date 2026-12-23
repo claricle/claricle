@@ -28,8 +28,11 @@ module Claricle
                               "painted fully opaque",
         }.freeze
 
-        def initialize
-          @handlers = {}
+        # +defaults+ seeds the table, so a registry built from the GLOBAL
+        # READ-ONLY +PsRenderer::DEFAULT_HANDLERS+ starts with every shipped
+        # handler -- in whichever Ractor builds it.
+        def initialize(defaults = {})
+          @handlers = defaults.dup
         end
 
         def register(element_class, handler)
@@ -52,6 +55,28 @@ module Claricle
             record_unsupported_element(element, handler, context)
             record_dropped_attributes(element, context)
             handler&.call(element, context)
+          end
+        end
+
+        # A handle a constant can hold for a registry that is CONTEXT: the
+        # handle itself is frozen and shareable, so every Ractor reads the
+        # same object, while +object+ builds the registry of the Ractor that
+        # asks -- which is where registration lands.
+        class PerRactor < Claricle::Context::PerRactor
+          def initialize(key, defaults)
+            super(key, HandlerRegistry, defaults)
+          end
+
+          def register(element_class, handler)
+            object.register(element_class, handler)
+          end
+
+          def handler_for(element)
+            object.handler_for(element)
+          end
+
+          def translate(element, context)
+            object.translate(element, context)
           end
         end
 

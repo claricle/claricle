@@ -20,7 +20,32 @@ module Claricle
       # SetWindowExtEx + SetViewportExtEx so emfsvg's renderer computes
       # the matching `sf_x = 1/10_000`.
       class EmfRenderer
-        DEFAULT_REGISTRY = HandlerRegistry.new
+        # GLOBAL READ-ONLY: the SVG element classes this renderer translates
+        # and the handler for each. Built once here, deep-frozen, shared with
+        # every Ractor; each Ractor's default registry is seeded from it.
+        DEFAULT_HANDLERS = Ractor.make_shareable({
+          Svg::Elements::Rect => Handlers::RectHandler,
+          Svg::Elements::Ellipse => Handlers::EllipseHandler,
+          Svg::Elements::Circle => Handlers::CircleHandler,
+          Svg::Elements::Line => Handlers::LineHandler,
+          Svg::Elements::Polyline => Handlers::PolylineHandler,
+          Svg::Elements::Polygon => Handlers::PolygonHandler,
+          Svg::Elements::Path => Handlers::PathHandler,
+          Svg::Elements::Group => Handlers::GroupHandler,
+          Svg::Elements::Text => Handlers::TextHandler,
+          Svg::Elements::Image => Handlers::ImageHandler,
+          Svg::Elements::Defs => Handlers::DefsHandler,
+          Svg::Elements::ClipPath => Handlers::ClipPathHandler
+        })
+
+        # The default registry. The handle is GLOBAL READ-ONLY -- frozen and
+        # shareable, so any Ractor can read the constant, pass it as the
+        # default +registry:+ and compare it with +equal?+ -- while the
+        # registry it dispatches to is CONTEXT, built and registered in the
+        # Ractor that first dispatches (see HandlerRegistry::PerRactor).
+        DEFAULT_REGISTRY = HandlerRegistry::PerRactor.new(
+          :emfsvg_translation_registry, DEFAULT_HANDLERS
+        )
 
         def self.call(document, registry: DEFAULT_REGISTRY)
           new(document, registry: registry).call
@@ -30,19 +55,13 @@ module Claricle
           new(document, registry: registry, scaler: Scaler::Identity.new).call
         end
 
+        # Register the shipped handlers in this Ractor's default registry.
+        # Idempotent: they are what the registry is seeded with, so this
+        # only builds it where it has not been built yet.
         def self.register_default_handlers!
-          DEFAULT_REGISTRY.register(Svg::Elements::Rect, Handlers::RectHandler)
-          DEFAULT_REGISTRY.register(Svg::Elements::Ellipse, Handlers::EllipseHandler)
-          DEFAULT_REGISTRY.register(Svg::Elements::Circle, Handlers::CircleHandler)
-          DEFAULT_REGISTRY.register(Svg::Elements::Line, Handlers::LineHandler)
-          DEFAULT_REGISTRY.register(Svg::Elements::Polyline, Handlers::PolylineHandler)
-          DEFAULT_REGISTRY.register(Svg::Elements::Polygon, Handlers::PolygonHandler)
-          DEFAULT_REGISTRY.register(Svg::Elements::Path, Handlers::PathHandler)
-          DEFAULT_REGISTRY.register(Svg::Elements::Group, Handlers::GroupHandler)
-          DEFAULT_REGISTRY.register(Svg::Elements::Text, Handlers::TextHandler)
-          DEFAULT_REGISTRY.register(Svg::Elements::Image, Handlers::ImageHandler)
-          DEFAULT_REGISTRY.register(Svg::Elements::Defs, Handlers::DefsHandler)
-          DEFAULT_REGISTRY.register(Svg::Elements::ClipPath, Handlers::ClipPathHandler)
+          DEFAULT_HANDLERS.each do |element, handler|
+            DEFAULT_REGISTRY.register(element, handler)
+          end
         end
 
         def initialize(document, registry: DEFAULT_REGISTRY, scaler: nil)
@@ -144,8 +163,6 @@ module Claricle
                         n_size_last: 20,
                         body: "")
         end
-
-        register_default_handlers!
       end
     end
   end

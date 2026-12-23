@@ -14,7 +14,10 @@ module Claricle
                   :font_name, :font_size, :font_encoding, :clip_paths, :last_text_position,
                   :fill_rule
 
-      DEFAULTS = {
+      # GLOBAL READ-ONLY: the fields a snapshot starts from, deep-frozen and
+      # shared with every Ractor. Never written -- a snapshot merges its
+      # own fields over it.
+      DEFAULTS = Ractor.make_shareable({
         ctm: Matrix.new,
         fill_color: Color::BLACK,
         stroke_color: Color::BLACK,
@@ -29,7 +32,7 @@ module Claricle
         clip_paths: [],
         last_text_position: nil,
         fill_rule: :nonzero,
-      }.freeze
+      })
 
       def initialize(**fields)
         merged = DEFAULTS.merge(fields)

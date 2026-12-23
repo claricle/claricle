@@ -6,6 +6,13 @@ require "thor"
 require "leptris"
 
 module Claricle
+  # Per-Ractor state, and the record of which state is shared instead: see
+  # {Claricle::Context}. This entry point stands alone, so it loads the
+  # Context itself -- the transformers below reach their slots on their
+  # first call, from any Ractor.
+  autoload :Context, "claricle/context"
+  const_get(:Context)
+
   module Postsvg
     autoload :VERSION, "claricle/postsvg/version"
 

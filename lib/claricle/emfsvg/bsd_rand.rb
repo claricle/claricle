@@ -9,22 +9,32 @@ module Claricle
     # 5000 values from a generated table to keep the runtime trivial. If more
     # are needed, extend the table via `scripts/dump_rand.c`.
     class BsdRand
-      SEQUENCE_PATH = File.expand_path("bsd_rand_sequence.txt", __dir__)
-      @values = File.readlines(SEQUENCE_PATH, chomp: true).map(&:to_i)
-      @index = 0
+      SEQUENCE_PATH = File.expand_path("bsd_rand_sequence.txt", __dir__).freeze
+
+      # GLOBAL READ-ONLY: the sequence, read once, deep-frozen and shared with
+      # every Ractor.
+      VALUES = Ractor.make_shareable(File.readlines(SEQUENCE_PATH, chomp: true).map(&:to_i))
+
+      # The Context slot holding the calling Ractor's cursor.
+      CURSOR_KEY = :emfsvg_bsd_rand_cursor
+      private_constant :CURSOR_KEY
 
       class << self
+        # The cursor is CONTEXT: +next+ advances it, so each Ractor replays
+        # the sequence from where that Ractor got to.
         def next
-          v = @values[@index]
-          @index += 1
-          v
+          index = Claricle.context.fetch(CURSOR_KEY) { 0 }
+          Claricle.context.store(CURSOR_KEY, index + 1)
+          VALUES[index]
         end
 
         def reset
-          @index = 0
+          Claricle.context.store(CURSOR_KEY, 0)
         end
 
-        attr_reader :values
+        def values
+          VALUES
+        end
       end
     end
   end

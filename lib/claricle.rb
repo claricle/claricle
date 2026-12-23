@@ -22,6 +22,12 @@ require_relative "claricle/cli"
 require_relative "claricle/convert"
 
 module Claricle
+  # Per-Ractor state, and the record of which state is shared instead:
+  # see {Claricle::Context}. Loaded with the entry point because the
+  # backends reach their slots on their first call, from any Ractor.
+  autoload :Context, "claricle/context"
+  const_get(:Context)
+
   # Detects the format of `source`, a String of image content or an IO.
   #
   # An IO is read from wherever it is currently positioned -- it is never
