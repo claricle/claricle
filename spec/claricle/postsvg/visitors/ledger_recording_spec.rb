@@ -100,6 +100,21 @@ RSpec.describe "PS to SVG loss recording" do # rubocop:disable RSpec/DescribeCla
     expect(ledger.entries.map(&:feature)).to eq(%w[mystery mystery])
   end
 
+  it "keeps the loss entries and SVG comments for unsupported rectangle operators" do
+    rectangles = <<~PS
+      %!PS-Adobe-3.0
+      %%BoundingBox: 0 0 100 100
+      0 0 100 100 rectclip
+      5 5 20 30 rectfill
+      10 10 40 50 rectstroke
+    PS
+    svg, ledger = Claricle::Postsvg.to_svg_with_ledger(rectangles)
+
+    operators = %w[rectclip rectfill rectstroke]
+    expect(features_of(ledger)).to eq(operators.map { |name| [name, :dropped] })
+    expect(svg.scan(/<!-- unhandled operator: (\w+) -->/).flatten).to eq(operators)
+  end
+
   it "returns an empty ledger for supported drawing operations" do
     drawing = Eikogram::Postscript::Source.parse("newpath 0 0 moveto 10 10 lineto stroke")
     options = Claricle::Postsvg::Options.new(page_size: [50, 60])
