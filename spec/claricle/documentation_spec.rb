@@ -150,6 +150,8 @@ RSpec.describe "the documentation" do
   # notices when a handler lands and the paste goes stale.
   describe "the CLI transcripts" do
     it "shows the formats matrix the CLI prints" do
+      skip "README records the build without the native hub lane" if Claricle::Native.available?
+
       expect(transcript("claricle formats")).to eq(run_cli("formats").first)
       expect(transcript("claricle formats --json")).to eq(run_cli("formats", "--json").first)
     end
@@ -414,6 +416,17 @@ RSpec.describe "the documentation" do
           Location: {},
           Report: {}
         },
+        Native: {
+          CallError: {},
+          FORMAT_CODES: nil,
+          NativeError: {},
+          STATUS_DECODE: nil,
+          STATUS_INVALID_ARGUMENT: nil,
+          STATUS_OK: nil,
+          STATUS_PROJECTION: nil,
+          STATUS_SERIALIZE: nil,
+          STATUS_UNSUPPORTED: nil
+        },
         Postsvg: nil,
         UnknownFormat: {},
         UnsupportedFormat: {},
@@ -426,7 +439,7 @@ RSpec.describe "the documentation" do
       # contain_exactly keeps it.
       expect(Claricle.methods(false))
         .to contain_exactly(:conform?, :conformance_batch, :conformance_report, :context,
-                            :convert, :convert_batch, :detect)
+                            :convert, :convert_batch, :detect, :formats)
     end
 
     # The tree above is what the code exposes; this is what the README
@@ -450,13 +463,15 @@ RSpec.describe "the documentation" do
       claims("The public surface is `Claricle.detect`, `Claricle.conform?`, " \
              "`Claricle.conformance_report`, `Claricle.conformance_batch`, " \
              "`Claricle.convert`, `Claricle.convert_batch`, `Claricle.context`, " \
+             "`Claricle.formats`, " \
              "`Claricle::Context`, `Claricle::Image`, " \
              "`Claricle::BatchResult`, " \
              "`Claricle::Cli` (including `Cli::Runner` and " \
              "`Runner::Status`), `Claricle::Backends` (the conversion glue), " \
              "the absorbed transformer namespaces `Claricle::Emfsvg` and " \
              "`Claricle::Postsvg`, " \
-             "`Claricle::VERSION`, the error classes, " \
+             "`Claricle::VERSION`, `Claricle::Native` (the optional native hub " \
+             "conversion lane), the error classes, " \
              "the model classes `Models::BatchError`, `Models::BatchItem`, " \
              "`Models::FormatCapability`, `Models::Inspection`, `Models::Issue`, " \
              "`Models::Location` and `Models::Report`, and the two " \

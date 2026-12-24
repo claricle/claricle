@@ -3,6 +3,7 @@
 require "tempfile"
 
 require_relative "detector"
+require_relative "hub_conversion"
 require_relative "registry"
 
 module Claricle
@@ -236,11 +237,20 @@ module Claricle
 
     # A target the source's handler does not list may still be one whose
     # own handler declared it accepts this format (`Base.convert_from`).
+    #
+    # The source handler's own declared targets keep their existing Ruby
+    # path; every other pair the native hub lane implements goes through
+    # {Claricle::HubConversion}. A pair neither covers reaches the handler,
+    # which raises the same UnsupportedFormat the gem always answered.
     def convert(to:)
       inbound = Registry.inbound_handler(from: format, to: to)
       return inbound.new.convert_inbound(self, to: to) if inbound
 
-      handler.convert(self, to: to)
+      source_handler = handler
+      return source_handler.convert(self, to: to) if source_handler.class.convert_targets.include?(to)
+      return HubConversion.convert(self, to: to) if HubConversion.applicable?(format, to)
+
+      source_handler.convert(self, to: to)
     end
 
     private

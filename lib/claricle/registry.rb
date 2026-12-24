@@ -4,6 +4,8 @@
 # no load order for the entry point to get wrong. Every file in handlers/
 # is loaded, so a new format is one new file there and nothing else.
 require_relative "errors"
+require_relative "hub_conversion"
+require_relative "native"
 require_relative "handlers/base"
 Dir[File.join(__dir__, "handlers", "*.rb")].each { |file| require file }
 
@@ -13,13 +15,20 @@ module Claricle
     # the order the filesystem listed the files in.
     HANDLER_CLASSES = Handlers.const_get(:Base).subclasses.sort_by(&:to_s).freeze
 
+    # The formats whose only operation is the native hub lane: without a
+    # loadable hub library they can do nothing, so they are not advertised.
+    HUB_ONLY_FORMATS = %i[cgm dib qr].freeze
+    private_constant :HUB_ONLY_FORMATS
+
     class << self
       def handler_for(format)
         HANDLERS.fetch(format) { raise UnsupportedFormat, format }
       end
 
       def formats
-        HANDLERS.keys.sort
+        keys = HANDLERS.keys
+        keys -= HUB_ONLY_FORMATS unless Native.available?
+        keys.sort
       end
 
       # What one format's handler can actually do -- the `formats`
@@ -66,7 +75,8 @@ module Claricle
       # (`convert_from`) are included, so adding a format makes it a target
       # of every source it accepts without editing any of them.
       def convert_targets_for(format)
-        (handler_for(format).convert_targets + inbound_targets(format)).uniq - [format]
+        (handler_for(format).convert_targets + inbound_targets(format) +
+          hub_targets(format)).uniq - [format]
       end
 
       # The handler to convert a `from` image to `to`, when `to` is a format
@@ -95,6 +105,15 @@ module Claricle
       def inbound_targets(format)
         HANDLERS.values.uniq.select { |handler| handler.convert_sources.include?(format) }
                 .flat_map(&:supported_formats)
+      end
+
+      # The targets the native hub lane adds for a format; empty when no
+      # loadable hub library is present, so the existing Ruby capability
+      # set is unchanged there.
+      def hub_targets(format)
+        return [] unless Native.available?
+
+        HubConversion.targets_for(format)
       end
 
       # Two classes claiming a format is a configuration defect, not a
