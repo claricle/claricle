@@ -10,14 +10,14 @@ module Claricle
     # the identifiers and the names reported here are the standard's, not
     # the gem's.
     #
-    # COLOUR VALUE EXTENT is applied. The precisions and the other
-    # descriptors up to SEGMENT PRIORITY EXTENT cannot change the page beyond
-    # what the parser state already carries, and are passed over. Anything
-    # else, METAFILE DEFAULTS REPLACEMENT first, is reported.
+    # Apply COLOUR INDEX PRECISION and COLOUR VALUE EXTENT here. The parser
+    # already carries the other precisions in its state.
     class MetafileDescriptor
+      COLOUR_INDEX_PRECISION = 8
       COLOUR_VALUE_EXTENT = 10
-      PASSIVE = [*1..9, 11, *13..18].freeze
+      PASSIVE = [*1..7, 9, 11, *13..18].freeze
       NAMES = {
+        COLOUR_INDEX_PRECISION => "COLOUR INDEX PRECISION",
         COLOUR_VALUE_EXTENT => "COLOUR VALUE EXTENT", 12 => "METAFILE DEFAULTS REPLACEMENT",
         19 => "COLOUR MODEL", 20 => "COLOUR CALIBRATION", 21 => "FONT PROPERTIES",
         22 => "GLYPH MAPPING", 23 => "SYMBOL LIBRARY LIST", 24 => "PICTURE DIRECTORY"
@@ -30,11 +30,14 @@ module Claricle
       end
 
       def element(element)
-        identifier = element.identifier
-        return if PASSIVE.include?(identifier)
-        return report(element, :unsupported_element, "it is not applied") unless identifier == COLOUR_VALUE_EXTENT
-
-        @palette.extent!(*RawReader.new(element.octets, @state).colour_extent)
+        case element.identifier
+        when COLOUR_INDEX_PRECISION
+          @state.colour_index_bits = RawReader.new(element.octets, @state).precision
+        when COLOUR_VALUE_EXTENT
+          @palette.extent!(*RawReader.new(element.octets, @state).colour_extent)
+        else
+          report(element, :unsupported_element, "it is not applied") unless PASSIVE.include?(element.identifier)
+        end
       rescue RawReader::Short
         report(element, :undecodable_element, "its parameters do not match its data types")
       end

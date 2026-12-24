@@ -15,6 +15,8 @@ module Claricle
       SCALING_MODE = 1
       BACKGROUND_COLOUR = 7
       COLOUR_TABLE = 34
+      # LINE COLOUR, FILL COLOUR and EDGE COLOUR.
+      COLOUR_ATTRIBUTES = [4, 23, 29].freeze
       # LINE TYPE and EDGE TYPE; type 1 is the solid line drawn anyway.
       LINE_TYPES = [2, 27].freeze
       SILENT = {
@@ -38,6 +40,7 @@ module Claricle
         @element = element
         return @descriptor.element(element) if element.element_class == 1
         return unless in_picture
+        return @attributes.apply(element.identifier, reader.colour) if colour_attribute?
         return dispatch unless element.decode_error && !own_octets?
 
         warn(:undecodable_element, "its parameters do not match its data types")
@@ -64,7 +67,7 @@ module Claricle
       def picture_descriptor
         case @element.identifier
         when SCALING_MODE then scaling_mode(@element.parameters)
-        when BACKGROUND_COLOUR then @background = background
+        when BACKGROUND_COLOUR then @background = @palette.direct(reader.background_colour, @state.colour_bits)
         else unsupported unless silent?
         end
       end
@@ -78,13 +81,6 @@ module Claricle
         warn(:malformed_metafile, "metric scale factor #{@metric_factor} is not positive, " \
                                   "so the picture is drawn in abstract scaling")
         @metric_factor = nil
-      end
-
-      # Always a direct colour, whatever the colour selection mode, so it is
-      # read here rather than trusted to the gem's mode-dependent decoding.
-      def background
-        raw = reader
-        @palette.direct(raw.finish(raw.direct_colour), @state.colour_bits)
       end
 
       def primitive
@@ -130,6 +126,10 @@ module Claricle
           Painter.new(@sink.open_page(frame, @background), frame, @palette, @state)
         end
       end
+
+      # Decode these with the COLOUR INDEX PRECISION from MetafileDescriptor,
+      # even when the parser accepted the octets at its default width.
+      def colour_attribute? = @element.element_class == 5 && COLOUR_ATTRIBUTES.include?(@element.identifier)
 
       # BACKGROUND COLOUR is read from its octets here, so the gem's verdict
       # on them, made with the indexed-colour width, does not apply.

@@ -8,10 +8,11 @@ module Claricle
     # right way up (ISO/IEC 8632-1, the default device viewport).
     #
     # One VDC unit is one point in abstract scaling mode; in metric mode it
-    # is the declared number of millimetres. A page larger than the largest
-    # PDF page (14400 points, ISO 32000-1 Annex C) is scaled down to fit.
+    # is the declared number of millimetres. Scale both axes together to
+    # keep each side within the PDF page limits (ISO 32000-1 Annex C).
     class Frame
       POINTS_PER_MM = 72.0 / 25.4
+      MIN_PAGE = 3.0
       MAX_PAGE = 14_400.0
       # The page matrix keeps this many significant digits.
       SIGNIFICANT_DIGITS = 8
@@ -85,10 +86,21 @@ module Claricle
       end
 
       def fit(scale)
-        sides = [extent_width, extent_height]
-        raise Error, "the VDC extent of the picture is empty" if sides.min.zero?
+        short, long = [extent_width, extent_height].minmax
+        raise Error, "the VDC extent of the picture is empty" if short.zero?
+        raise Error, "the VDC extent vanishes at PDF coordinate precision" if collapsed?
 
-        [scale, MAX_PAGE / sides.max].min
+        minimum = MIN_PAGE / short
+        maximum = MAX_PAGE / long
+        raise Error, "the VDC extent cannot fit the PDF page limits" if minimum > maximum
+
+        scale.clamp(minimum, maximum)
+      end
+
+      # Path emits rounded VDC coordinates before the page matrix acts on
+      # them. Scaling up cannot recover an axis already reduced to a point.
+      def collapsed?
+        Cgmpdf.number(@x1) == Cgmpdf.number(@x2) || Cgmpdf.number(@y1) == Cgmpdf.number(@y2)
       end
 
       def extent_width = (@x2 - @x1).abs

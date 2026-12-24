@@ -331,7 +331,7 @@ RSpec.describe "the Context architecture" do
     it "lists the Ruby handlers' formats and no hub-only format" do
       formats = ractor_value(Ractor.new { Claricle.formats })
 
-      expect(formats).to eq(%i[emf eps pdf png ps svg])
+      expect(formats).to eq(%i[cgm emf eps pdf png ps svg])
       expect(Claricle.formats).to include(:svg, :pdf)
     end
 

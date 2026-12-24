@@ -31,7 +31,7 @@ RSpec.describe "Claricle::Registry" do
     end
 
     it "exposes exactly the formats those handlers declare" do
-      formats = %i[emf eps pdf png ps svg]
+      formats = %i[cgm emf eps pdf png ps svg]
       formats = %i[cgm dib emf eps pdf png ps qr svg] if hub
       expect(registry.formats).to eq(formats)
     end
@@ -259,8 +259,8 @@ RSpec.describe "Claricle::Registry" do
       ok, output, stderr = run.call('require "claricle/registry"; ' \
                                     "print Claricle.const_get(:Registry).formats.inspect")
       expect(ok).to be(true), "subprocess failed: #{output}\nSTDERR: #{stderr}"
-      expected = hub ? "[:cgm, :dib, :emf, :eps, :pdf, :png, :ps, :qr, :svg]" : "[:emf, :eps, :pdf, :png, :ps, :svg]"
-      expect(output).to eq(expected)
+      expected = hub ? %i[cgm dib emf eps pdf png ps qr svg] : %i[cgm emf eps pdf png ps svg]
+      expect(output).to eq(expected.inspect)
     end
 
     it "loads the PostScript delegate only when an inspection needs it" do

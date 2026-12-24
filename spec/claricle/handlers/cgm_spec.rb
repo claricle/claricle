@@ -37,6 +37,10 @@ RSpec.describe "Claricle CGM handler" do
   end
 
   describe "registry" do
+    it "lists CGM alongside the other Ruby formats" do
+      expect(Claricle.formats).to include(:cgm)
+    end
+
     it "offers convert to pdf, and nothing else yet" do
       expect(registry.capabilities_for(:cgm)).to eq([:convert])
       expect(registry.convert_targets_for(:cgm)).to eq([:pdf])

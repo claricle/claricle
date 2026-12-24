@@ -2,11 +2,10 @@
 
 module Claricle
   module Cgmpdf
-    # Reads the parameter lists eikogram-cgm keeps as raw octets: POLYGON SET,
-    # DISJOINT POLYLINE, the arcs, COLOUR TABLE, COLOUR VALUE EXTENT and
-    # BACKGROUND COLOUR. The widths come from the parser state in force at the
-    # element, through the gem's own cursor and decoder, so a number here is
-    # read exactly as the gem reads the same type elsewhere.
+    # Reads raw parameter lists for geometry and colour, including colours
+    # that depend on the metafile's COLOUR INDEX PRECISION.
+    # The gem's cursor and decoder read each value with the widths in
+    # force at that element.
     #
     # Every read either returns a value or raises {Short}, which the
     # interpreter turns into an +:undecodable_element+ warning.
@@ -35,6 +34,13 @@ module Claricle
       def vector = [vdc, vdc]
 
       def enum = present(@cursor.read_signed(ENUM_BITS))
+
+      def precision = finish(present(decoder.precision_value(@cursor, @state))).bits
+
+      def colour = finish(present(decoder.colour_value(@cursor, @state)))
+
+      # BACKGROUND COLOUR is always direct, even in indexed mode.
+      def background_colour = finish(direct_colour)
 
       def colour_index = present(@cursor.read_unsigned(@state.colour_index_bits))
 

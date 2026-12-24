@@ -17,7 +17,7 @@ module Claricle
 
     # The formats whose only operation is the native hub lane: without a
     # loadable hub library they can do nothing, so they are not advertised.
-    HUB_ONLY_FORMATS = %i[cgm dib qr].freeze
+    HUB_ONLY_FORMATS = %i[dib qr].freeze
     private_constant :HUB_ONLY_FORMATS
 
     class << self

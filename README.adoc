@@ -184,6 +184,7 @@ exit: 2
 [source,sh]
 ----
 $ claricle formats
+cgm	convert
 emf	inspect, conform, convert
 eps	inspect, convert
 pdf	inspect, conform
@@ -192,7 +193,7 @@ ps	inspect, convert
 svg	inspect, conform, convert
 
 $ claricle formats --json
-[{"format":"emf","inspect":true,"conform":true,"convert":true,"convert_to":["svg","eps","ps"]},{"format":"eps","inspect":true,"conform":false,"convert":true,"convert_to":["svg","emf","ps"]},{"format":"pdf","inspect":true,"conform":true,"convert":false,"convert_to":[]},{"format":"png","inspect":true,"conform":true,"convert":false,"convert_to":[]},{"format":"ps","inspect":true,"conform":false,"convert":true,"convert_to":["svg","emf","eps"]},{"format":"svg","inspect":true,"conform":true,"convert":true,"convert_to":["eps","ps","emf"]}]
+[{"format":"cgm","inspect":false,"conform":false,"convert":true,"convert_to":["pdf"]},{"format":"emf","inspect":true,"conform":true,"convert":true,"convert_to":["svg","eps","ps"]},{"format":"eps","inspect":true,"conform":false,"convert":true,"convert_to":["svg","emf","ps"]},{"format":"pdf","inspect":true,"conform":true,"convert":false,"convert_to":[]},{"format":"png","inspect":true,"conform":true,"convert":false,"convert_to":[]},{"format":"ps","inspect":true,"conform":false,"convert":true,"convert_to":["svg","emf","eps"]},{"format":"svg","inspect":true,"conform":true,"convert":true,"convert_to":["eps","ps","emf"]}]
 ----
 
 This is a derived fact, not a hand-maintained value -- `formats` reads
@@ -201,7 +202,7 @@ so it cannot advertise an operation that does not run.
 
 When the `eikogram-svg` gem ships a claricle-ffi library with the hub
 conversion family (`Claricle::Native.available?`), `formats` also lists
-the hub-only formats CGM, DIB and QR, and every format's `convert_to`
+the hub-only formats DIB and QR, and every format's `convert_to`
 includes the hub's matrix targets. The transcript above shows a build
 without that library; the Ruby handlers' own pairs are unchanged either
 way.
@@ -268,7 +269,9 @@ gradient_linear.svg -> emf: ./gradient_linear.emf (lossy)
 A binary CGM (ISO/IEC 8632-3) converts to a one-page PDF. The page is the
 first picture's VDC extent: one VDC unit is one point, or the declared
 millimetres in metric scaling mode, and the first corner of the extent is
-the lower-left corner of the page. The page is drawn from POLYLINE,
+the lower-left corner of the page. When needed, the renderer scales both
+axes together to keep each page dimension between 3 and 14,400 points.
+The page is drawn from POLYLINE,
 DISJOINT POLYLINE, POLYGON, POLYGON SET, RECTANGLE, CIRCLE, ELLIPSE and
 every circular and elliptical arc, with line and edge width and colour,
 fill colour, the hollow, solid and empty interior styles, edge
@@ -288,7 +291,9 @@ result.warnings # => [#<data Claricle::Cgmpdf::Warning code=:unsupported_element
 ----
 
 A metafile with no picture raises `Claricle::Cgmpdf::Error`, a
-`ConversionError`.
+`ConversionError`. The same error applies if the VDC extent collapses
+when coordinates are rounded or its aspect ratio cannot fit the page
+limits.
 
 === Version
 
@@ -507,7 +512,7 @@ finished file is the delegates' own class-level state, not this gem's.
 
 The native hub opens in the main Ractor only, because Fiddle refuses to run in
 a worker Ractor. A worker therefore has no hub: `Claricle.formats` lists no
-hub-only format (`cgm`, `dib`, `qr`), and a pair only the hub covers raises
+hub-only format (`dib`, `qr`), and a pair only the hub covers raises
 `Claricle::UnsupportedFormat` there, exactly as on a machine without the
 library. The pairs the Ruby handlers cover convert in a worker as usual.
 

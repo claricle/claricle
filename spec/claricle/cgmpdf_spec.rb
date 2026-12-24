@@ -148,6 +148,29 @@ RSpec.describe Claricle::Cgmpdf do
       expect(page_of(render(octets).pdf).media_box).to eq([0, 0, 720, 360])
     end
 
+    it "scales both axes together to reach the minimum PDF page size" do
+      pdf = render(builder.metafile("small", extent: [[0, 0], [2, 1]])).pdf
+
+      expect(page_of(pdf).media_box).to eq([0, 0, 6, 3])
+      expect(operands_of(pdf, "cm")).to eq([[3, 0, 0, 3, 0, 0]])
+    end
+
+    it "refuses a real VDC extent whose corners round to the same PDF coordinates" do
+      diagonal = [0, 0, 1e-30, 1e-30].pack("g4")
+      octets = CgmBuilder.new.element(0, 1, builder.string("tiny")).element(1, 1, builder.int(1))
+                         .element(1, 3, builder.enum(1)).element(0, 3, builder.string("p"))
+                         .element(3, 2, [1, 8, 23].pack("n3")).element(2, 6, diagonal)
+                         .element(0, 4).element(4, 1, diagonal).element(0, 5).element(0, 2).bytes
+
+      expect { render(octets) }.to raise_error(Claricle::Cgmpdf::Error, /VDC extent/)
+    end
+
+    it "refuses an aspect ratio that cannot fit both PDF page limits" do
+      octets = builder.metafile("narrow", extent: [[0, 0], [1, 30_000]])
+
+      expect { render(octets) }.to raise_error(Claricle::Cgmpdf::Error, /VDC extent/)
+    end
+
     # The diagonal of the VDC extent must end on the page's upper-right
     # corner, however many decimals the scale needs.
     {
@@ -176,6 +199,55 @@ RSpec.describe Claricle::Cgmpdf do
 
     # ISO/IEC 8632-3 numbers class 1 as 8 COLOUR INDEX PRECISION, 9 MAXIMUM
     # COLOUR INDEX, 10 COLOUR VALUE EXTENT.
+    it "uses 16-bit colour indices for the table, line, fill and edge" do
+      colours = [255, 0, 0, 0, 255, 0, 0, 0, 255].pack("C*")
+      octets = CgmBuilder.new.element(0, 1, builder.string("indexed")).element(1, 1, builder.int(1))
+                         .element(1, 8, builder.int(16))
+                         .picture("p", extent: [[0, 0], [10, 10]]) do |cgm|
+        cgm.element(5, 34, [2].pack("n") + colours)
+        cgm.element(5, 4, [2].pack("n"))
+        cgm.element(4, 1, builder.points([0, 0], [10, 10]))
+        cgm.element(5, 22, builder.enum(1))
+        cgm.element(5, 23, [3].pack("n"))
+        cgm.element(5, 30, builder.enum(1))
+        cgm.element(5, 29, [4].pack("n"))
+        cgm.element(4, 11, builder.points([1, 1], [5, 5]))
+      end.element(0, 2).bytes
+      result = render(octets)
+
+      expect(operands_of(result.pdf, "RG")).to eq([[1, 0, 0], [0, 0, 1]])
+      expect(operands_of(result.pdf, "rg")).to eq([[0, 1, 0]])
+      expect(result.warnings).to be_empty
+    end
+
+    it "rejects a one-byte line colour when the metafile requires two" do
+      octets = CgmBuilder.new.element(0, 1, builder.string("short")).element(1, 1, builder.int(1))
+                         .element(1, 8, builder.int(16))
+                         .picture("p", extent: [[0, 0], [10, 10]]) do |cgm|
+        cgm.element(5, 4, builder.index_colour(0))
+        cgm.element(4, 1, builder.points([0, 0], [10, 10]))
+      end.element(0, 2).bytes
+      result = render(octets)
+
+      expect(result.warnings.map { |warning| [warning.code, warning.element] })
+        .to eq([[:undecodable_element, "LINE COLOUR"]])
+      expect(operands_of(result.pdf, "RG")).to eq([[0, 0, 0]])
+    end
+
+    it "reports an invalid COLOUR INDEX PRECISION and keeps the previous width" do
+      octets = CgmBuilder.new.element(0, 1, builder.string("bad")).element(1, 1, builder.int(1))
+                         .element(1, 8, builder.int(12))
+                         .picture("p", extent: [[0, 0], [10, 10]]) do |cgm|
+        cgm.element(5, 4, builder.index_colour(0))
+        cgm.element(4, 1, builder.points([0, 0], [10, 10]))
+      end.element(0, 2).bytes
+      result = render(octets)
+
+      expect(result.warnings.map { |warning| [warning.code, warning.element] })
+        .to eq([[:undecodable_element, "COLOUR INDEX PRECISION"]])
+      expect(operands_of(result.pdf, "RG")).to eq([[1, 1, 1]])
+    end
+
     it "scales direct colour by the COLOUR VALUE EXTENT, after a MAXIMUM COLOUR INDEX" do
       octets = CgmBuilder.new.element(0, 1, builder.string("extent")).element(1, 1, builder.int(1))
                          .element(1, 9, builder.index_colour(255))
