@@ -94,9 +94,10 @@ module Claricle
           def system_dictionary
             @system_dictionary ||= begin
               Model::Operators.load_all!
-              keywords = Model::Operators.keywords.select do |keyword|
-                respond_to?("visit_#{keyword}")
-              end
+              # Rectangle visitors only record a loss. Advertising them to
+              # "where" would prevent programs from using their path fallbacks.
+              keywords = Model::Operators.keywords - %w[rectclip rectfill rectstroke]
+              keywords.select! { |keyword| respond_to?("visit_#{keyword}") }
               (keywords + %w[where languagelevel]).to_h do |keyword|
                 [keyword, Model::UnknownOperator.new(keyword: keyword)]
               end
