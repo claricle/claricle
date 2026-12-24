@@ -175,22 +175,19 @@ RSpec.describe "conversion lossiness" do
       end
     end
 
-    # G1-claricle.md #3: requiring only this small result model used to load
-    # the whole `Lossiness` classifier -- and through it REXML and the `emf`
-    # gem -- for one 3-string constant. Run in a fresh subprocess: the parent
-    # process has already loaded everything via `spec_helper`, so only an
-    # isolated `ruby -Ilib` load can tell the two cases apart.
+    # Check Claricle's files in a fresh process because spec_helper loads both.
+    # Since moxml 0.6.71 loads REXML on require, REXML is no longer a proxy
+    # for loading the classifier.
     it "does not load the Lossiness classifier (REXML, the detector) merely to read LOSSINESS_LEVELS" do
-      probe = <<~RUBY
+      probe = <<~'RUBY'
         require "claricle/models/conversion"
-        print(defined?(REXML) ? "REXML:loaded" : "REXML:absent")
+        print $LOADED_FEATURES.grep(%r{/claricle/(?:lossiness|detector)\.rb\z}).inspect
       RUBY
       lib = File.join(root, "lib")
       output = IO.popen([RbConfig.ruby, "-I#{lib}", "-e", probe], err: %i[child out], &:read)
 
       expect($CHILD_STATUS.success?).to be(true), "subprocess failed: #{output}"
-      expect(output.lines.last).to eq("REXML:absent"),
-                                   "expected Models::Conversion alone not to load REXML; got: #{output.inspect}"
+      expect(output.lines.last).to eq("[]")
     end
   end
 

@@ -1,0 +1,151 @@
+# frozen_string_literal: true
+
+require "stringio"
+require "tmpdir"
+require "eikogram-pdf"
+require_relative "../../support/cgm_builder"
+
+# The hub's side of CGM: detection through the handler's own probe, and
+# convert to PDF through the public API. Real fixtures, no doubles.
+RSpec.describe "Claricle CGM handler" do
+  registry = Claricle.const_get(:Registry)
+  fixtures = File.expand_path("../../fixtures/cgm", __dir__)
+
+  describe "detection" do
+    def two_byte_reads(octets)
+      io = StringIO.new(octets)
+      def io.readpartial(limit) = super([limit, 2].min)
+      io
+    end
+
+    it "detects every committed binary CGM fixture, from bytes and from a path" do
+      Dir[File.join(fixtures, "*.cgm")].each do |path|
+        expect(Claricle.detect(File.binread(path))).to eq(:cgm), path
+        expect(Claricle::Image.from_path(path).format).to eq(:cgm), path
+      end
+    end
+
+    it "detects a CGM read from an IO" do
+      File.open(File.join(fixtures, "lines.cgm"), "rb") do |io|
+        expect(Claricle.detect(io)).to eq(:cgm)
+      end
+    end
+
+    it "does not take a BEGIN METAFILE header followed by anything but METAFILE VERSION for a CGM" do
+      octets = CgmBuilder.new.element(0, 1, CgmBuilder.string("x")).element(4, 1, CgmBuilder.points([0, 0])).bytes
+
+      expect { Claricle.detect(octets) }.to raise_error(Claricle::UnknownFormat)
+      expect { Claricle.detect(two_byte_reads(octets)) }.to raise_error(Claricle::UnknownFormat)
+    end
+
+    it "waits for the version header even when the short-form name needs padding" do
+      begin_metafile = CgmBuilder.new.element(0, 1, CgmBuilder.string("ab")).bytes
+      version = CgmBuilder.new.element(1, 1, CgmBuilder.int(1)).bytes
+      io = two_byte_reads(begin_metafile + version)
+
+      expect(Claricle.detect(io)).to eq(:cgm)
+      expect(io.pos).to eq(begin_metafile.bytesize + 2)
+    end
+
+    it "requires METAFILE VERSION after a long-form name" do
+      start = CgmBuilder.new.element(0, 1, CgmBuilder.string("x" * 30)).bytes
+      invalid = start + CgmBuilder.new.element(4, 1, CgmBuilder.points([0, 0])).bytes
+
+      expect { Claricle.detect(invalid) }.to raise_error(Claricle::UnknownFormat)
+      expect { Claricle.detect(two_byte_reads(invalid)) }.to raise_error(Claricle::UnknownFormat)
+      expect(Claricle.detect(CgmBuilder.metafile("x" * 30))).to eq(:cgm)
+    end
+
+    it "follows continuation words and padding through the final long-form partition" do
+      start = [0x003F, 0x8003, "\x05ab", 3, "cde"].pack("nna3xna3x")
+      version = CgmBuilder.new.element(1, 1, CgmBuilder.int(1)).bytes
+      io = two_byte_reads(start + version)
+
+      expect(Claricle.detect(io)).to eq(:cgm)
+      expect(io.pos).to eq(start.bytesize + 2)
+      expect { Claricle.detect(start + [0x4020].pack("n")) }.to raise_error(Claricle::UnknownFormat)
+    end
+
+    it "rejects truncated headers, partitions and version words" do
+      start = CgmBuilder.new.element(0, 1, CgmBuilder.string("x" * 30)).bytes
+      [start[0, 2], start[0, 3], start[0...-1], start, "#{start}\x10", [0x0020].pack("n")].each do |prefix|
+        expect { Claricle.detect(prefix) }.to raise_error(Claricle::UnknownFormat)
+        expect { Claricle.detect(two_byte_reads(prefix)) }.to raise_error(Claricle::UnknownFormat)
+      end
+    end
+
+    it "leaves every other format's detection alone" do
+      expect(Claricle.detect(File.binread(File.expand_path("../../fixtures/detector/valid.emf", __dir__))))
+        .to eq(:emf)
+    end
+  end
+
+  describe "registry" do
+    it "lists CGM alongside the other Ruby formats" do
+      expect(Claricle.formats).to include(:cgm)
+    end
+
+    it "declares PDF as the Ruby handler's only target" do
+      expect(registry.capabilities_for(:cgm)).to eq([:convert])
+      expect(registry.handler_for(:cgm).convert_targets).to eq([:pdf])
+    end
+
+    it "adds the native hub's targets after PDF when available" do
+      targets = Claricle::Native.available? ? %i[pdf svg emf ps png dib qr] : [:pdf]
+      expect(registry.convert_targets_for(:cgm)).to eq(targets)
+    end
+  end
+
+  describe "Claricle.convert" do
+    around do |example|
+      Dir.mktmpdir { |dir| Dir.chdir(dir) { example.run } }
+    end
+
+    def copy_fixture(name)
+      File.binwrite(name, File.binread(File.join(File.expand_path("../../fixtures/cgm", __dir__), name)))
+    end
+
+    it "writes the PDF next to the source and reports the conversion" do
+      copy_fixture("lines.cgm")
+      conversion = Claricle.convert("lines.cgm", to: :pdf)
+
+      expect(conversion.source_format).to eq("cgm")
+      expect(conversion.target_format).to eq("pdf")
+      expect(conversion.output_path).to eq("./lines.pdf").or eq("lines.pdf")
+      expect(File.binread("lines.pdf")).to eq(Claricle::Cgmpdf.to_pdf(File.binread("lines.cgm")).pdf)
+      expect(Eikogram::Pdf.parse(File.binread("lines.pdf")).pages.first.media_box).to eq([0, 0, 200, 100])
+    end
+
+    it "calls a conversion that skipped elements lossy, and one that skipped none unknown" do
+      copy_fixture("arcs.cgm")
+      copy_fixture("circles.cgm")
+
+      expect(Claricle.convert("arcs.cgm", to: :pdf).lossiness).to eq("lossy")
+      expect(Claricle.convert("circles.cgm", to: :pdf).lossiness).to eq("unknown")
+    end
+
+    it "converts to SVG only through the native hub" do
+      copy_fixture("lines.cgm")
+
+      if Claricle::Native.available?
+        conversion = Claricle.convert("lines.cgm", to: :svg)
+        expect(Claricle.detect(File.binread(conversion.output_path))).to eq(:svg)
+      else
+        expect { Claricle.convert("lines.cgm", to: :svg) }.to raise_error(Claricle::UnsupportedFormat)
+      end
+    end
+
+    it "refuses EPS with or without the native hub" do
+      copy_fixture("lines.cgm")
+
+      expect { Claricle.convert("lines.cgm", to: :eps) }.to raise_error(Claricle::UnsupportedFormat)
+    end
+
+    it "raises a ConversionError for a CGM with no picture" do
+      File.binwrite("empty.cgm", CgmBuilder.new.element(0, 1, CgmBuilder.string("e"))
+                                           .element(1, 1, CgmBuilder.int(1)).element(0, 2).bytes)
+
+      expect { Claricle.convert("empty.cgm", to: :pdf) }.to raise_error(Claricle::ConversionError, /no picture/)
+    end
+  end
+end

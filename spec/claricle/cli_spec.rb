@@ -642,7 +642,9 @@ RSpec.describe Claricle::Cli::Runner do
     # class to convert through); eps and ps claim convert only (no
     # conformance_report override, item 04 gave them a real convert edge).
     # When the native hub lane is loadable, pdf and png gain convert, and
-    # the hub-only formats (cgm, dib, qr) appear with convert only.
+    # the hub-only formats (dib, qr) appear with convert only. cgm's
+    # PDF conversion is the gem's own Ruby converter, so it leads cgm's
+    # target list.
     it "claims conform and convert only where a handler implements them" do
       expected =
         if Claricle::Native.available?
@@ -651,7 +653,7 @@ RSpec.describe Claricle::Cli::Runner do
             "png\tinspect, conform, convert\nps\tinspect, convert\n" \
             "qr\tconvert\nsvg\tinspect, conform, convert\n"
         else
-          "emf\tinspect, conform, convert\neps\tinspect, convert\n" \
+          "cgm\tconvert\nemf\tinspect, conform, convert\neps\tinspect, convert\n" \
             "pdf\tinspect, conform\npng\tinspect, conform\n" \
             "ps\tinspect, convert\nsvg\tinspect, conform, convert\n"
         end
@@ -662,7 +664,7 @@ RSpec.describe Claricle::Cli::Runner do
       expected =
         if Claricle::Native.available?
           cgm = %({"format":"cgm","inspect":false,"conform":false,"convert":true,) +
-                %("convert_to":["svg","emf","pdf","ps","png","dib","qr"]})
+                %("convert_to":["pdf","svg","emf","ps","png","dib","qr"]})
           dib = %({"format":"dib","inspect":false,"conform":false,"convert":true,) +
                 %("convert_to":["png","qr"]})
           emf = %({"format":"emf","inspect":true,"conform":true,"convert":true,) +
@@ -681,6 +683,7 @@ RSpec.describe Claricle::Cli::Runner do
                 %("convert_to":["eps","ps","emf","cgm","pdf","png","dib","qr"]})
           "[#{[cgm, dib, emf, eps, pdf, png, ps, qr, svg].join(",")}]\n"
         else
+          cgm = %({"format":"cgm","inspect":false,"conform":false,"convert":true,"convert_to":["pdf"]})
           emf = %({"format":"emf","inspect":true,"conform":true,"convert":true,) +
                 %("convert_to":["svg","eps","ps"]})
           eps = %({"format":"eps","inspect":true,"conform":false,"convert":true,) +
@@ -691,7 +694,7 @@ RSpec.describe Claricle::Cli::Runner do
                %("convert_to":["svg","emf","eps"]})
           svg = %({"format":"svg","inspect":true,"conform":true,"convert":true,) +
                 %("convert_to":["eps","ps","emf"]})
-          "[#{[emf, eps, pdf, png, ps, svg].join(",")}]\n"
+          "[#{[cgm, emf, eps, pdf, png, ps, svg].join(",")}]\n"
         end
 
       expect { described_class.run(["formats", "--json"]) }.to output(expected).to_stdout

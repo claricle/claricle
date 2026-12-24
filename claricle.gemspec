@@ -11,12 +11,13 @@ Gem::Specification.new do |spec|
   spec.summary = "Detect, inspect, conform and convert image files in Ruby."
   spec.description = <<~HEREDOC
     Claricle detects an image's format from its bytes -- PNG, SVG, EMF, WMF,
-    EPS, PS and PDF -- and gives one object and one set of models to work with.
-    The name combines "clarity" and "particle". It inspects, checks
-    conformance and converts between formats, wrapping eikogram-emf,
-    eikogram-postscript, eikogram-svg, eikogram-pdf, eikogram-svg-conform
-    and eikopixel-png behind a single interface. The EMF <-> SVG and the
-    PostScript <-> SVG transformers are part of this gem.
+    EPS, PS, PDF and CGM -- and gives one object and one set of models to
+    work with. The name combines "clarity" and "particle". It inspects,
+    checks conformance and converts between formats, wrapping eikogram-emf,
+    eikogram-postscript, eikogram-svg, eikogram-pdf, eikogram-cgm,
+    eikogram-svg-conform and eikopixel-png behind a single interface. The
+    EMF <-> SVG, PostScript <-> SVG and CGM -> PDF converters are part of
+    this gem.
   HEREDOC
 
   spec.homepage = "https://github.com/claricle/claricle"
@@ -41,6 +42,7 @@ Gem::Specification.new do |spec|
 
   spec.add_dependency "base64"
   spec.add_dependency "bigdecimal"
+  spec.add_dependency "eikogram-cgm", "~> 0.1.1"
   spec.add_dependency "eikogram-emf", "~> 0.2", ">= 0.2.0"
   spec.add_dependency "eikogram-pdf", "~> 0.8.0"
   spec.add_dependency "eikogram-postscript", "~> 0.2.0"

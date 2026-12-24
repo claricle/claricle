@@ -1,0 +1,35 @@
+= Binary CGM fixtures
+
+Small binary metafiles (ISO/IEC 8632-3) for the CGM -> PDF specs,
+`spec/claricle/cgmpdf_spec.rb` and `spec/claricle/handlers/cgm_spec.rb`.
+They are written by `generate.rb` with the default precisions (16-bit
+integers and VDC, 8-bit colour), so regenerate rather than edit them:
+
+[source,sh]
+----
+bundle exec ruby spec/fixtures/cgm/generate.rb
+----
+
+[cols="1,3"]
+|===
+| File | What it draws
+
+| `lines.cgm`
+| VDC extent 200 x 100. A red (COLOUR TABLE index 2) polyline of scaled
+  width 2, then a black polyline of width 1. Nothing filled, no warnings.
+
+| `polygons.cgm`
+| VDC extent 300 x 150, direct colour. A solid blue triangle, a solid yellow
+  rectangle with a visible green edge of width 3, and a hollow red POLYGON
+  SET of two squares.
+
+| `circles.cgm`
+| VDC extent 400 x 200. A solid green circle (COLOUR TABLE index 3) and an
+  empty-interior circle with a visible black edge.
+
+| `arcs.cgm`
+| VDC extent 400 x 300, direct colour. An ellipse, every version 1 circular and
+  elliptical arc element (open, pie and chord), a disjoint polyline, a TEXT
+  element and a hatch-interior rectangle, then a second picture. TEXT, the
+  hatch interior and the second picture are the three warnings.
+|===
