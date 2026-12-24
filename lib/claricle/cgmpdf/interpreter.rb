@@ -19,10 +19,9 @@ module Claricle
       COLOUR_ATTRIBUTES = [4, 23, 29].freeze
       # LINE TYPE and EDGE TYPE; type 1 is the solid line drawn anyway.
       LINE_TYPES = [2, 27].freeze
-      SILENT = {
-        2 => [2, 3, 4, 5, 6], 3 => [1, 2],
-        5 => [1, *5..21, 24, 25, 26], 7 => [1, 2]
-      }.freeze
+      SILENT = Ractor.make_shareable(
+        { 2 => [2, 3, 4, 5, 6], 3 => [1, 2], 5 => [1, *5..21, 24, 25, 26], 7 => [1, 2] }
+      )
       SUPPORTED_INTERIORS = %i[hollow solid empty].freeze
 
       def initialize(state:, picture:, sink:, warnings:)

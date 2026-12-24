@@ -17,10 +17,9 @@ module Claricle
       # The page matrix keeps this many significant digits.
       SIGNIFICANT_DIGITS = 8
       # The extents ISO/IEC 8632-1 gives VDC when a picture declares none.
-      DEFAULT_EXTENTS = {
-        integer: [0, 0, 32_767, 32_767],
-        real: [0, 0, 1, 1]
-      }.freeze
+      DEFAULT_EXTENTS = Ractor.make_shareable(
+        { integer: [0, 0, 32_767, 32_767], real: [0, 0, 1, 1] }
+      )
 
       attr_reader :width, :height
 

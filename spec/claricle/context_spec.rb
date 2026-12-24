@@ -140,6 +140,22 @@ RSpec.describe "the Context architecture" do
       expect(Ractor.shareable?(Claricle::Emfsvg::Visitors::EmrVisitor::HATCH_PATTERNS)).to be(true)
     end
 
+    it "shares the CGM interpreter's silent element table with a worker Ractor" do
+      silent = Claricle::Cgmpdf.const_get(:Interpreter)::SILENT
+      expect(Ractor.shareable?(silent)).to be(true)
+
+      identifiers = ractor_value(Ractor.new { Claricle::Cgmpdf.const_get(:Interpreter)::SILENT.fetch(2) })
+      expect(identifiers).to equal(silent.fetch(2))
+    end
+
+    it "shares the CGM frame's default VDC extents with a worker Ractor" do
+      extents = Claricle::Cgmpdf.const_get(:Frame)::DEFAULT_EXTENTS
+      expect(Ractor.shareable?(extents)).to be(true)
+
+      corners = ractor_value(Ractor.new { Claricle::Cgmpdf.const_get(:Frame)::DEFAULT_EXTENTS.fetch(:integer) })
+      expect(corners).to equal(extents.fetch(:integer))
+    end
+
     it "shares the handler declarations the hub's own registry is built from" do
       expect(Ractor.shareable?(svg_handler.supported_formats)).to be(true)
       expect(Ractor.shareable?(svg_handler.convert_targets)).to be(true)
