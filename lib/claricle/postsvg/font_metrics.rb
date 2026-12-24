@@ -1,4 +1,5 @@
 # frozen_string_literal: true
+require_relative "../compat"
 
 module Claricle
   module Postsvg
@@ -23,8 +24,8 @@ module Claricle
       def load_face(bytes)
         return unless bytes
 
-        require "fontisan"
-        require "stringio"
+        Compat.require_delegate("fontisan")
+        Compat.require_delegate("stringio")
         type = case bytes.byteslice(0, 4)
                when "OTTO" then Fontisan::OpenTypeFont
                when "\x00\x01\x00\x00", "true" then Fontisan::TrueTypeFont

@@ -1,8 +1,10 @@
 # frozen_string_literal: true
 
+require_relative "../compat"
 require "zlib"
 
 require_relative "base"
+require_relative "hub_convert"
 require_relative "../models/inspection"
 require_relative "../models/issue"
 require_relative "../models/location"
@@ -43,6 +45,8 @@ module Claricle
     # runs conformance checks along the way, so `inspect` would mean
     # "conforms" for PNG and "metadata" for every other format (D17).
     class Png < Base
+      include HubConvert
+
       formats :png
 
       # IHDR is a fixed 13-byte layout in the PNG spec: two 4-byte
@@ -987,7 +991,7 @@ module Claricle
       # and each catches shapes the other misses (a duplicate IHDR here,
       # a bad signature only there), so both ship as-is.
       def conformance_report(image)
-        require "eikopixel-png"
+        Compat.require_delegate("eikopixel-png")
 
         Models::Report.new(source_path: image.path, format: image.format.to_s,
                            issues: structural_issues(image) + ConformanceMapper.report(image).issues)
@@ -1028,7 +1032,7 @@ module Claricle
       # already collected" is just where the loop ends, not something
       # caught here.
       def read_chunks(image)
-        require "eikopixel-png"
+        Compat.require_delegate("eikopixel-png")
 
         chunks = []
         image.with_path do |path|

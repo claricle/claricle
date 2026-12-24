@@ -41,6 +41,20 @@ module Claricle
             visit_clip(nil, nil)
           end
 
+          # The parser now types these operators. Keep reporting them as
+          # dropped until the renderer supports rectangle painting and clipping.
+          def visit_rectclip(operator, ctx)
+            visit_unknown(operator, ctx)
+          end
+
+          def visit_rectfill(operator, ctx)
+            visit_unknown(operator, ctx)
+          end
+
+          def visit_rectstroke(operator, ctx)
+            visit_unknown(operator, ctx)
+          end
+
           private
 
           # Emit the current path as a <path> element. Takes the current

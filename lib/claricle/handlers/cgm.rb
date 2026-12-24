@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "base"
+
 module Claricle
   # The CGM -> PDF converter. Declared beside the one handler that uses it,
   # so it is reachable however the registry was loaded, and loaded only on
@@ -7,9 +9,13 @@ module Claricle
   autoload :Cgmpdf, "claricle/cgmpdf"
 
   module Handlers
-    # Converts a binary CGM (ISO/IEC 8632-3) to PDF through Cgmpdf. Inspect
-    # and conform are not offered yet, so `capabilities` reports convert
-    # alone.
+    # Converts a binary CGM (ISO/IEC 8632-3) to PDF through Cgmpdf, in pure
+    # Ruby, so the pair works without the native hub library. Every other
+    # target the native hub lane implements ({Claricle::HubConversion}) is
+    # routed there by Image#convert, which only reaches this handler for the
+    # declared PDF target or for a pair nothing implements. CGM has no
+    # inspection or conformance implementation yet, so `capabilities`
+    # reports convert alone.
     #
     # Detection is the handler's own probe, run after every built-in one has
     # declined: a binary metafile opens with BEGIN METAFILE (class 0, id 1),

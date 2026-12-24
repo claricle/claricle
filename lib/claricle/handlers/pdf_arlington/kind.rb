@@ -7,15 +7,21 @@ module Claricle
       # satisfies. A kind of nil means "not one pdfrb type this table knows",
       # and the caller then makes no claim about the value.
       module Kind
-        ACCEPTS = {
-          "integer" => %i[integer], "bitmask" => %i[integer], "number" => %i[integer number],
-          "boolean" => %i[boolean], "name" => %i[name], "null" => %i[null], "stream" => %i[stream],
-          "string" => %i[string], "string-ascii" => %i[string], "string-byte" => %i[string],
-          "string-text" => %i[string], "date" => %i[string],
-          "dictionary" => %i[dictionary], "name-tree" => %i[dictionary],
-          "number-tree" => %i[dictionary],
-          "array" => %i[array], "rectangle" => %i[array], "matrix" => %i[array]
-        }.freeze
+        # GLOBAL READ-ONLY: the Arlington type-vocabulary table, built once
+        # and made shareable so every Ractor gates the same way (a worker
+        # Ractor reading an unshareable constant raises
+        # Ractor::IsolationError).
+        ACCEPTS = Ractor.make_shareable(
+          {
+            "integer" => %i[integer], "bitmask" => %i[integer], "number" => %i[integer number],
+            "boolean" => %i[boolean], "name" => %i[name], "null" => %i[null], "stream" => %i[stream],
+            "string" => %i[string], "string-ascii" => %i[string], "string-byte" => %i[string],
+            "string-text" => %i[string], "date" => %i[string],
+            "dictionary" => %i[dictionary], "name-tree" => %i[dictionary],
+            "number-tree" => %i[dictionary],
+            "array" => %i[array], "rectangle" => %i[array], "matrix" => %i[array]
+          }
+        )
 
         CLASS_KINDS = {
           ::Hash => :dictionary, ::Array => :array, ::Symbol => :name, ::Integer => :integer,

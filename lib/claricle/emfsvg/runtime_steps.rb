@@ -15,13 +15,18 @@ module Claricle
     # it crosses the FFI as the pipeline spec verbatim and drives this gem's
     # Ruby lane locally.
     module RuntimeSteps
-      STEPS = {
-        "render" => lambda do |spec|
-          options = spec.fetch("options", {})
-          options = options.transform_keys(&:to_sym)
-          ->(content) { Claricle::Emfsvg.from_bytes(content, **options) }
-        end
-      }.freeze
+      # GLOBAL READ-ONLY: the step builders, built once and made shareable,
+      # so every Ractor builds from the same table (a worker Ractor reading
+      # an unshareable constant raises Ractor::IsolationError).
+      STEPS = Ractor.make_shareable(
+        {
+          "render" => lambda do |spec|
+            options = spec.fetch("options", {})
+            options = options.transform_keys(&:to_sym)
+            ->(content) { Claricle::Emfsvg.from_bytes(content, **options) }
+          end
+        }
+      )
 
       private_constant :STEPS
 

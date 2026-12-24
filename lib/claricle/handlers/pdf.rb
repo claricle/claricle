@@ -1,8 +1,10 @@
 # frozen_string_literal: true
 
+require_relative "../compat"
 require "timeout"
 
 require_relative "base"
+require_relative "hub_convert"
 require_relative "../models/inspection"
 require_relative "../models/issue"
 require_relative "../models/report"
@@ -76,6 +78,8 @@ module Claricle
     # This handler implements `conform` only. `inspect` for PDF is a
     # different unit of work.
     class Pdf < Base
+      include HubConvert
+
       formats :pdf
 
       profiles(*PdfProfiles.profiles)
@@ -254,7 +258,7 @@ module Claricle
       private_constant :ConformanceMapper
 
       def conformance_report(image, profile: nil, level: nil)
-        require "eikogram-pdf"
+        Compat.require_delegate("eikogram-pdf")
 
         ConformanceMapper.report(image, profile: profile, level: level)
       end
@@ -313,12 +317,14 @@ module Claricle
       # above, so the number can never drift from the value that produced
       # it -- and there is only ever one deadline, so building the string
       # per call bought nothing but a method and a branch.
-      MESSAGES = {
-        HEADER_CODE => "PDF header is not a valid version declaration",
-        OPEN_CODE => "PDF could not be opened",
-        STRUCTURE_CODE => "PDF structure could not be read",
-        TIMEOUT_CODE => "PDF could not be read within #{DEADLINE_SECONDS} seconds"
-      }.freeze
+      MESSAGES = Ractor.make_shareable(
+        {
+          HEADER_CODE => "PDF header is not a valid version declaration",
+          OPEN_CODE => "PDF could not be opened",
+          STRUCTURE_CODE => "PDF structure could not be read",
+          TIMEOUT_CODE => "PDF could not be read within #{DEADLINE_SECONDS} seconds"
+        }
+      )
 
       # What a `/Version` Name must look like to be believed. Measured,
       # `catalog.value[:Version]` comes back as a Symbol for a Name, but
@@ -782,7 +788,7 @@ module Claricle
       # omitted.
       def inspection(image)
         progress = Progress.new
-        require "eikogram-pdf"
+        Compat.require_delegate("eikogram-pdf")
         result = bounded(progress) { run_stages(image, progress) }
         if progress.code
           return failed_inspection(image, code: progress.code,
@@ -803,7 +809,7 @@ module Claricle
       # unwind after it would otherwise relabel that refusal
       # `pdf.timeout` -- one code per cause, reporting the wrong one.
       def bounded(progress, &)
-        Timeout.timeout(DEADLINE_SECONDS, &)
+        Compat.timeout(DEADLINE_SECONDS, &)
       rescue Timeout::Error
         progress.code ||= TIMEOUT_CODE unless progress.version_settled
         progress.page_count = nil

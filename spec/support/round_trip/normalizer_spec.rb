@@ -43,6 +43,35 @@ RSpec.describe RoundTrip::Normalizer do
     )
   end
 
+  it "compares rectangle coordinates, rectangle arrays and the optional stroke matrix" do
+    program = Eikogram::Postscript::Source.parse(<<~PS)
+      0 0 100 50 rectclip
+      [1 2 3 4] rectfill
+      5 6 7 8 [1 0 0 1 10 20] rectstroke
+    PS
+
+    expect(described_class.call(program)).to eq(
+      [
+        ["rectclip", { operand_values: [0, 0, 100, 50] }],
+        ["rectfill", { operand_values: [[1, 2, 3, 4]] }],
+        ["rectstroke", { operand_values: [5, 6, 7, 8, [1, 0, 0, 1, 10, 20]] }]
+      ]
+    )
+  end
+
+  it "preserves path and graphics state operands alongside operand-free operators" do
+    program = Eikogram::Postscript::Source.parse("clipsave 1 2 3 4 5 arct 0.12567 setsmoothness cliprestore")
+
+    expect(described_class.call(program)).to eq(
+      [
+        ["clipsave", {}],
+        ["arct", { x1: 1, y1: 2, x2: 3, y2: 4, radius: 5 }],
+        ["setsmoothness", { flatness: 0.1257 }],
+        ["cliprestore", {}]
+      ]
+    )
+  end
+
   describe "keyword-only coverage gaps" do
     # Pin the full registry remainder, including operand-bearing operators.
     # New classes or changes to ATTRIBUTE_READERS must update this inventory.

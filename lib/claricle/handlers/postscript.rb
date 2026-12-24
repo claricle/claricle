@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "../compat"
 require "timeout"
 
 require_relative "base"
@@ -142,20 +143,22 @@ module Claricle
       BARE_PART = /\A%%(?:#{Regexp.union(BARE_KEYWORDS)})#{BARE_END}/
       QUERY_PART = /\A%%(?:#{Regexp.union(QUERY_PREFIXES)})/
 
-      OTHER_PART = Regexp.union(
-        ARGUMENT_PART,
-        BARE_PART,
-        QUERY_PART
+      # GLOBAL READ-ONLY: Regexp.union builds a mutable Regexp; made
+      # shareable so a worker Ractor detects with the same patterns.
+      OTHER_PART = Ractor.make_shareable(
+        Regexp.union(ARGUMENT_PART, BARE_PART, QUERY_PART)
       )
 
       # A partial line has no trustworthy end-of-string delimiter. These
       # forms are decisive before its terminator arrives: argument comments
       # once their colon is present, bare comments once real whitespace is
       # present, and either query-family prefix.
-      PARTIAL_OTHER_PART = Regexp.union(
-        ARGUMENT_PART,
-        /\A%%(?:#{Regexp.union(BARE_KEYWORDS)})[\t \r\n]/,
-        QUERY_PART
+      PARTIAL_OTHER_PART = Ractor.make_shareable(
+        Regexp.union(
+          ARGUMENT_PART,
+          /\A%%(?:#{Regexp.union(BARE_KEYWORDS)})[\t \r\n]/,
+          QUERY_PART
+        )
       )
 
       # Enough bytes to decide every structural prefix above. Deriving it
@@ -1005,7 +1008,7 @@ module Claricle
       # Timeout's default exception becomes Timeout::Error outside the block,
       # so convert_content's StandardError rescue cannot mislabel the expiry.
       def bounded_conversion(source_format, content, to)
-        Timeout.timeout(DEADLINE_SECONDS) { convert_content(source_format, content, to) }
+        Compat.timeout(DEADLINE_SECONDS) { convert_content(source_format, content, to) }
       rescue Timeout::Error
         raise ConversionError,
               "postscript conversion did not finish within #{DEADLINE_SECONDS} seconds"
@@ -1190,7 +1193,7 @@ module Claricle
       private
 
       def read_header(source)
-        require "eikogram-postscript"
+        Compat.require_delegate("eikogram-postscript")
 
         begin
           ::Eikogram::Postscript.parse(PostscriptInspection.filtered(source, FIELD_COMMENTS)).header

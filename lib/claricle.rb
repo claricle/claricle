@@ -3,6 +3,7 @@
 require "thor"
 require_relative "claricle/version"
 require_relative "claricle/errors"
+require_relative "claricle/core_call"
 require_relative "claricle/models/location"
 require_relative "claricle/models/issue"
 require_relative "claricle/models/report"
@@ -14,6 +15,8 @@ require_relative "claricle/models/format_capability"
 require_relative "claricle/fault"
 require_relative "claricle/batch"
 require_relative "claricle/writer"
+require_relative "claricle/native"
+require_relative "claricle/hub_conversion"
 require_relative "claricle/registry"
 require_relative "claricle/conformance_options"
 require_relative "claricle/detector"
@@ -27,6 +30,13 @@ module Claricle
   # backends reach their slots on their first call, from any Ractor.
   autoload :Context, "claricle/context"
   const_get(:Context)
+
+  # The formats currently available in this process: every loaded handler's
+  # declared format, plus the hub-only formats when the native hub lane is
+  # loadable (`Claricle::Registry.formats`).
+  def self.formats
+    Registry.formats
+  end
 
   # Detects the format of `source`, a String of image content or an IO.
   #

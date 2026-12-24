@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "../compat"
 require "rexml/document"
 require "rexml/parsers/baseparser"
 
@@ -651,7 +652,7 @@ module Claricle
         # `require "eikopixel-png"`: the detector's `emf` is the only eager
         # delegate, and svg_conform pulls in a profile loader and a SAX
         # stack that a plain `inspect` run has no use for.
-        require "eikogram-svg-conform"
+        Compat.require_delegate("eikogram-svg-conform")
 
         ConformanceMapper.report(image, profile: profile || self.class.supported_profiles.first)
       end

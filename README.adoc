@@ -184,7 +184,6 @@ exit: 2
 [source,sh]
 ----
 $ claricle formats
-cgm	convert
 emf	inspect, conform, convert
 eps	inspect, convert
 pdf	inspect, conform
@@ -193,12 +192,19 @@ ps	inspect, convert
 svg	inspect, conform, convert
 
 $ claricle formats --json
-[{"format":"cgm","inspect":false,"conform":false,"convert":true,"convert_to":["pdf"]},{"format":"emf","inspect":true,"conform":true,"convert":true,"convert_to":["svg","eps","ps"]},{"format":"eps","inspect":true,"conform":false,"convert":true,"convert_to":["svg","emf","ps"]},{"format":"pdf","inspect":true,"conform":true,"convert":false,"convert_to":[]},{"format":"png","inspect":true,"conform":true,"convert":false,"convert_to":[]},{"format":"ps","inspect":true,"conform":false,"convert":true,"convert_to":["svg","emf","eps"]},{"format":"svg","inspect":true,"conform":true,"convert":true,"convert_to":["eps","ps","emf"]}]
+[{"format":"emf","inspect":true,"conform":true,"convert":true,"convert_to":["svg","eps","ps"]},{"format":"eps","inspect":true,"conform":false,"convert":true,"convert_to":["svg","emf","ps"]},{"format":"pdf","inspect":true,"conform":true,"convert":false,"convert_to":[]},{"format":"png","inspect":true,"conform":true,"convert":false,"convert_to":[]},{"format":"ps","inspect":true,"conform":false,"convert":true,"convert_to":["svg","emf","eps"]},{"format":"svg","inspect":true,"conform":true,"convert":true,"convert_to":["eps","ps","emf"]}]
 ----
 
 This is a derived fact, not a hand-maintained value -- `formats` reads
 it off the handler classes actually loaded (see "Architecture" below),
 so it cannot advertise an operation that does not run.
+
+When the `eikogram-svg` gem ships a claricle-ffi library with the hub
+conversion family (`Claricle::Native.available?`), `formats` also lists
+the hub-only formats CGM, DIB and QR, and every format's `convert_to`
+includes the hub's matrix targets. The transcript above shows a build
+without that library; the Ruby handlers' own pairs are unchanged either
+way.
 
 === Checking conformance
 
@@ -469,6 +475,7 @@ lib/claricle/
 The public surface is `Claricle.detect`, `Claricle.conform?`,
 `Claricle.conformance_report`, `Claricle.conformance_batch`,
 `Claricle.convert`, `Claricle.convert_batch`, `Claricle.context`,
+`Claricle.formats`,
 `Claricle::Context`,
 `Claricle::Image`,
 `Claricle::BatchResult`,
@@ -477,7 +484,8 @@ The public surface is `Claricle.detect`, `Claricle.conform?`,
 namespaces `Claricle::Emfsvg` and `Claricle::Postsvg`,
 the CGM converter `Claricle::Cgmpdf` (`Cgmpdf.to_pdf`, `Cgmpdf::Result`
 and `Cgmpdf::Warning`; the rest of `Cgmpdf` is private),
-`Claricle::VERSION`, the error classes, the model classes
+`Claricle::VERSION`, `Claricle::Native` (the optional native hub
+conversion lane), the error classes, the model classes
 `Models::BatchError`, `Models::BatchItem`, `Models::FormatCapability`,
 `Models::Inspection`, `Models::Issue`, `Models::Location` and `Models::Report`, and the two
 vocabularies those models validate against,
@@ -488,13 +496,20 @@ vocabularies those models validate against,
 Every piece of state the gem keeps outside an object is one of two things.
 
 Global read-only content -- a format table, a colour keyword, the handlers a
-transformer ships -- is built once, deep-frozen and shared with every Ractor.
-Everything else is context: a cursor, a bounded memo, a registry that
-registration mutates. That lives in `Claricle::Context`, one per Ractor, which
+transformer ships, the handles to the core readers a model binds -- is built
+once, deep-frozen and shared with every Ractor. Everything else is context: a
+cursor, a bounded memo, a registry that registration mutates, the native hub a
+Ractor opened. That lives in `Claricle::Context`, one per Ractor, which
 is what `Claricle.context` hands back. Nothing is written to a class or a
-shared constant after require time, so a worker Ractor can detect, inspect and
-translate; what still stops a conversion short of the finished file is the
-delegates' own class-level state, not this gem's.
+shared constant after require time, so a worker Ractor can detect, inspect,
+check conformance and convert; what still stops a conversion short of the
+finished file is the delegates' own class-level state, not this gem's.
+
+The native hub opens in the main Ractor only, because Fiddle refuses to run in
+a worker Ractor. A worker therefore has no hub: `Claricle.formats` lists no
+hub-only format (`cgm`, `dib`, `qr`), and a pair only the hub covers raises
+`Claricle::UnsupportedFormat` there, exactly as on a machine without the
+library. The pairs the Ruby handlers cover convert in a worker as usual.
 
 The gem autoloads its classes: on Ruby 3.4+ a worker Ractor may autoload a
 constant, earlier rubies raise `Ractor::UnsafeError` (`require by autoload on

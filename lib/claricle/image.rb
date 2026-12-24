@@ -2,7 +2,9 @@
 
 require "tempfile"
 
+require_relative "core_call"
 require_relative "detector"
+require_relative "hub_conversion"
 require_relative "registry"
 
 module Claricle
@@ -34,10 +36,6 @@ module Claricle
   class Image
     attr_reader :format, :path
 
-    KIND_OF = ::Object.instance_method(:is_a?)
-    CLASS_OF = ::Object.instance_method(:class)
-    private_constant :KIND_OF, :CLASS_OF
-
     class << self
       def from_path(path)
         # Checked before anything opens it, for the same reason `binary`
@@ -66,9 +64,10 @@ module Claricle
       private
 
       def checked_format(format)
-        return format if KIND_OF.bind_call(format, ::Symbol)
+        return format if CoreCall.call(::Object, :is_a?, format, ::Symbol)
 
-        raise ArgumentError, "format must be a Symbol, got #{CLASS_OF.bind_call(format)}"
+        raise ArgumentError,
+              "format must be a Symbol, got #{CoreCall.call(::Object, :class, format)}"
       end
 
       def checked_source(path, content)
@@ -96,13 +95,14 @@ module Claricle
       # guarantee above: what is stored is still a frozen String the image
       # owns, and `false` still has no `to_path` and is still refused.
       def checked_path(path)
-        # `KIND_OF.bind_call`, not `is_a?`: a subclass that overrides
+        # `CoreCall.call`, not `is_a?`: a subclass that overrides
         # `is_a?` must not talk its way past this.
-        path = path.to_path if !KIND_OF.bind_call(path, ::String) && path.respond_to?(:to_path)
+        string = CoreCall.call(::Object, :is_a?, path, ::String)
+        path = path.to_path if !string && path.respond_to?(:to_path)
 
-        unless KIND_OF.bind_call(path, ::String)
+        unless CoreCall.call(::Object, :is_a?, path, ::String)
           raise ArgumentError,
-                "path must be a String or Pathname, got #{CLASS_OF.bind_call(path)}"
+                "path must be a String or Pathname, got #{CoreCall.call(::Object, :class, path)}"
         end
 
         ::String.new(path).freeze
@@ -133,8 +133,9 @@ module Claricle
       # `content` then read the nil path and raised "no implicit
       # conversion of nil into String".
       def binary(bytes)
-        unless KIND_OF.bind_call(bytes, ::String)
-          raise ArgumentError, "content must be a String, got #{CLASS_OF.bind_call(bytes)}"
+        unless CoreCall.call(::Object, :is_a?, bytes, ::String)
+          raise ArgumentError,
+                "content must be a String, got #{CoreCall.call(::Object, :class, bytes)}"
         end
 
         ::String.new(bytes).force_encoding(Encoding::BINARY).freeze
@@ -236,11 +237,20 @@ module Claricle
 
     # A target the source's handler does not list may still be one whose
     # own handler declared it accepts this format (`Base.convert_from`).
+    #
+    # The source handler's own declared targets keep their existing Ruby
+    # path; every other pair the native hub lane implements goes through
+    # {Claricle::HubConversion}. A pair neither covers reaches the handler,
+    # which raises the same UnsupportedFormat the gem always answered.
     def convert(to:)
       inbound = Registry.inbound_handler(from: format, to: to)
       return inbound.new.convert_inbound(self, to: to) if inbound
 
-      handler.convert(self, to: to)
+      source_handler = handler
+      return source_handler.convert(self, to: to) if source_handler.class.convert_targets.include?(to)
+      return HubConversion.convert(self, to: to) if HubConversion.applicable?(format, to)
+
+      source_handler.convert(self, to: to)
     end
 
     private
