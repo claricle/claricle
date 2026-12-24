@@ -50,10 +50,19 @@ module Claricle
         restrict(parameters) if parameters.respond_to?(:delta_width)
         return unless @size.positive?
 
-        @canvas.text(@string, at: origin(parameters.position), font: @font, size: @frame.vdc_number(@size))
+        draw_at(parameters.position)
       end
 
       private
+
+      def draw_at(point)
+        matrix = @frame.text_matrix(point)
+        if matrix
+          @canvas.concat(*matrix) { show(0, 0) }
+        else
+          show(point.x, point.y)
+        end
+      end
 
       # Reduce both dimensions together, without enlarging short strings.
       def restrict(parameters)
@@ -65,8 +74,9 @@ module Claricle
 
       def width = @fonts.measure_text(@string, font: @font, size: @size)
 
-      def origin(point)
-        [@frame.vdc_number(point.x - horizontal_offset), @frame.vdc_number(point.y - vertical_offset)]
+      def show(anchor_x, anchor_y)
+        origin = [@frame.vdc_number(anchor_x - horizontal_offset), @frame.vdc_number(anchor_y - vertical_offset)]
+        @canvas.text(@string, at: origin, font: @font, size: @frame.vdc_number(@size))
       end
 
       def horizontal_offset

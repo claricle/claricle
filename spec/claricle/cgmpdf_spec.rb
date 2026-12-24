@@ -151,6 +151,29 @@ RSpec.describe Claricle::Cgmpdf do
   end
 
   describe "metafiles built in the spec" do
+    {
+      "Y" => [[[0, 1000], [2000, 0]], [1, 0, 0, -1, 0, 1000]],
+      "X" => [[[2000, 0], [0, 1000]], [-1, 0, 0, 1, 2000, 0]],
+      "X and Y" => [[[2000, 1000], [0, 0]], [-1, 0, 0, -1, 2000, 1000]]
+    }.each do |axes, (extent, page_matrix)|
+      it "keeps text and restricted text upright and aligned when #{axes} runs backwards" do
+        octets = builder.metafile("labels", extent: extent) do |cgm|
+          cgm.element(5, 15, builder.int(100))
+          cgm.element(5, 18, builder.enum(3) + builder.enum(3) + builder.real(0) + builder.real(0))
+          cgm.element(4, 4, builder.points([500, 300]) + builder.enum(1) + builder.string("A"))
+          cgm.element(4, 5, builder.points([100, 50], [800, 600]) + builder.enum(1) + builder.string("A"))
+        end
+        pdf = render(octets).pdf
+
+        # Reflect around each right/half anchor. The two reflections cancel
+        # for glyphs, leaving the alignment offsets in reading coordinates.
+        axes_matrix = page_matrix.first(4)
+        expect(operands_of(pdf, "cm")).to eq([page_matrix, [*axes_matrix, 500, 300], [*axes_matrix, 800, 600]])
+        expect(operands_of(pdf, "Tm")).to eq([[1, 0, 0, 1, -92.8969, -50], [1, 0, 0, 1, -46.4485, -25]])
+        expect(keywords(pdf).grep(/\A[qQ]\z/)).to eq(%w[q Q q Q])
+      end
+    end
+
     it "uses Helvetica for an unknown font and aligns its right cap corner at the given point" do
       octets = builder.new.element(0, 1, builder.string("font")).element(1, 1, builder.int(1))
                       .element(1, 13, builder.string("Unknown")).picture("p", extent: [[0, 0], [200, 100]]) do |cgm|
