@@ -1,0 +1,205 @@
+# frozen_string_literal: true
+
+require "eikogram-pdf"
+require_relative "../support/cgm_builder"
+
+# Every example renders a real binary metafile -- a committed fixture from
+# spec/fixtures/cgm (see its README.adoc) or one built here with CgmBuilder --
+# and reads the PDF back with eikogram-pdf. No doubles.
+RSpec.describe Claricle::Cgmpdf do
+  fixtures = File.expand_path("../fixtures/cgm", __dir__)
+  builder = CgmBuilder
+
+  def render(octets) = described_class.to_pdf(octets)
+
+  def fixture(name) = File.binread(File.join(File.expand_path("../fixtures/cgm", __dir__), name))
+
+  def page_of(pdf) = Eikogram::Pdf.parse(pdf).pages.first
+
+  # Every content-stream operator as [keyword, operands].
+  def operators(pdf)
+    Eikogram::Pdf::Content::Parser.parse(page_of(pdf).decoded_content)
+                                  .each_invocation.map { |operator, operands| [operator.name, operands] }
+  end
+
+  def keywords(pdf) = operators(pdf).map(&:first)
+
+  def operands_of(pdf, keyword) = operators(pdf).select { |name, _| name == keyword }.map(&:last)
+
+  shared_examples "a valid one-page PDF" do |name, size|
+    let(:pdf) { render(fixture(name)).pdf }
+
+    it "has one page whose size is the VDC extent" do
+      document = Eikogram::Pdf.parse(pdf)
+      expect(document.pages.count).to eq(1)
+      expect(document.pages.first.media_box).to eq([0, 0, *size])
+    end
+
+    it "passes Lens" do
+      report = Eikogram::Pdf::Lens.validate(pdf)
+      expect(report.valid).to be(true), report.diagnostics.map(&:message).join("; ")
+    end
+
+    it "is byte-identical across two renders" do
+      expect(render(fixture(name)).pdf).to eq(pdf)
+    end
+  end
+
+  describe "lines.cgm" do
+    include_examples "a valid one-page PDF", "lines.cgm", [200, 100]
+
+    let(:pdf) { render(fixture("lines.cgm")).pdf }
+
+    it "strokes each polyline in its indexed colour and width" do
+      expect(operands_of(pdf, "RG")).to eq([[1, 0, 0], [0, 0, 0]])
+      expect(operands_of(pdf, "w")).to eq([[2], [1]])
+      expect(keywords(pdf).count("S")).to eq(2)
+      expect(operands_of(pdf, "l")).to eq([[190, 10], [190, 90], [100, 50]])
+    end
+
+    it "fills nothing and warns about nothing" do
+      expect(keywords(pdf) & %w[f f* B B*]).to be_empty
+      expect(render(fixture("lines.cgm")).warnings).to be_empty
+    end
+  end
+
+  describe "polygons.cgm" do
+    include_examples "a valid one-page PDF", "polygons.cgm", [300, 150]
+
+    let(:pdf) { render(fixture("polygons.cgm")).pdf }
+
+    it "fills the solid areas with their direct colours, even-odd" do
+      expect(operands_of(pdf, "rg")).to eq([[0, 0, 1], [1, 1, 0]])
+      expect(keywords(pdf).count("f*")).to eq(2)
+    end
+
+    it "strokes the visible edge and the hollow polygon set" do
+      expect(operands_of(pdf, "RG")).to eq([[0, 1, 0], [1, 0, 0]])
+      expect(operands_of(pdf, "w")).to eq([[3], [1]])
+      expect(keywords(pdf).count("S")).to eq(2)
+    end
+
+    it "draws the polygon set as two closed squares" do
+      moves = operands_of(pdf, "m")
+      expect(moves).to include([170, 30], [210, 30])
+      expect(keywords(pdf).count("h")).to eq(5)
+    end
+  end
+
+  describe "circles.cgm" do
+    include_examples "a valid one-page PDF", "circles.cgm", [400, 200]
+
+    let(:pdf) { render(fixture("circles.cgm")).pdf }
+
+    it "draws each circle as four Bézier quarters" do
+      expect(keywords(pdf).count("c")).to eq(8)
+      expect(operands_of(pdf, "m")).to eq([[180, 100], [350, 100]])
+    end
+
+    it "fills the solid circle in its table colour and only strokes the empty one" do
+      expect(operands_of(pdf, "rg")).to eq([[0, 1, 0]])
+      expect(keywords(pdf).count("f*")).to eq(1)
+      expect(operands_of(pdf, "RG")).to eq([[0, 0, 0]])
+      expect(keywords(pdf).count("S")).to eq(1)
+    end
+  end
+
+  describe "arcs.cgm" do
+    include_examples "a valid one-page PDF", "arcs.cgm", [400, 300]
+
+    let(:result) { render(fixture("arcs.cgm")) }
+
+    it "draws the ellipse, the arcs and the closed arcs" do
+      expect(operands_of(result.pdf, "m")).to include([140, 240], [160, 200], [360, 220], [130, 120])
+      expect(keywords(result.pdf).count("f*")).to eq(5)
+    end
+
+    it "closes the pie through its centre" do
+      ops = operators(result.pdf)
+      pie = ops.index(["m", [130, 120]])
+      expect(ops[pie + 2]).to eq(["l", [80, 120]])
+    end
+
+    it "reports TEXT, the hatch interior and the second picture as typed warnings, in stream order" do
+      expect(result.warnings).to all(be_a(Claricle::Cgmpdf::Warning))
+      expect(result.warnings.map { |warning| [warning.code, warning.element] }).to eq(
+        [[:unsupported_element, "TEXT"], [:unsupported_attribute, "RECTANGLE"],
+         [:skipped_picture, "BEGIN PICTURE"]]
+      )
+      expect(result.warnings.map(&:offset)).to eq(result.warnings.map(&:offset).sort)
+    end
+  end
+
+  describe "metafiles built in the spec" do
+    it "turns a downward-running VDC extent the right way up" do
+      octets = builder.metafile("flipped", extent: [[0, 100], [200, 0]]) do |cgm|
+        cgm.element(4, 1, builder.points([0, 100], [200, 0]))
+      end
+      pdf = render(octets).pdf
+
+      expect(page_of(pdf).media_box).to eq([0, 0, 200, 100])
+      expect(operands_of(pdf, "cm")).to eq([[1, 0, 0, -1, 0, 100]])
+    end
+
+    it "sizes a metric picture in millimetres" do
+      metric = ->(cgm) { cgm.element(2, 1, builder.enum(1) + builder.real(1)) }
+      octets = builder.metafile("metric", extent: [[0, 0], [254, 127]], descriptor: metric)
+
+      expect(page_of(render(octets).pdf).media_box).to eq([0, 0, 720, 360])
+    end
+
+    it "paints the background colour under the picture" do
+      background = ->(cgm) { cgm.element(2, 7, builder.direct_colour(0, 0, 255)) }
+      octets = builder.metafile("background", extent: [[0, 0], [50, 50]], descriptor: background)
+      pdf = render(octets).pdf
+
+      expect(operators(pdf).first(3)).to eq([["rg", [0, 0, 1]], ["re", [0, 0, 50, 50]], ["f", []]])
+    end
+
+    it "scales direct colour by the COLOUR VALUE EXTENT" do
+      octets = CgmBuilder.new.element(0, 1, builder.string("extent")).element(1, 1, builder.int(1))
+                         .element(1, 9, builder.direct_colour(0, 0, 0) + builder.direct_colour(100, 100, 100))
+                         .picture("p", extent: [[0, 0], [10, 10]],
+                                       descriptor: ->(cgm) { cgm.element(2, 2, builder.enum(1)) }) do |cgm|
+        cgm.element(5, 4, builder.direct_colour(50, 100, 0))
+        cgm.element(4, 1, builder.points([0, 0], [10, 10]))
+      end.element(0, 2).bytes
+
+      expect(operands_of(render(octets).pdf, "RG")).to eq([[0.5, 1, 0]])
+    end
+
+    it "reports an element whose parameters do not decode and draws the rest" do
+      octets = builder.metafile("short", extent: [[0, 0], [10, 10]]) do |cgm|
+        cgm.element(4, 12, builder.points([5, 5]))
+        cgm.element(4, 1, builder.points([0, 0], [10, 10]))
+      end
+      result = render(octets)
+
+      expect(result.warnings.map(&:code)).to eq([:undecodable_element])
+      expect(result.warnings.first.element).to eq("CIRCLE")
+      expect(keywords(result.pdf).count("S")).to eq(1)
+    end
+
+    it "reports a truncated element stream as a malformed metafile" do
+      octets = builder.metafile("cut", extent: [[0, 0], [10, 10]]) do |cgm|
+        cgm.element(4, 1, builder.points([0, 0], [10, 10]))
+      end
+      result = render(octets.byteslice(0, octets.bytesize - 2))
+
+      expect(result.warnings.map(&:code)).to eq([:malformed_metafile])
+      expect(page_of(result.pdf).media_box).to eq([0, 0, 10, 10])
+    end
+
+    it "refuses a metafile with no picture with a ConversionError" do
+      octets = CgmBuilder.new.element(0, 1, builder.string("empty")).element(1, 1, builder.int(1))
+                         .element(0, 2).bytes
+
+      expect { render(octets) }.to raise_error(Claricle::Cgmpdf::Error, /no picture/)
+      expect(Claricle::Cgmpdf::Error.ancestors).to include(Claricle::ConversionError)
+    end
+  end
+
+  it "has a committed fixture for every name the generator writes" do
+    expect(Dir.children(fixtures).grep(/\.cgm\z/).sort).to eq(%w[arcs.cgm circles.cgm lines.cgm polygons.cgm])
+  end
+end

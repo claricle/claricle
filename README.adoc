@@ -11,7 +11,7 @@ detects a file's format from its bytes and gives one object and one set
 of models to work with, wrapping specialist tools behind a single API.
 
 Detection, inspection, conformance checking and conversion ship today
-across PNG, SVG, EMF, EPS, PS and PDF. Not every format supports every
+across PNG, SVG, EMF, EPS, PS, PDF and CGM. Not every format supports every
 operation -- `claricle formats` lists which, and "What does not work
 yet" below says why.
 
@@ -40,7 +40,7 @@ The name reflects what the library is for:
 
 == What works today
 
-* Format detection for PNG, SVG, EMF, WMF, EPS, PS and PDF
+* Format detection for PNG, SVG, EMF, WMF, EPS, PS, PDF and binary CGM
 * `inspect` for EMF -- dimensions, DPI and header metadata
 * `inspect` for PNG -- dimensions, colour space, bit depth and DPI
 * `inspect` for SVG -- dimensions from the root, absolute units
@@ -87,6 +87,8 @@ The name reflects what the library is for:
 * `convert` between SVG, EMF, EPS and PS, in every direction, each
   conversion labelled `lossless`, `lossy` or `unknown` (see "Conversion
   lossiness" below)
+* `convert` from binary CGM to PDF -- the first picture's geometry and
+  paint on one page (see "Converting CGM to PDF" below)
 * `formats`, listing each format and what Claricle can do with it
 * `Claricle::Image`, built from a path or from bytes
 * A unified issue and report model, serialising to and from JSON
@@ -108,8 +110,10 @@ The name reflects what the library is for:
   almost nothing about the file, and calling that conformance would
   mislead. Both raise
   `Claricle::UnsupportedFormat` and the CLI exits 3
-* `convert` to or from PNG and PDF. Both raise
+* `convert` to or from PNG and PDF, except CGM to PDF. These raise
   `Claricle::UnsupportedFormat` and the CLI exits 3
+* `inspect` and `conform` for CGM, and clear-text CGM at all. A
+  clear-text metafile is not detected
 * WMF beyond detection. `detect` returns `:wmf`, but no handler
   registers it, so every operation on a WMF raises
   `UnsupportedFormat`. That is deliberate: the upstream parser this
@@ -180,6 +184,7 @@ exit: 2
 [source,sh]
 ----
 $ claricle formats
+cgm	convert
 emf	inspect, conform, convert
 eps	inspect, convert
 pdf	inspect, conform
@@ -188,7 +193,7 @@ ps	inspect, convert
 svg	inspect, conform, convert
 
 $ claricle formats --json
-[{"format":"emf","inspect":true,"conform":true,"convert":true,"convert_to":["svg","eps","ps"]},{"format":"eps","inspect":true,"conform":false,"convert":true,"convert_to":["svg","emf","ps"]},{"format":"pdf","inspect":true,"conform":true,"convert":false,"convert_to":[]},{"format":"png","inspect":true,"conform":true,"convert":false,"convert_to":[]},{"format":"ps","inspect":true,"conform":false,"convert":true,"convert_to":["svg","emf","eps"]},{"format":"svg","inspect":true,"conform":true,"convert":true,"convert_to":["eps","ps","emf"]}]
+[{"format":"cgm","inspect":false,"conform":false,"convert":true,"convert_to":["pdf"]},{"format":"emf","inspect":true,"conform":true,"convert":true,"convert_to":["svg","eps","ps"]},{"format":"eps","inspect":true,"conform":false,"convert":true,"convert_to":["svg","emf","ps"]},{"format":"pdf","inspect":true,"conform":true,"convert":false,"convert_to":[]},{"format":"png","inspect":true,"conform":true,"convert":false,"convert_to":[]},{"format":"ps","inspect":true,"conform":false,"convert":true,"convert_to":["svg","emf","eps"]},{"format":"svg","inspect":true,"conform":true,"convert":true,"convert_to":["eps","ps","emf"]}]
 ----
 
 This is a derived fact, not a hand-maintained value -- `formats` reads
@@ -251,6 +256,33 @@ rect_and_line.emf -> svg: ./rect_and_line.svg (unknown)
 $ claricle convert gradient_linear.svg --to emf
 gradient_linear.svg -> emf: ./gradient_linear.emf (lossy)
 ----
+
+=== Converting CGM to PDF
+
+A binary CGM (ISO/IEC 8632-3) converts to a one-page PDF. The page is the
+first picture's VDC extent: one VDC unit is one point, or the declared
+millimetres in metric scaling mode, and the first corner of the extent is
+the lower-left corner of the page. The page is drawn from POLYLINE,
+DISJOINT POLYLINE, POLYGON, POLYGON SET, RECTANGLE, CIRCLE, ELLIPSE and
+every circular and elliptical arc, with line and edge width and colour,
+fill colour, the hollow, solid and empty interior styles, edge
+visibility, the background colour, and both indexed (COLOUR TABLE) and
+direct colour. The same metafile always gives the same bytes.
+
+Anything else -- text, markers, cell arrays, hatch and pattern interiors,
+pictures after the first -- is skipped. Each skip is a typed warning, never
+an exception, and makes the conversion `lossy`:
+
+[source,ruby]
+----
+result = Claricle::Cgmpdf.to_pdf(File.binread("drawing.cgm"))
+result.pdf      # => "%PDF-1.4..."
+result.warnings # => [#<data Claricle::Cgmpdf::Warning code=:unsupported_element,
+                #      element="TEXT", offset=188, message="TEXT at octet 188: it is not drawn">]
+----
+
+A metafile with no picture raises `Claricle::Cgmpdf::Error`, a
+`ConversionError`.
 
 === Version
 
@@ -414,6 +446,8 @@ lib/claricle/
   registry.rb          # frozen format -> handler map
   writer.rb            # preflights and writes conversion output
   handlers/base.rb     # what a handler subclasses
+  handlers/cgm.rb      # binary CGM detection, convert to PDF
+  cgmpdf.rb, cgmpdf/   # CGM -> PDF: the first picture onto one page
   handlers/metafile.rb # EMF header metadata
   handlers/pdf.rb      # PDF version and declared page count
   handlers/png.rb      # PNG metadata
@@ -441,6 +475,8 @@ The public surface is `Claricle.detect`, `Claricle.conform?`,
 `Claricle::Cli` (including `Cli::Runner` and `Runner::Status`),
 `Claricle::Backends` (the conversion glue), the absorbed transformer
 namespaces `Claricle::Emfsvg` and `Claricle::Postsvg`,
+the CGM converter `Claricle::Cgmpdf` (`Cgmpdf.to_pdf`, `Cgmpdf::Result`
+and `Cgmpdf::Warning`; the rest of `Cgmpdf` is private),
 `Claricle::VERSION`, the error classes, the model classes
 `Models::BatchError`, `Models::BatchItem`, `Models::FormatCapability`,
 `Models::Inspection`, `Models::Issue`, `Models::Location` and `Models::Report`, and the two
@@ -499,10 +535,11 @@ end
 * Operations (`inspection`, `conformance_report`, `convert`) are the
   methods the class overrides; `capabilities` is derived from them.
 
-The five built-in formats still detect through `Detector`'s own ordered
+The built-in formats still detect through `Detector`'s own ordered
 probes, which are heterogeneous (fixed offsets, an XML root, a
 PostScript line scan) and whose order is load-bearing; a handler's
-`detect` is the extension point for everything added after them.
+`detect` is the extension point for everything added after them. CGM
+(`handlers/cgm.rb`) is the first format added this way.
 
 == Installation
 

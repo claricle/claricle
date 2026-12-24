@@ -1,0 +1,144 @@
+# frozen_string_literal: true
+
+module Claricle
+  module Cgmpdf
+    # Walks the elements of the picture being drawn and decides, for each,
+    # whether it is drawn, applied, passed over or reported. An element is
+    # passed over silently only when it cannot change what the page shows:
+    # delimiters, metafile descriptors, the precision and mode elements the
+    # parser state already applied, bundle indices (every aspect source is
+    # individual by default), the text and marker attributes (TEXT and
+    # POLYMARKER are themselves reported) and external elements. Everything
+    # else this renderer does not draw becomes a {Warning}.
+    class Interpreter
+      BEGIN_PICTURE_BODY = 4
+      SCALING_MODE = 1
+      BACKGROUND_COLOUR = 7
+      COLOUR_VALUE_EXTENT = 9
+      COLOUR_TABLE = 34
+      # LINE TYPE and EDGE TYPE; type 1 is the solid line drawn anyway.
+      LINE_TYPES = [2, 27].freeze
+      SILENT = {
+        2 => [2, 3, 4, 5, 6], 3 => [1, 2],
+        5 => [1, *5..21, 24, 25, 26], 7 => [1, 2]
+      }.freeze
+      SUPPORTED_INTERIORS = %i[hollow solid empty].freeze
+
+      def initialize(state:, picture:, sink:, warnings:)
+        @state = state
+        @picture = picture
+        @sink = sink
+        @warnings = warnings
+        @attributes = Attributes.new
+        @palette = Palette.new
+        @primitives = Primitives.new(state)
+      end
+
+      def element(element, in_picture:)
+        @element = element
+        return metafile_descriptor if element.element_class == 1
+        return unless in_picture
+        return dispatch unless element.decode_error && !own_octets?
+
+        warn(:undecodable_element, "its parameters do not match its data types")
+      rescue RawReader::Short
+        warn(:undecodable_element, "its parameters do not match its data types")
+      end
+
+      # Opens the page even when the picture drew nothing, so an empty
+      # picture is still one page of the right size.
+      def finish = painter
+
+      private
+
+      def dispatch
+        case @element.element_class
+        when 0 then painter if @element.identifier == BEGIN_PICTURE_BODY
+        when 2 then picture_descriptor
+        when 4 then primitive
+        when 5 then attribute
+        else unsupported unless silent?
+        end
+      end
+
+      def metafile_descriptor
+        @palette.extent!(*reader.colour_extent) if @element.identifier == COLOUR_VALUE_EXTENT
+      end
+
+      def picture_descriptor
+        case @element.identifier
+        when SCALING_MODE then scaling_mode(@element.parameters)
+        when BACKGROUND_COLOUR then @background = background
+        else unsupported unless silent?
+        end
+      end
+
+      def scaling_mode(parameters)
+        @metric_factor = parameters.mode == :metric ? parameters.scale_factor : nil
+      end
+
+      # Always a direct colour, whatever the colour selection mode, so it is
+      # read here rather than trusted to the gem's mode-dependent decoding.
+      def background
+        raw = reader
+        @palette.direct(raw.finish(raw.direct_colour), @state.colour_bits)
+      end
+
+      def primitive
+        return unsupported unless Primitives.handles?(@element.identifier)
+
+        kind, path, edges = @primitives.call(@element)
+        return unless path
+
+        kind == :line ? painter.line(path, @attributes) : area(path, edges)
+      end
+
+      def area(path, edges)
+        style = @attributes.interior_style
+        unless SUPPORTED_INTERIORS.include?(style)
+          warn(:unsupported_attribute, "the #{style} interior style is drawn solid")
+        end
+        painter.area(path, @attributes, edges: edges || path)
+      end
+
+      def attribute
+        identifier = @element.identifier
+        return @attributes.apply(identifier, @element.parameters) if Attributes.handles?(identifier)
+        return colour_table if identifier == COLOUR_TABLE
+        return line_type if LINE_TYPES.include?(identifier)
+
+        unsupported unless silent?
+      end
+
+      def colour_table = @palette.define(*reader.colour_table, @state.colour_bits)
+
+      def line_type
+        return if @element.parameters.value == 1
+
+        warn(:unsupported_attribute, "line type #{@element.parameters.value} is drawn solid")
+      end
+
+      def painter
+        @painter ||= begin
+          frame = Frame.for(@picture.vdc_extent, vdc_type: @state.vdc_type, metric_factor: @metric_factor)
+          Painter.new(@sink.open_page(frame, @background), frame, @palette, @state)
+        end
+      end
+
+      # BACKGROUND COLOUR is read from its octets here, so the gem's verdict
+      # on them, made with the indexed-colour width, does not apply.
+      def own_octets? = @element.element_class == 2 && @element.identifier == BACKGROUND_COLOUR
+
+      def silent? = SILENT.fetch(@element.element_class, []).include?(@element.identifier)
+
+      def unsupported = warn(:unsupported_element, "it is not drawn")
+
+      def warn(code, reason)
+        @warnings << Warning.new(code: code, element: @element.name, offset: @element.offset,
+                                 message: "#{@element.name} at octet #{@element.offset}: #{reason}")
+      end
+
+      def reader = RawReader.new(@element.octets, @state)
+    end
+  end
+end

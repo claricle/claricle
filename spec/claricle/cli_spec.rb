@@ -640,15 +640,18 @@ RSpec.describe Claricle::Cli::Runner do
     # would also pass if the command printed nothing at all. emf and svg
     # claim conform and convert; pdf and png claim conform only (no vectory
     # class to convert through); eps and ps claim convert only (no
-    # conformance_report override, item 04 gave them a real convert edge).
+    # conformance_report override, item 04 gave them a real convert edge);
+    # cgm claims convert alone (CGM -> PDF, no inspection yet).
     it "claims conform and convert only where a handler implements them" do
       expect { described_class.run(["formats"]) }
-        .to output("emf\tinspect, conform, convert\neps\tinspect, convert\n" \
+        .to output("cgm\tconvert\n" \
+                   "emf\tinspect, conform, convert\neps\tinspect, convert\n" \
                    "pdf\tinspect, conform\npng\tinspect, conform\n" \
                    "ps\tinspect, convert\nsvg\tinspect, conform, convert\n").to_stdout
     end
 
     it "emits a fixed row shape under --json" do
+      cgm = %({"format":"cgm","inspect":false,"conform":false,"convert":true,"convert_to":["pdf"]})
       emf = %({"format":"emf","inspect":true,"conform":true,"convert":true,) +
             %("convert_to":["svg","eps","ps"]})
       eps = %({"format":"eps","inspect":true,"conform":false,"convert":true,) +
@@ -659,7 +662,7 @@ RSpec.describe Claricle::Cli::Runner do
            %("convert_to":["svg","emf","eps"]})
       svg = %({"format":"svg","inspect":true,"conform":true,"convert":true,) +
             %("convert_to":["eps","ps","emf"]})
-      expected = "[#{[emf, eps, pdf, png, ps, svg].join(",")}]\n"
+      expected = "[#{[cgm, emf, eps, pdf, png, ps, svg].join(",")}]\n"
 
       expect { described_class.run(["formats", "--json"]) }.to output(expected).to_stdout
     end

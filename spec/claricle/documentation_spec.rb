@@ -397,6 +397,7 @@ RSpec.describe "the documentation" do
       expect(surface_of(Claricle)).to eq(
         Backends: { Emf: {}, Eps: {}, Image: {}, Postscript: {}, Ps: {}, Svg: {} },
         BatchResult: {},
+        Cgmpdf: { Error: {}, Result: {}, Warning: {} },
         Cli: { Runner: { Status: {} } },
         Context: { PerRactor: {} },
         ConversionError: {},
@@ -456,6 +457,8 @@ RSpec.describe "the documentation" do
              "`Runner::Status`), `Claricle::Backends` (the conversion glue), " \
              "the absorbed transformer namespaces `Claricle::Emfsvg` and " \
              "`Claricle::Postsvg`, " \
+             "the CGM converter `Claricle::Cgmpdf` (`Cgmpdf.to_pdf`, `Cgmpdf::Result` " \
+             "and `Cgmpdf::Warning`; the rest of `Cgmpdf` is private), " \
              "`Claricle::VERSION`, the error classes, " \
              "the model classes `Models::BatchError`, `Models::BatchItem`, " \
              "`Models::FormatCapability`, `Models::Inspection`, `Models::Issue`, " \
@@ -557,7 +560,7 @@ RSpec.describe "the documentation" do
     # Any bare uppercase token, so an added BMP or AVIF fails rather than
     # going unnoticed by a fixed alternation.
     it "names every format detection supports, and no others" do
-      allowed = %w[EMF EPS PDF PNG PS SVG WMF]
+      allowed = %w[CGM EMF EPS PDF PNG PS SVG WMF]
       tokens = prose.scan(/\b[A-Z]{2,5}\b/).uniq
       expect(tokens.sort).to eq(allowed.sort)
     end

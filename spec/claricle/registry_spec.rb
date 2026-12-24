@@ -23,13 +23,13 @@ RSpec.describe "Claricle::Registry" do
       handlers = Claricle.const_get(:Handlers)
 
       expect(registry.const_get(:HANDLER_CLASSES))
-        .to eq([handlers.const_get(:Metafile), handlers.const_get(:Pdf),
+        .to eq([handlers.const_get(:Cgm), handlers.const_get(:Metafile), handlers.const_get(:Pdf),
                 handlers.const_get(:Png), handlers.const_get(:Postscript),
                 handlers.const_get(:Svg)])
     end
 
     it "exposes exactly the formats those handlers declare" do
-      expect(registry.formats).to eq(%i[emf eps pdf png ps svg])
+      expect(registry.formats).to eq(%i[cgm emf eps pdf png ps svg])
     end
 
     # Ownership, not membership: a format list alone would pass a handler
@@ -37,6 +37,7 @@ RSpec.describe "Claricle::Registry" do
     it "maps each format to its owning handler" do
       handlers = Claricle.const_get(:Handlers)
 
+      expect(registry.handler_for(:cgm)).to be(handlers.const_get(:Cgm))
       expect(registry.handler_for(:emf)).to be(handlers.const_get(:Metafile))
       expect(registry.handler_for(:eps)).to be(handlers.const_get(:Postscript))
       expect(registry.handler_for(:pdf)).to be(handlers.const_get(:Pdf))
@@ -51,6 +52,7 @@ RSpec.describe "Claricle::Registry" do
     # to convert through, and eps/ps have no conformance_report override --
     # these rows are what prove this is not just "always [:inspect]".
     it "reports only the capabilities each handler has implemented" do
+      expect(registry.capabilities_for(:cgm)).to eq(%i[convert])
       expect(registry.capabilities_for(:emf)).to eq(%i[inspect conform convert])
       expect(registry.capabilities_for(:eps)).to eq(%i[inspect convert])
       expect(registry.capabilities_for(:pdf)).to eq(%i[inspect conform])
@@ -229,7 +231,7 @@ RSpec.describe "Claricle::Registry" do
       ok, output, stderr = run.call('require "claricle/registry"; ' \
                                     "print Claricle.const_get(:Registry).formats.inspect")
       expect(ok).to be(true), "subprocess failed: #{output}\nSTDERR: #{stderr}"
-      expect(output).to eq("[:emf, :eps, :pdf, :png, :ps, :svg]")
+      expect(output).to eq("[:cgm, :emf, :eps, :pdf, :png, :ps, :svg]")
     end
 
     it "loads the PostScript delegate only when an inspection needs it" do
