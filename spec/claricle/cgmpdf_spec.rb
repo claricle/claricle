@@ -190,6 +190,34 @@ RSpec.describe Claricle::Cgmpdf do
       expect(page_of(result.pdf).media_box).to eq([0, 0, 10, 10])
     end
 
+    it "refuses a picture with no END PICTURE with a typed error" do
+      octets = CgmBuilder.new.element(0, 1, builder.string("open")).element(1, 1, builder.int(1))
+                         .element(0, 3, builder.string("p")).element(2, 6, builder.points([0, 0], [10, 10]))
+                         .element(0, 4).element(4, 1, builder.points([0, 0], [10, 10])).bytes
+
+      expect { render(octets) }.to raise_error(Claricle::Cgmpdf::Error, /could not be read/)
+    end
+
+    it "refuses a metafile cut inside its first picture with a typed error" do
+      expect { render(fixture("polygons.cgm").byteslice(0, 60)) }
+        .to raise_error(Claricle::Cgmpdf::Error, /could not be read/)
+    end
+
+    [0, -1].each do |factor|
+      it "draws a metric picture with scale factor #{factor} in abstract scaling and warns" do
+        metric = ->(cgm) { cgm.element(2, 1, builder.enum(1) + builder.real(factor)) }
+        octets = builder.metafile("metric #{factor}", extent: [[0, 0], [100, 100]], descriptor: metric) do |cgm|
+          cgm.element(4, 1, builder.points([0, 0], [100, 100]))
+        end
+        result = render(octets)
+
+        expect(page_of(result.pdf).media_box).to eq([0, 0, 100, 100])
+        expect(result.warnings.map { |warning| [warning.code, warning.element] })
+          .to eq([[:malformed_metafile, "SCALING MODE"]])
+        expect(keywords(result.pdf).count("S")).to eq(1)
+      end
+    end
+
     it "refuses a metafile with no picture with a ConversionError" do
       octets = CgmBuilder.new.element(0, 1, builder.string("empty")).element(1, 1, builder.int(1))
                          .element(0, 2).bytes

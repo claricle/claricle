@@ -73,8 +73,15 @@ module Claricle
         end
       end
 
+      # A metric scale factor that is not a positive number cannot size the
+      # page, so the picture keeps abstract scaling and the fault is reported.
       def scaling_mode(parameters)
-        @metric_factor = parameters.mode == :metric ? parameters.scale_factor : nil
+        @metric_factor = parameters.mode == :metric ? parameters.scale_factor.to_f : nil
+        return if @metric_factor.nil? || (@metric_factor.finite? && @metric_factor.positive?)
+
+        warn(:malformed_metafile, "metric scale factor #{@metric_factor} is not positive, " \
+                                  "so the picture is drawn in abstract scaling")
+        @metric_factor = nil
       end
 
       # Always a direct colour, whatever the colour selection mode, so it is

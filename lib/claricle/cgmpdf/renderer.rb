@@ -22,8 +22,8 @@ module Claricle
       end
 
       def render
-        document = ::Eikogram::Cgm.parse(@octets)
-        picture = document.pictures.first
+        document, pictures = read
+        picture = pictures.first
         raise Error, "the metafile has no picture to draw" unless picture
 
         @pdf = ::Eikogram::Pdf::Document.new
@@ -46,6 +46,17 @@ module Claricle
       end
 
       private
+
+      # The parsed document and its pictures. eikogram-cgm is meant never to
+      # raise for a fault in the metafile, but its picture scan fails on a
+      # picture with no END PICTURE; whatever it raises leaves here as a
+      # typed {Error}, never as an untyped one.
+      def read
+        document = ::Eikogram::Cgm.parse(@octets)
+        [document, document.pictures]
+      rescue StandardError => e
+        raise Error, "the metafile could not be read (#{e.class}: #{e.message})"
+      end
 
       def interpret(document, picture, warnings)
         state = ::Eikogram::Cgm::State.defaults
