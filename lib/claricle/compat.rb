@@ -12,14 +12,15 @@ module Claricle
   #   relies on the main Ractor having loaded the delegate first (the
   #   README's Ractor contract). From Ruby 3.4 on a worker requires the
   #   feature itself, as the main Ractor does.
-  # * stdlib `Timeout.timeout` raises in a worker Ractor (it lazily builds
-  #   a timeout thread and memoizes it in a class ivar). A worker on those
-  #   rubies runs the block without the deadline rather than failing the
-  #   conversion.
+  # * stdlib `Timeout.timeout` raises in a worker Ractor before Ruby 4.0
+  #   (it lazily builds a timeout thread and memoizes it in a class ivar,
+  #   `Timeout::State::GLOBAL_THREAD`). A worker on those rubies runs the
+  #   block without the deadline rather than failing the conversion.
   module Compat
-    # Ruby 3.4 made `require` usable inside a worker Ractor, and made
-    # Timeout Ractor-safe.
+    # Ruby 3.4 made `require` usable inside a worker Ractor.
     WORKER_REQUIRE = (RUBY_VERSION.split(".").map(&:to_i) <=> [3, 4]) >= 0
+    # Ruby 4.0 made Timeout Ractor-safe.
+    WORKER_TIMEOUT = (RUBY_VERSION.split(".").map(&:to_i) <=> [4, 0]) >= 0
 
     module_function
 
@@ -39,9 +40,9 @@ module Claricle
     end
 
     # `Timeout.timeout(seconds, &block)`; in a worker Ractor before Ruby
-    # 3.4 the block runs undecorated.
+    # 4.0 the block runs undecorated.
     def timeout(seconds, &block)
-      return block.call if !WORKER_REQUIRE && Ractor.current != Ractor.main
+      return block.call if !WORKER_TIMEOUT && Ractor.current != Ractor.main
 
       Timeout.timeout(seconds, &block)
     end

@@ -415,9 +415,10 @@ RSpec.describe "the Context architecture" do
       # On Ruby 3.4+ the EMF probe reaches Gem::Platform.local (a memoized
       # class ivar) inside eikogram-emf; before 3.4 the delegate's own
       # autoload or Proc-defined reader raises first.
-      expect(emf_outcome).to match(
-        /Gem::Platform|require by autoload on non-main Ractor|defined with an un-shareable Proc/
-      )
+      expect(emf_outcome).to match(%r{
+        instance\ variables\ of\ classes/modules|require\ by\ autoload\ on\ non-main\ Ractor|
+        defined\ with\ an\ un-shareable\ Proc
+      }x)
     end
   end
 end
