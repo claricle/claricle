@@ -131,6 +131,47 @@ RSpec.describe Claricle::Cgmpdf do
   end
 
   describe "metafiles built in the spec" do
+    it "strokes CIRCULAR ARC CENTRE REVERSED clockwise across the angle wrap" do
+      octets = builder.new.element(0, 1, builder.string("reversed")).element(1, 1, builder.int(2))
+                      .picture("p", extent: [[0, 0], [100, 100]]) do |cgm|
+        cgm.element(4, 20, builder.points([50, 50], [1, 0], [0, 1]) + builder.int(40))
+      end.element(0, 2).bytes
+      result = render(octets)
+
+      expect(result.warnings).to be_empty
+      expect(operands_of(result.pdf, "m")).to eq([[90, 50]])
+      curves = operands_of(result.pdf, "c")
+      expect(curves.map { |curve| curve.last(2) }).to eq([[50, 10], [10, 50], [50, 90]])
+      expect(curves.first[1]).to be < 50
+      expect(keywords(result.pdf).last).to eq("S")
+    end
+
+    context "when a small real VDC extent is enlarged to fit the page" do
+      let(:pdf) do
+        extent = [0, 0.00006, 0.00006, 0].pack("g4")
+        line = [0, 0.00006, 0.00003, 0.00003, 0.00006, 0].pack("g6")
+        octets = CgmBuilder.new.element(0, 1, CgmBuilder.string("small")).element(1, 1, CgmBuilder.int(1))
+                           .element(1, 3, CgmBuilder.enum(1)).element(0, 3, CgmBuilder.string("p"))
+                           .element(3, 2, [1, 8, 23].pack("n3")).element(2, 6, extent)
+                           .element(0, 4).element(4, 1, line).element(0, 5).element(0, 2).bytes
+        render(octets).pdf
+      end
+
+      it "maps both corners and the midpoint to their positions on the page" do
+        expect(page_of(pdf).media_box).to eq([0, 0, 3, 3])
+        sx, _, _, sy, tx, ty = operands_of(pdf, "cm").first
+        points = operands_of(pdf, "m") + operands_of(pdf, "l")
+        mapped = points.map { |x, y| [((sx * x) + tx).round(4), ((sy * y) + ty).round(4)] }
+
+        expect(mapped).to eq([[0, 0], [1.5, 1.5], [3, 3]])
+      end
+
+      it "keeps the nominal stroke one point wide" do
+        scale = operands_of(pdf, "cm").first.first
+        expect(operands_of(pdf, "w").first.first * scale).to be_within(0.0001).of(1)
+      end
+    end
+
     it "turns a downward-running VDC extent the right way up" do
       octets = builder.metafile("flipped", extent: [[0, 100], [200, 0]]) do |cgm|
         cgm.element(4, 1, builder.points([0, 100], [200, 0]))

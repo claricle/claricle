@@ -3,19 +3,20 @@
 module Claricle
   module Cgmpdf
     # Builds the outline of one arc element, in the shape {Primitives}
-    # answers. eikogram-cgm keeps all six as raw octets, so each is read with
+    # answers. eikogram-cgm keeps these as raw octets, so each is read with
     # a {RawReader}.
     #
-    # A circular arc by centre and an elliptical arc run counterclockwise
-    # from the start vector to the end vector (for the ellipse, in the
-    # direction from the first conjugate diameter towards the second). A
+    # Centre and elliptical arcs run counterclockwise from the start vector
+    # to the end vector (for the ellipse, from the first conjugate diameter
+    # towards the second). CENTRE REVERSED runs clockwise instead. A
     # three-point arc runs from the first point through the second to the
     # third; three points on one line make a straight line, or nothing for
     # the closed form.
     class Arcs
+      CENTRE_REVERSED = 20
       BUILDERS = {
         13 => :three_point, 14 => :three_point_close, 15 => :centre, 16 => :centre_close,
-        18 => :elliptical, 19 => :elliptical_close
+        18 => :elliptical, 19 => :elliptical_close, CENTRE_REVERSED => :centre
       }.freeze
       # CLOSE TYPE of the closed arcs: 0 closes through the centre (pie),
       # 1 closes with a straight chord.
@@ -62,7 +63,13 @@ module Claricle
       def centre_arc
         centre = @raw.point
         from, to = [@raw.vector, @raw.vector].map { |vector| Math.atan2(vector[1], vector[0]) }
-        [Geometry::Oval.circle(centre, @raw.vdc), [from, Geometry.counterclockwise(from, to)]]
+        # Reflect both angles to use the same wrap and full-turn rules.
+        finish = if @element.identifier == CENTRE_REVERSED
+                   -Geometry.counterclockwise(-from, -to)
+                 else
+                   Geometry.counterclockwise(from, to)
+                 end
+        [Geometry::Oval.circle(centre, @raw.vdc), [from, finish]]
       end
 
       def elliptical

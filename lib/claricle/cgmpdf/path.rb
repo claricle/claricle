@@ -32,9 +32,9 @@ module Claricle
         self
       end
 
-      def emit(canvas)
+      def emit(canvas, frame)
         @commands.each do |operator, *points|
-          canvas.public_send(operator, *points.flatten.map { |value| Cgmpdf.number(value) })
+          canvas.public_send(operator, *points.flatten.map { |value| frame.vdc_number(value) })
         end
       end
 

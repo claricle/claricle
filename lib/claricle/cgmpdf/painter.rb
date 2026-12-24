@@ -41,14 +41,14 @@ module Claricle
 
       def stroke(path, colour, width)
         @canvas.stroke_color([:rgb, *rgb(colour)])
-        @canvas.line_width = Cgmpdf.number(width)
-        path.emit(@canvas)
+        @canvas.line_width = @frame.vdc_number(width)
+        path.emit(@canvas, @frame)
         @canvas.stroke
       end
 
       def fill(path, colour)
         @canvas.fill_color([:rgb, *rgb(colour)])
-        path.emit(@canvas)
+        path.emit(@canvas, @frame)
         @canvas.fill(rule: :even_odd)
       end
 

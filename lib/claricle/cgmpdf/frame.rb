@@ -37,11 +37,16 @@ module Claricle
       def initialize(corners, scale)
         @x1, @y1, @x2, @y2 = corners
         @scale = fit(scale)
+        @vdc_precision = 4 + [Math.log10(@scale).ceil, 0].max
         @width = Cgmpdf.number(extent_width * @scale)
         @height = Cgmpdf.number(extent_height * @scale)
       end
 
       def media_box = [0, 0, width, height]
+
+      # The page matrix magnifies rounding errors too. Keep an extra decimal
+      # per power of ten of enlargement for both paths and stroke widths.
+      def vdc_number(value) = value.round(@vdc_precision)
 
       # The page matrix that takes VDC to points. Its scales come from the
       # page size as written, not from the unrounded scale, and keep eight
@@ -96,8 +101,7 @@ module Claricle
         scale.clamp(minimum, maximum)
       end
 
-      # Path emits rounded VDC coordinates before the page matrix acts on
-      # them. Scaling up cannot recover an axis already reduced to a point.
+      # Require distinct corners at the base precision before fitting the page.
       def collapsed?
         Cgmpdf.number(@x1) == Cgmpdf.number(@x2) || Cgmpdf.number(@y1) == Cgmpdf.number(@y2)
       end

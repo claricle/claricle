@@ -28,7 +28,7 @@ bundle exec ruby spec/fixtures/cgm/generate.rb
   empty-interior circle with a visible black edge.
 
 | `arcs.cgm`
-| VDC extent 400 x 300, direct colour. An ellipse, every circular and
+| VDC extent 400 x 300, direct colour. An ellipse, every version 1 circular and
   elliptical arc element (open, pie and chord), a disjoint polyline, a TEXT
   element and a hatch-interior rectangle, then a second picture. TEXT, the
   hatch interior and the second picture are the three warnings.

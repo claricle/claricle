@@ -41,9 +41,14 @@ RSpec.describe "Claricle CGM handler" do
       expect(Claricle.formats).to include(:cgm)
     end
 
-    it "offers convert to pdf, and nothing else yet" do
+    it "declares PDF as the Ruby handler's only target" do
       expect(registry.capabilities_for(:cgm)).to eq([:convert])
-      expect(registry.convert_targets_for(:cgm)).to eq([:pdf])
+      expect(registry.handler_for(:cgm).convert_targets).to eq([:pdf])
+    end
+
+    it "adds the native hub's targets after PDF when available" do
+      targets = Claricle::Native.available? ? %i[pdf svg emf ps png dib qr] : [:pdf]
+      expect(registry.convert_targets_for(:cgm)).to eq(targets)
     end
   end
 
@@ -75,10 +80,21 @@ RSpec.describe "Claricle CGM handler" do
       expect(Claricle.convert("circles.cgm", to: :pdf).lossiness).to eq("unknown")
     end
 
-    it "refuses a target the handler does not convert to" do
+    it "converts to SVG only through the native hub" do
       copy_fixture("lines.cgm")
 
-      expect { Claricle.convert("lines.cgm", to: :svg) }.to raise_error(Claricle::UnsupportedFormat)
+      if Claricle::Native.available?
+        conversion = Claricle.convert("lines.cgm", to: :svg)
+        expect(Claricle.detect(File.binread(conversion.output_path))).to eq(:svg)
+      else
+        expect { Claricle.convert("lines.cgm", to: :svg) }.to raise_error(Claricle::UnsupportedFormat)
+      end
+    end
+
+    it "refuses EPS with or without the native hub" do
+      copy_fixture("lines.cgm")
+
+      expect { Claricle.convert("lines.cgm", to: :eps) }.to raise_error(Claricle::UnsupportedFormat)
     end
 
     it "raises a ConversionError for a CGM with no picture" do

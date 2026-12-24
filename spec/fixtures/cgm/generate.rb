@@ -57,7 +57,7 @@ FIXTURES = {
     cgm.element(4, 12, B.points([300, 100]) + B.int(50))
   end,
 
-  # The ellipse, every arc element and a disjoint polyline, plus a TEXT
+  # The ellipse, every version 1 arc and a disjoint polyline, plus a TEXT
   # element and a hatch interior, which are reported as warnings, and a
   # second picture, which is skipped.
   "arcs.cgm" => B.new.element(0, 1, B.string("arcs")).element(1, 1, B.int(1)).picture(
