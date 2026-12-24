@@ -8,8 +8,9 @@ module Claricle
     #
     # A filled area follows its interior style: solid fills with the fill
     # colour (even-odd, the CGM fill rule), hollow strokes the boundary in
-    # the fill colour with the nominal line, empty draws no interior. A
-    # visible edge is then stroked with the edge colour and width.
+    # the fill colour with the nominal line, empty and unsupported styles
+    # draw no interior. A visible edge is then stroked with the edge colour
+    # and width.
     class Painter
       def initialize(canvas, frame, palette, state)
         @canvas = canvas
@@ -33,9 +34,8 @@ module Claricle
 
       def interior(path, attributes)
         case attributes.interior_style
-        when :empty then nil
         when :hollow then stroke(path, attributes.fill_colour, @frame.nominal_width)
-        else fill(path, attributes.fill_colour)
+        when :solid then fill(path, attributes.fill_colour)
         end
       end
 

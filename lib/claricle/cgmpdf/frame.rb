@@ -14,6 +14,9 @@ module Claricle
       POINTS_PER_MM = 72.0 / 25.4
       MIN_PAGE = 3.0
       MAX_PAGE = 14_400.0
+      # At eight significant digits large scales are emitted as integers.
+      # Keep them within the PDF signed integer range (ISO 32000-1, Annex C).
+      MAX_MATRIX_SCALE = (2**31) - 1
       # The page matrix keeps this many significant digits.
       SIGNIFICANT_DIGITS = 8
       # The extents ISO/IEC 8632-1 gives VDC when a picture declares none.
@@ -38,6 +41,8 @@ module Claricle
         @x1, @y1, @x2, @y2 = corners
         @scale = fit(scale)
         @vdc_precision = 4 + [Math.log10(@scale).ceil, 0].max
+        raise Error, "the VDC extent vanishes at PDF coordinate precision" if collapsed?
+
         @width = Cgmpdf.number(extent_width * @scale)
         @height = Cgmpdf.number(extent_height * @scale)
       end
@@ -92,18 +97,17 @@ module Claricle
       def fit(scale)
         short, long = [extent_width, extent_height].minmax
         raise Error, "the VDC extent of the picture is empty" if short.zero?
-        raise Error, "the VDC extent vanishes at PDF coordinate precision" if collapsed?
 
         minimum = MIN_PAGE / short
-        maximum = MAX_PAGE / long
+        maximum = [MAX_PAGE / long, MAX_MATRIX_SCALE].min
         raise Error, "the VDC extent cannot fit the PDF page limits" if minimum > maximum
 
         scale.clamp(minimum, maximum)
       end
 
-      # Require distinct corners at the base precision before fitting the page.
+      # Compare the corners at the same precision used for the path.
       def collapsed?
-        Cgmpdf.number(@x1) == Cgmpdf.number(@x2) || Cgmpdf.number(@y1) == Cgmpdf.number(@y2)
+        vdc_number(@x1) == vdc_number(@x2) || vdc_number(@y1) == vdc_number(@y2)
       end
 
       def extent_width = (@x2 - @x1).abs

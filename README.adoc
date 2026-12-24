@@ -266,11 +266,14 @@ gradient_linear.svg -> emf: ./gradient_linear.emf (lossy)
 
 === Converting CGM to PDF
 
-A binary CGM (ISO/IEC 8632-3) converts to a one-page PDF. The page is the
-first picture's VDC extent: one VDC unit is one point, or the declared
-millimetres in metric scaling mode, and the first corner of the extent is
-the lower-left corner of the page. When needed, the renderer scales both
-axes together to keep each page dimension between 3 and 14,400 points.
+A binary CGM (ISO/IEC 8632-3) converts to a one-page PDF. Automatic
+detection requires both the BEGIN METAFILE and METAFILE VERSION headers
+within the first 512 bytes, including any intervening partitions and padding.
+
+The first picture's VDC extent defines the page. One VDC unit is one point
+or the declared number of millimetres in metric scaling mode. The first corner
+of the extent is the lower-left corner of the page. When needed, the renderer
+scales both axes together to keep each page dimension between 3 and 14,400 points.
 The page is drawn from POLYLINE,
 DISJOINT POLYLINE, POLYGON, POLYGON SET, RECTANGLE, CIRCLE, ELLIPSE and
 every circular and elliptical arc, with line and edge width and colour,
@@ -292,8 +295,8 @@ result.warnings # => [#<data Claricle::Cgmpdf::Warning code=:unsupported_element
 
 A metafile with no picture raises `Claricle::Cgmpdf::Error`, a
 `ConversionError`. The same error applies if the VDC extent collapses
-when coordinates are rounded or its aspect ratio cannot fit the page
-limits.
+at the fitted coordinate precision or cannot fit the page within the
+PDF page size and matrix scale limits.
 
 === Version
 

@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "stringio"
 require "tmpdir"
 require "eikogram-pdf"
 require_relative "../../support/cgm_builder"
@@ -11,6 +12,12 @@ RSpec.describe "Claricle CGM handler" do
   fixtures = File.expand_path("../../fixtures/cgm", __dir__)
 
   describe "detection" do
+    def two_byte_reads(octets)
+      io = StringIO.new(octets)
+      def io.readpartial(limit) = super([limit, 2].min)
+      io
+    end
+
     it "detects every committed binary CGM fixture, from bytes and from a path" do
       Dir[File.join(fixtures, "*.cgm")].each do |path|
         expect(Claricle.detect(File.binread(path))).to eq(:cgm), path
@@ -28,6 +35,43 @@ RSpec.describe "Claricle CGM handler" do
       octets = CgmBuilder.new.element(0, 1, CgmBuilder.string("x")).element(4, 1, CgmBuilder.points([0, 0])).bytes
 
       expect { Claricle.detect(octets) }.to raise_error(Claricle::UnknownFormat)
+      expect { Claricle.detect(two_byte_reads(octets)) }.to raise_error(Claricle::UnknownFormat)
+    end
+
+    it "waits for the version header even when the short-form name needs padding" do
+      begin_metafile = CgmBuilder.new.element(0, 1, CgmBuilder.string("ab")).bytes
+      version = CgmBuilder.new.element(1, 1, CgmBuilder.int(1)).bytes
+      io = two_byte_reads(begin_metafile + version)
+
+      expect(Claricle.detect(io)).to eq(:cgm)
+      expect(io.pos).to eq(begin_metafile.bytesize + 2)
+    end
+
+    it "requires METAFILE VERSION after a long-form name" do
+      start = CgmBuilder.new.element(0, 1, CgmBuilder.string("x" * 30)).bytes
+      invalid = start + CgmBuilder.new.element(4, 1, CgmBuilder.points([0, 0])).bytes
+
+      expect { Claricle.detect(invalid) }.to raise_error(Claricle::UnknownFormat)
+      expect { Claricle.detect(two_byte_reads(invalid)) }.to raise_error(Claricle::UnknownFormat)
+      expect(Claricle.detect(CgmBuilder.metafile("x" * 30))).to eq(:cgm)
+    end
+
+    it "follows continuation words and padding through the final long-form partition" do
+      start = [0x003F, 0x8003, "\x05ab", 3, "cde"].pack("nna3xna3x")
+      version = CgmBuilder.new.element(1, 1, CgmBuilder.int(1)).bytes
+      io = two_byte_reads(start + version)
+
+      expect(Claricle.detect(io)).to eq(:cgm)
+      expect(io.pos).to eq(start.bytesize + 2)
+      expect { Claricle.detect(start + [0x4020].pack("n")) }.to raise_error(Claricle::UnknownFormat)
+    end
+
+    it "rejects truncated headers, partitions and version words" do
+      start = CgmBuilder.new.element(0, 1, CgmBuilder.string("x" * 30)).bytes
+      [start[0, 2], start[0, 3], start[0...-1], start, "#{start}\x10", [0x0020].pack("n")].each do |prefix|
+        expect { Claricle.detect(prefix) }.to raise_error(Claricle::UnknownFormat)
+        expect { Claricle.detect(two_byte_reads(prefix)) }.to raise_error(Claricle::UnknownFormat)
+      end
     end
 
     it "leaves every other format's detection alone" do

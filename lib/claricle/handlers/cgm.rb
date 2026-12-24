@@ -20,8 +20,8 @@ module Claricle
     # Detection is the handler's own probe, run after every built-in one has
     # declined: a binary metafile opens with BEGIN METAFILE (class 0, id 1),
     # and the standard puts METAFILE VERSION (class 1, id 1) right after it.
-    # Both headers are checked when the first element ends inside the
-    # header bytes, so a stray 0x00 0x2N pair is not taken for a CGM.
+    # Wait for both headers so a short IO read cannot settle the verdict
+    # on a stray 0x00 0x2N pair.
     class Cgm < Base
       formats :cgm
       convert_to :pdf
@@ -29,6 +29,8 @@ module Claricle
       BEGIN_METAFILE = 0x001
       METAFILE_VERSION = 0x081
       LONG_FORM = 31
+      CONTINUATION = 0x8000
+      PARTITION_LENGTH = 0x7FFF
 
       detect { |header| binary_metafile?(header) ? :cgm : nil }
 
@@ -39,21 +41,27 @@ module Claricle
           return false unless header.bytesize >= 2 && element_key(header, 0) == BEGIN_METAFILE
 
           following = next_element_offset(header)
-          following.nil? || following + 2 > header.bytesize ||
-            element_key(header, following) == METAFILE_VERSION
+          following && following + 2 <= header.bytesize && element_key(header, following) == METAFILE_VERSION
         end
 
         # Class and identifier together: the top eleven bits of the word.
-        def element_key(header, offset) = header.byteslice(offset, 2).unpack1("n") >> 5
+        def element_key(header, offset) = header.unpack1("n", offset: offset) >> 5
 
-        # Where the second element starts, or nil for a long-form first
-        # element, whose length is not worth chasing here.
+        # Each long-form partition has a length word and its own pad byte
+        # for odd lengths. Only walk words inside the detector's prefix.
         def next_element_offset(header)
-          length = header.byteslice(0, 2).unpack1("n") & 0x1F
-          return nil if length == LONG_FORM
+          length = header.getbyte(1) & 0x1F
+          return 2 + padded(length) unless length == LONG_FORM
 
-          2 + length + (length.odd? ? 1 : 0)
+          offset = 2
+          while offset + 2 <= header.bytesize
+            word = header.unpack1("n", offset: offset)
+            offset += 2 + padded(word & PARTITION_LENGTH)
+            return offset if word.nobits?(CONTINUATION)
+          end
         end
+
+        def padded(length) = length + (length.odd? ? 1 : 0)
       end
 
       def convert(image, to:)

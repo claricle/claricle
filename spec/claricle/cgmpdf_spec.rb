@@ -111,7 +111,8 @@ RSpec.describe Claricle::Cgmpdf do
 
     it "draws the ellipse, the arcs and the closed arcs" do
       expect(operands_of(result.pdf, "m")).to include([140, 240], [160, 200], [360, 220], [130, 120])
-      expect(keywords(result.pdf).count("f*")).to eq(5)
+      expect(keywords(result.pdf).count("f*")).to eq(4)
+      expect(operands_of(result.pdf, "m")).not_to include([300, 60])
     end
 
     it "closes the pie through its centre" do
@@ -131,6 +132,24 @@ RSpec.describe Claricle::Cgmpdf do
   end
 
   describe "metafiles built in the spec" do
+    { pattern: 2, hatch: 3 }.each do |style, code|
+      it "skips a #{style} interior but keeps the underlying line and visible edge" do
+        octets = builder.metafile(style.to_s, extent: [[0, 0], [100, 100]]) do |cgm|
+          cgm.element(4, 1, builder.points([0, 0], [100, 100]))
+          cgm.element(5, 22, builder.enum(code))
+          cgm.element(5, 30, builder.enum(1))
+          cgm.element(4, 11, builder.points([10, 10], [90, 90]))
+        end
+        result = render(octets)
+
+        expect(keywords(result.pdf) & %w[f f* B B*]).to be_empty
+        expect(operands_of(result.pdf, "m")).to eq([[0, 0], [10, 10]])
+        expect(keywords(result.pdf).count("S")).to eq(2)
+        expect(result.warnings.map(&:code)).to eq([:unsupported_attribute])
+        expect(result.warnings.first.message).to include(style.to_s, "skipped")
+      end
+    end
+
     it "strokes CIRCULAR ARC CENTRE REVERSED clockwise across the angle wrap" do
       octets = builder.new.element(0, 1, builder.string("reversed")).element(1, 1, builder.int(2))
                       .picture("p", extent: [[0, 0], [100, 100]]) do |cgm|
@@ -146,29 +165,31 @@ RSpec.describe Claricle::Cgmpdf do
       expect(keywords(result.pdf).last).to eq("S")
     end
 
-    context "when a small real VDC extent is enlarged to fit the page" do
-      let(:pdf) do
-        extent = [0, 0.00006, 0.00006, 0].pack("g4")
-        line = [0, 0.00006, 0.00003, 0.00003, 0.00006, 0].pack("g6")
-        octets = CgmBuilder.new.element(0, 1, CgmBuilder.string("small")).element(1, 1, CgmBuilder.int(1))
-                           .element(1, 3, CgmBuilder.enum(1)).element(0, 3, CgmBuilder.string("p"))
-                           .element(3, 2, [1, 8, 23].pack("n3")).element(2, 6, extent)
-                           .element(0, 4).element(4, 1, line).element(0, 5).element(0, 2).bytes
-        render(octets).pdf
-      end
+    [0.00006, 0.00004, 2e-9].each do |side|
+      context "when a real VDC square of side #{side} is enlarged to fit the page" do
+        let(:pdf) do
+          extent = [0, side, side, 0].pack("g4")
+          line = [0, side, side / 2, side / 2, side, 0].pack("g6")
+          octets = builder.new.element(0, 1, builder.string("small")).element(1, 1, builder.int(1))
+                          .element(1, 3, builder.enum(1)).element(0, 3, builder.string("p"))
+                          .element(3, 2, [1, 8, 23].pack("n3")).element(2, 6, extent)
+                          .element(0, 4).element(4, 1, line).element(0, 5).element(0, 2).bytes
+          render(octets).pdf
+        end
 
-      it "maps both corners and the midpoint to their positions on the page" do
-        expect(page_of(pdf).media_box).to eq([0, 0, 3, 3])
-        sx, _, _, sy, tx, ty = operands_of(pdf, "cm").first
-        points = operands_of(pdf, "m") + operands_of(pdf, "l")
-        mapped = points.map { |x, y| [((sx * x) + tx).round(4), ((sy * y) + ty).round(4)] }
+        it "maps both corners and the midpoint to their positions on the page" do
+          expect(page_of(pdf).media_box).to eq([0, 0, 3, 3])
+          sx, _, _, sy, tx, ty = operands_of(pdf, "cm").first
+          points = operands_of(pdf, "m") + operands_of(pdf, "l")
+          mapped = points.map { |x, y| [((sx * x) + tx).round(4), ((sy * y) + ty).round(4)] }
 
-        expect(mapped).to eq([[0, 0], [1.5, 1.5], [3, 3]])
-      end
+          expect(mapped).to eq([[0, 0], [1.5, 1.5], [3, 3]])
+        end
 
-      it "keeps the nominal stroke one point wide" do
-        scale = operands_of(pdf, "cm").first.first
-        expect(operands_of(pdf, "w").first.first * scale).to be_within(0.0001).of(1)
+        it "keeps the nominal stroke one point wide" do
+          scale = operands_of(pdf, "cm").first.first
+          expect(operands_of(pdf, "w").first.first * scale).to be_within(0.0001).of(1)
+        end
       end
     end
 
@@ -196,7 +217,7 @@ RSpec.describe Claricle::Cgmpdf do
       expect(operands_of(pdf, "cm")).to eq([[3, 0, 0, 3, 0, 0]])
     end
 
-    it "refuses a real VDC extent whose corners round to the same PDF coordinates" do
+    it "refuses a real VDC extent that would overflow the PDF matrix scale" do
       diagonal = [0, 0, 1e-30, 1e-30].pack("g4")
       octets = CgmBuilder.new.element(0, 1, builder.string("tiny")).element(1, 1, builder.int(1))
                          .element(1, 3, builder.enum(1)).element(0, 3, builder.string("p"))

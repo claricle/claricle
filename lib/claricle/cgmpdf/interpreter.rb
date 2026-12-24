@@ -93,9 +93,7 @@ module Claricle
 
       def area(path, edges)
         style = @attributes.interior_style
-        unless SUPPORTED_INTERIORS.include?(style)
-          warn(:unsupported_attribute, "the #{style} interior style is drawn solid")
-        end
+        warn(:unsupported_attribute, "the #{style} interior is skipped") unless SUPPORTED_INTERIORS.include?(style)
         painter.area(path, @attributes, edges: edges || path)
       end
 
