@@ -15,6 +15,12 @@ module Claricle
       MAX_CONVERT_BYTES = 200 * 1024 * 1024
       private_constant :MAX_CONVERT_BYTES
 
+      # The converter table of a handler that declared no `convert_from`:
+      # GLOBAL READ-ONLY, so that reading it in a worker Ractor never lazily
+      # sets a class ivar (Ractor::IsolationError).
+      EMPTY_CONVERTERS = Ractor.make_shareable({})
+      private_constant :EMPTY_CONVERTERS
+
       def self.included(base) = base.extend(ClassMethods)
 
       module ClassMethods
@@ -29,7 +35,7 @@ module Claricle
           raise ArgumentError, "detect needs a block" unless probe
           raise Error, "#{self} already declared a detector" if @detector
 
-          @detector = probe
+          @detector = shareable_or_self(probe)
         end
 
         def detect_format(header)
@@ -54,12 +60,16 @@ module Claricle
           sources.each do |source|
             raise Error, "#{self} already declared a converter from #{source.inspect}" if converters.key?(source)
 
-            converters[source] = producer
+            @converters = shareable_or_self(converters.merge(source => producer))
           end
         end
 
+        # The `convert_from` producers: { source format => producer }, or
+        # the empty table for a handler that declared none. Declared at load
+        # time and then never lazily built: GLOBAL READ-ONLY, so a worker
+        # Ractor routes an inbound conversion from the same table.
         def converters
-          @converters ||= {}
+          @converters || EMPTY_CONVERTERS
         end
 
         def convert_sources
@@ -72,10 +82,21 @@ module Claricle
         def loss_rules(lost:, kept:)
           raise Error, "#{self} already declared loss rules" if @loss_rule
 
-          @loss_rule = { lost: lost.freeze, kept: kept.freeze }.freeze
+          @loss_rule = shareable_or_self({ lost: lost.freeze, kept: kept.freeze })
         end
 
         attr_reader :loss_rule
+
+        private
+
+        # A GLOBAL READ-ONLY copy of +value+ when it can be isolated, so
+        # every Ractor reads it; +value+ itself otherwise, which keeps the
+        # declaration working and reachable from the main Ractor only.
+        def shareable_or_self(value)
+          Ractor.make_shareable(value)
+        rescue Ractor::IsolationError, ArgumentError
+          value
+        end
       end
 
       # Converts `image` INTO one of this handler's formats, through the

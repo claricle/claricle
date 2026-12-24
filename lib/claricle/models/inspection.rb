@@ -12,12 +12,12 @@ module Claricle
     # and canonical copy together makes the graph accepted during
     # validation exactly the frozen graph stored by the model.
     module Metadata
-      DUPLICATE = ::Object.instance_method(:dup)
-      HASH_BY_IDENTITY = ::Hash.instance_method(:compare_by_identity?)
-      HASH_EMPTY = ::Hash.instance_method(:empty?)
-      HASH_SHIFT = ::Hash.instance_method(:shift)
-      HASH_SIZE = ::Hash.instance_method(:size)
-      STRING_ENCODE = ::String.instance_method(:encode)
+      DUPLICATE = Ractor.make_shareable(::Object.instance_method(:dup))
+      HASH_BY_IDENTITY = Ractor.make_shareable(::Hash.instance_method(:compare_by_identity?))
+      HASH_EMPTY = Ractor.make_shareable(::Hash.instance_method(:empty?))
+      HASH_SHIFT = Ractor.make_shareable(::Hash.instance_method(:shift))
+      HASH_SIZE = Ractor.make_shareable(::Hash.instance_method(:size))
+      STRING_ENCODE = Ractor.make_shareable(::String.instance_method(:encode))
       META_MAX_DEPTH = ::JSON::State.new.max_nesting - 1
       META_SCALARS = [::Integer, ::Float, ::TrueClass, ::FalseClass, ::NilClass].freeze
       private_constant :DUPLICATE, :HASH_BY_IDENTITY, :HASH_EMPTY,

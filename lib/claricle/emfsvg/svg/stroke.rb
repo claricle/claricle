@@ -22,9 +22,9 @@ module Claricle
         END_CAP_BITS = { "butt" => 0x0200, "round" => 0x0000, "square" => 0x0100 }.freeze
         LINE_JOIN_BITS = { "miter" => 0x2000, "round" => 0x0000, "bevel" => 0x1000 }.freeze
         NULL_PEN_WIDTH_SENTINEL = "1px"
-        COSMETIC_DASH_PATTERNS = {
-          1 => [5, 5], 2 => [1, 1], 3 => [5, 5, 1, 5], 4 => [5, 5, 1, 1, 1, 5]
-        }.freeze
+        COSMETIC_DASH_PATTERNS = Ractor.make_shareable(
+          { 1 => [5, 5], 2 => [1, 1], 3 => [5, 5, 1, 5], 4 => [5, 5, 1, 1, 1, 5] }
+        )
         private_constant :COSMETIC_DASH_PATTERNS
 
         attr_reader :paint, :width, :dash_array, :line_cap, :line_join, :miter_limit, :raw_width,

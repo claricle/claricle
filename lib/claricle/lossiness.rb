@@ -34,7 +34,7 @@ module Claricle
     # A source may be a bare BasicObject exposing only reader methods, so a
     # type test must not dispatch a method to it. Same idiom, and the same
     # reason, as models/free_form_hash.rb:28.
-    CORE_INSTANCE = ::Object.instance_method(:is_a?)
+    CORE_INSTANCE = Ractor.make_shareable(::Object.instance_method(:is_a?))
 
     # The exact set REXML::SourceFactory.create_from tests for its IO branch
     # (rexml-3.4.4/lib/rexml/source.rb:42-56). `read` alone is not what it
@@ -52,7 +52,9 @@ module Claricle
     # this same rule object rather than a second hand-copied literal, which
     # would drift silently if either target's loss list is ever revised
     # without the other.
-    POSTSCRIPT_RULE = { lost: %i[gradient clip_path embedded_raster linked_raster], kept: %i[basic_shape] }.freeze
+    POSTSCRIPT_RULE = Ractor.make_shareable(
+      { lost: %i[gradient clip_path embedded_raster linked_raster], kept: %i[basic_shape] }
+    )
 
     # Per target: features measured LOST, and features measured KEPT. A feature
     # in neither is unmeasured, so it yields `unknown`. A single "discards"
@@ -68,11 +70,13 @@ module Claricle
     # Neither loss is on any list above, so both would otherwise read
     # `lossless`. `kept: []` closes that gap the same way this module closes
     # every other one: unmeasured stays `unknown`, never a guessed `lossless`.
-    RULES = {
-      eps: POSTSCRIPT_RULE,
-      ps: POSTSCRIPT_RULE,
-      emf: { lost: %i[gradient clip_path linked_raster], kept: [] }
-    }.freeze
+    RULES = Ractor.make_shareable(
+      {
+        eps: POSTSCRIPT_RULE,
+        ps: POSTSCRIPT_RULE,
+        emf: { lost: %i[gradient clip_path linked_raster], kept: [] }
+      }
+    )
 
     # Derived, so a feature added to any `kept:` list is covered by the prefix
     # guard automatically rather than needing a second list kept in step.
@@ -129,7 +133,7 @@ module Claricle
     # classifies `lossless`, because a `rect` can BEAR character data even
     # though it never renders it. The conclusion holds; that reason did not.
     # No other prefix is allowed.
-    ATTR_ALLOWED_PREFIXED = { "xml" => %w[space lang] }.freeze
+    ATTR_ALLOWED_PREFIXED = Ractor.make_shareable({ "xml" => %w[space lang] })
 
     # An internal subset can make a document mean more than its markup shows:
     # an entity carrying elements, or an ATTLIST default that appears in no
@@ -186,19 +190,23 @@ module Claricle
     # Four NUMBERS. The old `[\d.]+` was a run of digits and dots, not a number
     # grammar, so `. . . .` and `1.2.3 0 10 10` both matched.
     VIEWBOX = /\A\s*#{NUMBER}(?:[\s,]+#{NUMBER}){3}\s*\z/
-    SOLID_COLOUR = Regexp.union(HEX_COLOUR, RGB_COLOUR)
+    # GLOBAL READ-ONLY: Regexp.union builds a mutable Regexp; made
+    # shareable so every Ractor classifies with the same pattern.
+    SOLID_COLOUR = Ractor.make_shareable(Regexp.union(HEX_COLOUR, RGB_COLOUR))
 
     # Attribute name -> the pattern its value must match. One table rather than
     # two name lists plus a special case, following ELEMENTS and ATTR_FEATURES
     # above. A name absent here carries no value we have evidence for.
-    VALUE_RULES = {
-      "fill" => SOLID_COLOUR, "stroke" => SOLID_COLOUR,
-      "width" => NON_NEGATIVE, "height" => NON_NEGATIVE,
-      "x" => SELF_CONTAINED, "y" => SELF_CONTAINED,
-      "x1" => SELF_CONTAINED, "y1" => SELF_CONTAINED,
-      "x2" => SELF_CONTAINED, "y2" => SELF_CONTAINED,
-      "viewBox" => VIEWBOX
-    }.freeze
+    VALUE_RULES = Ractor.make_shareable(
+      {
+        "fill" => SOLID_COLOUR, "stroke" => SOLID_COLOUR,
+        "width" => NON_NEGATIVE, "height" => NON_NEGATIVE,
+        "x" => SELF_CONTAINED, "y" => SELF_CONTAINED,
+        "x1" => SELF_CONTAINED, "y1" => SELF_CONTAINED,
+        "x2" => SELF_CONTAINED, "y2" => SELF_CONTAINED,
+        "viewBox" => VIEWBOX
+      }
+    )
 
     class << self
       # `source` is a String of bytes or an open IO positioned at byte 0.

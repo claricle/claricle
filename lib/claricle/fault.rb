@@ -12,10 +12,16 @@ module Claricle
   # they cannot reach a batch operation, and naming them here would drag
   # `require "thor"` into the library layer.
   module Fault
-    CLASS_OF = ::Object.instance_method(:class)
-    KIND_OF = ::Object.instance_method(:is_a?)
-    MODULE_NAME = ::Module.instance_method(:name)
-    MODULE_TO_S = ::Module.instance_method(:to_s)
+    # GLOBAL READ-ONLY handles to the core readers (the same idiom as
+    # models/base.rb, models/inspection.rb, models/free_form_hash.rb,
+    # lossiness.rb and image.rb). An UnboundMethod is not shareable until
+    # it is made so, and a worker Ractor reading the constant would raise
+    # Ractor::IsolationError; made shareable, `bind_call` works from any
+    # Ractor.
+    CLASS_OF = Ractor.make_shareable(::Object.instance_method(:class))
+    KIND_OF = Ractor.make_shareable(::Object.instance_method(:is_a?))
+    MODULE_NAME = Ractor.make_shareable(::Module.instance_method(:name))
+    MODULE_TO_S = Ractor.make_shareable(::Module.instance_method(:to_s))
     private_constant :CLASS_OF, :KIND_OF, :MODULE_NAME, :MODULE_TO_S
 
     module_function

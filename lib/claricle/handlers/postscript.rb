@@ -142,20 +142,22 @@ module Claricle
       BARE_PART = /\A%%(?:#{Regexp.union(BARE_KEYWORDS)})#{BARE_END}/
       QUERY_PART = /\A%%(?:#{Regexp.union(QUERY_PREFIXES)})/
 
-      OTHER_PART = Regexp.union(
-        ARGUMENT_PART,
-        BARE_PART,
-        QUERY_PART
+      # GLOBAL READ-ONLY: Regexp.union builds a mutable Regexp; made
+      # shareable so a worker Ractor detects with the same patterns.
+      OTHER_PART = Ractor.make_shareable(
+        Regexp.union(ARGUMENT_PART, BARE_PART, QUERY_PART)
       )
 
       # A partial line has no trustworthy end-of-string delimiter. These
       # forms are decisive before its terminator arrives: argument comments
       # once their colon is present, bare comments once real whitespace is
       # present, and either query-family prefix.
-      PARTIAL_OTHER_PART = Regexp.union(
-        ARGUMENT_PART,
-        /\A%%(?:#{Regexp.union(BARE_KEYWORDS)})[\t \r\n]/,
-        QUERY_PART
+      PARTIAL_OTHER_PART = Ractor.make_shareable(
+        Regexp.union(
+          ARGUMENT_PART,
+          /\A%%(?:#{Regexp.union(BARE_KEYWORDS)})[\t \r\n]/,
+          QUERY_PART
+        )
       )
 
       # Enough bytes to decide every structural prefix above. Deriving it

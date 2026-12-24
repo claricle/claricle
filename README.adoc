@@ -461,13 +461,20 @@ vocabularies those models validate against,
 Every piece of state the gem keeps outside an object is one of two things.
 
 Global read-only content -- a format table, a colour keyword, the handlers a
-transformer ships -- is built once, deep-frozen and shared with every Ractor.
-Everything else is context: a cursor, a bounded memo, a registry that
-registration mutates. That lives in `Claricle::Context`, one per Ractor, which
+transformer ships, the handles to the core readers a model binds -- is built
+once, deep-frozen and shared with every Ractor. Everything else is context: a
+cursor, a bounded memo, a registry that registration mutates, the native hub a
+Ractor opened. That lives in `Claricle::Context`, one per Ractor, which
 is what `Claricle.context` hands back. Nothing is written to a class or a
-shared constant after require time, so a worker Ractor can detect, inspect and
-translate; what still stops a conversion short of the finished file is the
-delegates' own class-level state, not this gem's.
+shared constant after require time, so a worker Ractor can detect, inspect,
+check conformance and convert; what still stops a conversion short of the
+finished file is the delegates' own class-level state, not this gem's.
+
+The native hub opens in the main Ractor only, because Fiddle refuses to run in
+a worker Ractor. A worker therefore has no hub: `Claricle.formats` lists no
+hub-only format (`cgm`, `dib`, `qr`), and a pair only the hub covers raises
+`Claricle::UnsupportedFormat` there, exactly as on a machine without the
+library. The pairs the Ruby handlers cover convert in a worker as usual.
 
 The gem autoloads its classes: on Ruby 3.4+ a worker Ractor may autoload a
 constant, earlier rubies raise `Ractor::UnsafeError` (`require by autoload on

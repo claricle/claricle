@@ -140,6 +140,58 @@ RSpec.describe "the Context architecture" do
     ensure
       Claricle::Postsvg::Svg::Element.registry.delete("contextSpec")
     end
+
+    it "shares the core reader handles the model, image and fault paths bind" do
+      # An UnboundMethod is not shareable until it is made so; a worker
+      # Ractor reading one of these constants raised Ractor::IsolationError
+      # before every Image.from_content call (claricle/claricle#155).
+      # Private constants, reached the way the audit reaches them.
+      handles = [
+        Claricle.const_get(:Fault, false).const_get(:CLASS_OF, false),
+        Claricle.const_get(:Fault, false).const_get(:KIND_OF, false),
+        Claricle.const_get(:Fault, false).const_get(:MODULE_NAME, false),
+        Claricle.const_get(:Image, false).const_get(:KIND_OF, false),
+        Claricle.const_get(:Image, false).const_get(:CLASS_OF, false),
+        Claricle.const_get(:Lossiness, false).const_get(:CORE_INSTANCE, false),
+        Claricle::Models.const_get(:Validation, false).const_get(:ARRAY_SIZE, false),
+        Claricle::Models.const_get(:Metadata, false).const_get(:STRING_ENCODE, false),
+        Claricle::Models.const_get(:FreeFormHash, false).const_get(:DUPLICATE, false)
+      ]
+
+      handles.each do |handle|
+        expect(handle).to be_frozen
+        expect(Ractor.shareable?(handle)).to be(true)
+      end
+    end
+
+    it "shares the classifier, handler and step-builder tables" do
+      lossiness = Claricle.const_get(:Lossiness, false)
+      handlers = Claricle.const_get(:Handlers, false)
+      tables = [
+        lossiness.const_get(:RULES, false),
+        lossiness.const_get(:VALUE_RULES, false),
+        lossiness.const_get(:SOLID_COLOUR, false),
+        lossiness.const_get(:ATTR_ALLOWED_PREFIXED, false),
+        handlers.const_get(:PdfArlington, false).const_get(:Kind, false).const_get(:ACCEPTS, false),
+        handlers.const_get(:DscKeywords, false).const_get(:OTHER_PART, false),
+        handlers.const_get(:DscKeywords, false).const_get(:PARTIAL_OTHER_PART, false),
+        handlers.const_get(:Pdf, false).const_get(:MESSAGES, false),
+        Claricle::Emfsvg::Svg::Stroke.const_get(:COSMETIC_DASH_PATTERNS, false),
+        Claricle::Emfsvg::RuntimeSteps.const_get(:STEPS, false)
+      ]
+
+      tables.each do |table|
+        expect(table).to be_frozen
+        expect(Ractor.shareable?(table)).to be(true)
+      end
+    end
+
+    it "answers a handler's empty converter table without building one" do
+      handler = handlers.const_get(:Svg)
+
+      expect(handler.convert_sources).to eq([])
+      expect(Ractor.shareable?(handler.converters)).to be(true)
+    end
   end
 
   describe "context state" do
@@ -227,6 +279,120 @@ RSpec.describe "the Context architecture" do
       png = File.binread(File.expand_path("../fixtures/detector/valid.png", __dir__))
 
       expect(ractor_value(Ractor.new(png) { |bytes| Claricle.detect(bytes) })).to eq(:png)
+    end
+  end
+
+  describe "the hub API inside a worker Ractor" do
+    # Ruby-lane paths only: the native hub opens in the main Ractor (Fiddle
+    # is Ractor-unsafe), so a worker lists no hub-only format and a
+    # hub-only pair answers UnsupportedFormat exactly as on a machine
+    # without the library.
+    let(:svg_path) { File.expand_path("../fixtures/conform/valid.svg", __dir__) }
+    let(:svg) { File.binread(svg_path) }
+    let(:png) { File.binread(File.expand_path("../fixtures/conform/valid.png", __dir__)) }
+    let(:eps) { File.binread(File.expand_path("../fixtures/inspect/basic.eps", __dir__)) }
+
+    def inspect_in_worker(bytes, format)
+      ractor_value(Ractor.new(bytes, format) do |content, source_format|
+        Claricle::Image.from_content(content, format: source_format).inspection
+      end)
+    end
+
+    it "gives a worker Ractor no native hub, whatever the main Ractor found" do
+      main = [Claricle::Native.available?, Claricle::Native.library_path]
+      worker = ractor_value(Ractor.new do
+        [Claricle::Native.available?, Claricle::Native.library]
+      end)
+
+      expect(worker).to eq([false, nil])
+      expect(main.last.nil?).to eq(!main.first)
+    end
+
+    it "lists the Ruby handlers' formats and no hub-only format" do
+      formats = ractor_value(Ractor.new { Claricle.formats })
+
+      expect(formats).to eq(%i[emf eps pdf png ps svg])
+      expect(Claricle.formats).to include(:svg, :pdf)
+    end
+
+    it "answers UnsupportedFormat for a hub-only pair, as without the library" do
+      outcome = ractor_value(Ractor.new(png) do |bytes|
+        Claricle::Image.from_content(bytes, format: :png).convert(to: :dib)
+        "converted"
+      rescue Claricle::UnsupportedFormat => e
+        e.message
+      end)
+
+      expect(outcome).to include("not supported for convert to :dib")
+    end
+
+    it "inspects an SVG, a PNG and an EPS as the main Ractor does" do
+      %i[svg png eps].each do |format|
+        bytes = { svg: svg, png: png, eps: eps }.fetch(format)
+        main = Claricle::Image.from_content(bytes, format: format).inspection
+        worker = inspect_in_worker(bytes, format)
+
+        expect(worker.format).to eq(main.format)
+        expect(worker.parse_status).to eq(main.parse_status)
+        expect(worker.issues.map(&:code)).to eq(main.issues.map(&:code))
+      end
+    end
+
+    it "conforms an SVG: the report and the path predicate" do
+      valid = ractor_value(Ractor.new(svg) do |bytes|
+        Claricle::Image.from_content(bytes, format: :svg).conformance_report.valid
+      end)
+      predicate = ractor_value(Ractor.new(svg_path) { |path| Claricle.conform?(path) })
+
+      expect(valid).to eq(:yes)
+      expect(predicate).to be(true)
+    end
+
+    it "converts SVG to PostScript and EPS to SVG as the main Ractor does" do
+      [[:svg, svg, :ps], [:eps, eps, :svg]].each do |format, bytes, target|
+        main = Claricle::Image.from_content(bytes, format: format).convert(to: target).content
+        worker = ractor_value(Ractor.new(bytes, format, target) do |content, source_format, to|
+          Claricle::Image.from_content(content, format: source_format).convert(to: to).content
+        end)
+
+        expect(worker.bytesize).to eq(main.bytesize)
+        expect(worker).to start_with(main[0, 12])
+      end
+    end
+
+    it "routes an inbound conversion past a handler with no converters" do
+      # The empty converter table is read, never built, in a worker: before
+      # the audit `converters` was `@converters ||= {}`, which raised
+      # Ractor::IsolationError on the first inbound route lookup.
+      sources = ractor_value(Ractor.new do
+        Claricle.const_get(:Handlers).const_get(:Svg).convert_sources
+      end)
+
+      expect(sources).to eq([])
+    end
+
+    it "documents the third-party boundaries: PNG decoding and the EMF native probe" do
+      # eikopixel-png decodes through BinData, which memoizes a class ivar
+      # on first parse, and eikogram-emf selects its native backend through
+      # Gem::Platform.local / Fiddle — both outside this gem. Everything
+      # claricle owns runs in the worker; these two paths wait on those gems.
+      png_outcome = ractor_value(Ractor.new(png) do |bytes|
+        Claricle::Image.from_content(bytes, format: :png).conformance_report.valid
+        "reported"
+      rescue Ractor::IsolationError => e
+        e.message
+      end)
+      emf = File.binread(File.expand_path("../fixtures/image1.emf", __dir__))
+      emf_outcome = ractor_value(Ractor.new(emf) do |bytes|
+        Claricle::Image.from_content(bytes, format: :emf).inspection.format
+        "inspected"
+      rescue Ractor::IsolationError => e
+        e.message
+      end)
+
+      # BinData memoizes its arg processor in a class ivar on first parse.
+      expect(png_outcome).to include("instance variables of classes/modules")
+      expect(emf_outcome).to include("Gem::Platform")
     end
   end
 end

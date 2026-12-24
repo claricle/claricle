@@ -11,13 +11,13 @@ module Claricle
     # assumed: folded back in, RuboCop reports Base at 111 lines against
     # a limit of 100. Dropping the Marshal protocol did not change that.
     module Validation
-      CORE_INSTANCE = ::Object.instance_method(:instance_of?)
-      KIND_OF = ::Object.instance_method(:is_a?)
-      CLASS_OF = ::Object.instance_method(:class)
-      FROZEN = ::Object.instance_method(:frozen?)
-      ARRAY_ELEMENTS = ::Array.instance_method(:each)
-      ARRAY_FIRST = ::Array.instance_method(:first)
-      ARRAY_SIZE = ::Array.instance_method(:size)
+      CORE_INSTANCE = Ractor.make_shareable(::Object.instance_method(:instance_of?))
+      KIND_OF = Ractor.make_shareable(::Object.instance_method(:is_a?))
+      CLASS_OF = Ractor.make_shareable(::Object.instance_method(:class))
+      FROZEN = Ractor.make_shareable(::Object.instance_method(:frozen?))
+      ARRAY_ELEMENTS = Ractor.make_shareable(::Array.instance_method(:each))
+      ARRAY_FIRST = Ractor.make_shareable(::Array.instance_method(:first))
+      ARRAY_SIZE = Ractor.make_shareable(::Array.instance_method(:size))
       private_constant :CORE_INSTANCE, :KIND_OF, :CLASS_OF, :FROZEN,
                        :ARRAY_ELEMENTS, :ARRAY_FIRST, :ARRAY_SIZE
 

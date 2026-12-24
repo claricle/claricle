@@ -316,12 +316,14 @@ module Claricle
       # above, so the number can never drift from the value that produced
       # it -- and there is only ever one deadline, so building the string
       # per call bought nothing but a method and a branch.
-      MESSAGES = {
-        HEADER_CODE => "PDF header is not a valid version declaration",
-        OPEN_CODE => "PDF could not be opened",
-        STRUCTURE_CODE => "PDF structure could not be read",
-        TIMEOUT_CODE => "PDF could not be read within #{DEADLINE_SECONDS} seconds"
-      }.freeze
+      MESSAGES = Ractor.make_shareable(
+        {
+          HEADER_CODE => "PDF header is not a valid version declaration",
+          OPEN_CODE => "PDF could not be opened",
+          STRUCTURE_CODE => "PDF structure could not be read",
+          TIMEOUT_CODE => "PDF could not be read within #{DEADLINE_SECONDS} seconds"
+        }
+      )
 
       # What a `/Version` Name must look like to be believed. Measured,
       # `catalog.value[:Version]` comes back as a Symbol for a Name, but

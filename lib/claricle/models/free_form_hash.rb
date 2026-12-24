@@ -25,9 +25,9 @@ module Claricle
     # that container without invoking virtual traversal. `Inspection`
     # owns and validates the complete graph before sealing it.
     class FreeFormHash < Lutaml::Model::Type::Hash
-      CORE_INSTANCE = ::Object.instance_method(:instance_of?)
-      CLASS_OF = ::Object.instance_method(:class)
-      DUPLICATE = ::Object.instance_method(:dup)
+      CORE_INSTANCE = Ractor.make_shareable(::Object.instance_method(:instance_of?))
+      CLASS_OF = Ractor.make_shareable(::Object.instance_method(:class))
+      DUPLICATE = Ractor.make_shareable(::Object.instance_method(:dup))
       private_constant :CORE_INSTANCE, :CLASS_OF, :DUPLICATE
 
       # lutaml's `hash_type?` compares the class EXACTLY, so a subclass

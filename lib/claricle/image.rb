@@ -35,8 +35,8 @@ module Claricle
   class Image
     attr_reader :format, :path
 
-    KIND_OF = ::Object.instance_method(:is_a?)
-    CLASS_OF = ::Object.instance_method(:class)
+    KIND_OF = Ractor.make_shareable(::Object.instance_method(:is_a?))
+    CLASS_OF = Ractor.make_shareable(::Object.instance_method(:class))
     private_constant :KIND_OF, :CLASS_OF
 
     class << self
