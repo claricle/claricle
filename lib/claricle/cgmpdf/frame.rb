@@ -43,8 +43,8 @@ module Claricle
         @vdc_precision = 4 + [Math.log10(@scale).ceil, 0].max
         raise Error, "the VDC extent vanishes at PDF coordinate precision" if collapsed?
 
-        @width = Cgmpdf.number(extent_width * @scale)
-        @height = Cgmpdf.number(extent_height * @scale)
+        @width = Numbers.round(extent_width * @scale)
+        @height = Numbers.round(extent_height * @scale)
       end
 
       def media_box = [0, 0, width, height]
@@ -61,7 +61,7 @@ module Claricle
       def matrix
         sx = axis_scale(width, @x1, @x2)
         sy = axis_scale(height, @y1, @y2)
-        [sx, 0, 0, sy, Cgmpdf.number(-@x1 * sx), Cgmpdf.number(-@y1 * sy)]
+        [sx, 0, 0, sy, Numbers.round(-@x1 * sx), Numbers.round(-@y1 * sy)]
       end
 
       # A line or edge width in VDC units. A scaled width is a multiple of a

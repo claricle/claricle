@@ -36,7 +36,7 @@ module Claricle
       def apply(identifier, parameters)
         if WIDTHS.include?(identifier) && parameters.value.negative?
           public_send(SETTERS.fetch(identifier), parameters.with(value: 0))
-          return "a negative width of #{Cgmpdf.number(parameters.value)} is drawn as zero"
+          return "a negative width of #{Numbers.round(parameters.value)} is drawn as zero"
         end
 
         public_send(SETTERS.fetch(identifier), parameters)

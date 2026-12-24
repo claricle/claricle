@@ -40,7 +40,7 @@ module Claricle
       def direct(components, bits)
         minimum, maximum = @extent || [[0] * 3, [(1 << bits) - 1] * 3]
         components.zip(minimum, maximum).map do |value, low, high|
-          high == low ? 0 : Cgmpdf.number(((value - low).to_f / (high - low)).clamp(0.0, 1.0))
+          high == low ? 0 : Numbers.round(((value - low).to_f / (high - low)).clamp(0.0, 1.0))
         end
       end
     end
