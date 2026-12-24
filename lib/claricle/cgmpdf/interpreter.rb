@@ -14,7 +14,6 @@ module Claricle
       BEGIN_PICTURE_BODY = 4
       SCALING_MODE = 1
       BACKGROUND_COLOUR = 7
-      COLOUR_VALUE_EXTENT = 9
       COLOUR_TABLE = 34
       # LINE TYPE and EDGE TYPE; type 1 is the solid line drawn anyway.
       LINE_TYPES = [2, 27].freeze
@@ -32,11 +31,12 @@ module Claricle
         @attributes = Attributes.new
         @palette = Palette.new
         @primitives = Primitives.new(state)
+        @descriptor = MetafileDescriptor.new(state: state, palette: @palette, warnings: warnings)
       end
 
       def element(element, in_picture:)
         @element = element
-        return metafile_descriptor if element.element_class == 1
+        return @descriptor.element(element) if element.element_class == 1
         return unless in_picture
         return dispatch unless element.decode_error && !own_octets?
 
@@ -59,10 +59,6 @@ module Claricle
         when 5 then attribute
         else unsupported unless silent?
         end
-      end
-
-      def metafile_descriptor
-        @palette.extent!(*reader.colour_extent) if @element.identifier == COLOUR_VALUE_EXTENT
       end
 
       def picture_descriptor
@@ -110,7 +106,10 @@ module Claricle
 
       def attribute
         identifier = @element.identifier
-        return @attributes.apply(identifier, @element.parameters) if Attributes.handles?(identifier)
+        if Attributes.handles?(identifier)
+          correction = @attributes.apply(identifier, @element.parameters)
+          return correction && warn(:malformed_metafile, correction)
+        end
         return colour_table if identifier == COLOUR_TABLE
         return line_type if LINE_TYPES.include?(identifier)
 

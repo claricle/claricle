@@ -148,6 +148,24 @@ RSpec.describe Claricle::Cgmpdf do
       expect(page_of(render(octets).pdf).media_box).to eq([0, 0, 720, 360])
     end
 
+    # The diagonal of the VDC extent must end on the page's upper-right
+    # corner, however many decimals the scale needs.
+    {
+      "a small metric factor" => [30_000, ->(cgm) { cgm.element(2, 1, builder.enum(1) + builder.real(0.001)) }],
+      "the largest 16-bit extent" => [32_767, nil]
+    }.each do |label, (side, descriptor)|
+      it "maps the VDC extent exactly onto the page with #{label}" do
+        octets = builder.metafile("fit", extent: [[0, 0], [side, side]], descriptor: descriptor) do |cgm|
+          cgm.element(4, 1, builder.points([0, 0], [side, side]))
+        end
+        pdf = render(octets).pdf
+        width = page_of(pdf).media_box[2]
+        scale = operands_of(pdf, "cm").first.first
+
+        expect(side * scale).to be_within(0.001).of(width)
+      end
+    end
+
     it "paints the background colour under the picture" do
       background = ->(cgm) { cgm.element(2, 7, builder.direct_colour(0, 0, 255)) }
       octets = builder.metafile("background", extent: [[0, 0], [50, 50]], descriptor: background)
@@ -156,16 +174,45 @@ RSpec.describe Claricle::Cgmpdf do
       expect(operators(pdf).first(3)).to eq([["rg", [0, 0, 1]], ["re", [0, 0, 50, 50]], ["f", []]])
     end
 
-    it "scales direct colour by the COLOUR VALUE EXTENT" do
+    # ISO/IEC 8632-3 numbers class 1 as 8 COLOUR INDEX PRECISION, 9 MAXIMUM
+    # COLOUR INDEX, 10 COLOUR VALUE EXTENT.
+    it "scales direct colour by the COLOUR VALUE EXTENT, after a MAXIMUM COLOUR INDEX" do
       octets = CgmBuilder.new.element(0, 1, builder.string("extent")).element(1, 1, builder.int(1))
-                         .element(1, 9, builder.direct_colour(0, 0, 0) + builder.direct_colour(100, 100, 100))
+                         .element(1, 9, builder.index_colour(255))
+                         .element(1, 10, builder.direct_colour(0, 0, 0) + builder.direct_colour(100, 100, 100))
                          .picture("p", extent: [[0, 0], [10, 10]],
                                        descriptor: ->(cgm) { cgm.element(2, 2, builder.enum(1)) }) do |cgm|
         cgm.element(5, 4, builder.direct_colour(50, 100, 0))
         cgm.element(4, 1, builder.points([0, 0], [10, 10]))
       end.element(0, 2).bytes
+      result = render(octets)
 
-      expect(operands_of(render(octets).pdf, "RG")).to eq([[0.5, 1, 0]])
+      expect(operands_of(result.pdf, "RG")).to eq([[0.5, 1, 0]])
+      expect(result.warnings).to be_empty
+    end
+
+    it "reports METAFILE DEFAULTS REPLACEMENT, whose defaults are not applied" do
+      line_width = [(5 << 12) | (3 << 5) | 4].pack("n") + builder.real(5)
+      octets = CgmBuilder.new.element(0, 1, builder.string("defaults")).element(1, 1, builder.int(1))
+                         .element(1, 12, line_width)
+                         .picture("p", extent: [[0, 0], [10, 10]]) do |cgm|
+        cgm.element(4, 1, builder.points([0, 0], [10, 10]))
+      end.element(0, 2).bytes
+
+      expect(render(octets).warnings.map { |warning| [warning.code, warning.element] })
+        .to eq([[:unsupported_element, "METAFILE DEFAULTS REPLACEMENT"]])
+    end
+
+    it "draws a negative line width as zero and reports it" do
+      octets = builder.metafile("negative", extent: [[0, 0], [100, 100]]) do |cgm|
+        cgm.element(5, 3, builder.real(-3))
+        cgm.element(4, 1, builder.points([0, 0], [100, 100]))
+      end
+      result = render(octets)
+
+      expect(operands_of(result.pdf, "w")).to eq([[0]])
+      expect(result.warnings.map { |warning| [warning.code, warning.element] })
+        .to eq([[:malformed_metafile, "LINE WIDTH"]])
     end
 
     it "reports an element whose parameters do not decode and draws the rest" do

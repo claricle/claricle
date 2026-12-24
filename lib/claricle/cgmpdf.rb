@@ -19,6 +19,7 @@ module Claricle
     autoload :Frame, "claricle/cgmpdf/frame"
     autoload :Geometry, "claricle/cgmpdf/geometry"
     autoload :Interpreter, "claricle/cgmpdf/interpreter"
+    autoload :MetafileDescriptor, "claricle/cgmpdf/metafile_descriptor"
     autoload :Painter, "claricle/cgmpdf/painter"
     autoload :Palette, "claricle/cgmpdf/palette"
     autoload :Path, "claricle/cgmpdf/path"
@@ -28,8 +29,8 @@ module Claricle
 
     # The public surface is `to_pdf`, `Result`, `Warning` and `Error`; the
     # pieces of the renderer are free to change.
-    private_constant :Arcs, :Attributes, :Frame, :Geometry, :Interpreter, :Painter, :Palette,
-                     :Path, :Primitives, :RawReader, :Renderer
+    private_constant :Arcs, :Attributes, :Frame, :Geometry, :Interpreter, :MetafileDescriptor, :Painter,
+                     :Palette, :Path, :Primitives, :RawReader, :Renderer
 
     # Binary metafile octets in, a {Result} out: the PDF bytes and the
     # warnings for what was not drawn. The same octets always give the same

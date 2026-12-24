@@ -13,6 +13,8 @@ module Claricle
         23 => :fill_colour=, 28 => :edge_width=, 29 => :edge_colour=,
         30 => :edge_visibility=
       }.freeze
+      # LINE WIDTH and EDGE WIDTH.
+      WIDTHS = [3, 28].freeze
 
       attr_accessor :line_width, :line_colour, :fill_colour, :edge_width, :edge_colour
       attr_reader :interior_style
@@ -28,8 +30,17 @@ module Claricle
 
       def self.handles?(identifier) = SETTERS.key?(identifier)
 
+      # Sets the attribute. Returns why the value had to be corrected, or nil:
+      # a line or edge width below zero is drawn as zero, since a PDF line
+      # width cannot be negative (ISO 32000-1, 8.4.3.2).
       def apply(identifier, parameters)
+        if WIDTHS.include?(identifier) && parameters.value.negative?
+          public_send(SETTERS.fetch(identifier), parameters.with(value: 0))
+          return "a negative width of #{Cgmpdf.number(parameters.value)} is drawn as zero"
+        end
+
         public_send(SETTERS.fetch(identifier), parameters)
+        nil
       end
 
       def interior_style=(parameters)

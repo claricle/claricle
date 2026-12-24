@@ -13,6 +13,8 @@ module Claricle
     class Frame
       POINTS_PER_MM = 72.0 / 25.4
       MAX_PAGE = 14_400.0
+      # The page matrix keeps this many significant digits.
+      SIGNIFICANT_DIGITS = 8
       # The extents ISO/IEC 8632-1 gives VDC when a picture declares none.
       DEFAULT_EXTENTS = {
         integer: [0, 0, 32_767, 32_767],
@@ -41,11 +43,15 @@ module Claricle
 
       def media_box = [0, 0, width, height]
 
-      # The page matrix that takes VDC to points.
+      # The page matrix that takes VDC to points. Its scales come from the
+      # page size as written, not from the unrounded scale, and keep eight
+      # significant digits rather than four decimals: a small scale such as
+      # 0.0028346 written as 0.0028 would draw the extent 1.2% short of its
+      # page, and 0.0029 2.3% past it.
       def matrix
-        sx = @scale * (@x2 <=> @x1)
-        sy = @scale * (@y2 <=> @y1)
-        [sx, 0, 0, sy, -@x1 * sx, -@y1 * sy].map { |value| Cgmpdf.number(value) }
+        sx = axis_scale(width, @x1, @x2)
+        sy = axis_scale(height, @y1, @y2)
+        [sx, 0, 0, sy, Cgmpdf.number(-@x1 * sx), Cgmpdf.number(-@y1 * sy)]
       end
 
       # A line or edge width in VDC units. A scaled width is a multiple of a
@@ -65,6 +71,18 @@ module Claricle
       def nominal_width = 1.0 / @scale
 
       private
+
+      # Points per VDC unit along one axis, signed by the axis direction.
+      def axis_scale(size, from, to)
+        significant(size.fdiv((to - from).abs) * (to <=> from))
+      end
+
+      def significant(value)
+        return 0 if value.zero?
+
+        rounded = value.round(SIGNIFICANT_DIGITS - 1 - Math.log10(value.abs).floor)
+        rounded == rounded.to_i ? rounded.to_i : rounded
+      end
 
       def fit(scale)
         sides = [extent_width, extent_height]
