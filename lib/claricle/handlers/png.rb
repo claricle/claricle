@@ -3,6 +3,7 @@
 require "zlib"
 
 require_relative "base"
+require_relative "hub_convert"
 require_relative "../models/inspection"
 require_relative "../models/issue"
 require_relative "../models/location"
@@ -43,6 +44,8 @@ module Claricle
     # runs conformance checks along the way, so `inspect` would mean
     # "conforms" for PNG and "metadata" for every other format (D17).
     class Png < Base
+      include HubConvert
+
       formats :png
 
       # IHDR is a fixed 13-byte layout in the PNG spec: two 4-byte

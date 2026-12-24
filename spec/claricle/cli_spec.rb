@@ -641,25 +641,58 @@ RSpec.describe Claricle::Cli::Runner do
     # claim conform and convert; pdf and png claim conform only (no vectory
     # class to convert through); eps and ps claim convert only (no
     # conformance_report override, item 04 gave them a real convert edge).
+    # When the native hub lane is loadable, pdf and png gain convert, and
+    # the hub-only formats (cgm, dib, qr) appear with convert only.
     it "claims conform and convert only where a handler implements them" do
-      expect { described_class.run(["formats"]) }
-        .to output("emf\tinspect, conform, convert\neps\tinspect, convert\n" \
-                   "pdf\tinspect, conform\npng\tinspect, conform\n" \
-                   "ps\tinspect, convert\nsvg\tinspect, conform, convert\n").to_stdout
+      expected =
+        if Claricle::Native.available?
+          "cgm\tconvert\ndib\tconvert\nemf\tinspect, conform, convert\n" \
+            "eps\tinspect, convert\npdf\tinspect, conform, convert\n" \
+            "png\tinspect, conform, convert\nps\tinspect, convert\n" \
+            "qr\tconvert\nsvg\tinspect, conform, convert\n"
+        else
+          "emf\tinspect, conform, convert\neps\tinspect, convert\n" \
+            "pdf\tinspect, conform\npng\tinspect, conform\n" \
+            "ps\tinspect, convert\nsvg\tinspect, conform, convert\n"
+        end
+      expect { described_class.run(["formats"]) }.to output(expected).to_stdout
     end
 
     it "emits a fixed row shape under --json" do
-      emf = %({"format":"emf","inspect":true,"conform":true,"convert":true,) +
-            %("convert_to":["svg","eps","ps"]})
-      eps = %({"format":"eps","inspect":true,"conform":false,"convert":true,) +
-            %("convert_to":["svg","emf","ps"]})
-      pdf = %({"format":"pdf","inspect":true,"conform":true,"convert":false,"convert_to":[]})
-      png = %({"format":"png","inspect":true,"conform":true,"convert":false,"convert_to":[]})
-      ps = %({"format":"ps","inspect":true,"conform":false,"convert":true,) +
-           %("convert_to":["svg","emf","eps"]})
-      svg = %({"format":"svg","inspect":true,"conform":true,"convert":true,) +
-            %("convert_to":["eps","ps","emf"]})
-      expected = "[#{[emf, eps, pdf, png, ps, svg].join(",")}]\n"
+      expected =
+        if Claricle::Native.available?
+          cgm = %({"format":"cgm","inspect":false,"conform":false,"convert":true,) +
+                %("convert_to":["svg","emf","pdf","ps","png","dib","qr"]})
+          dib = %({"format":"dib","inspect":false,"conform":false,"convert":true,) +
+                %("convert_to":["png","qr"]})
+          emf = %({"format":"emf","inspect":true,"conform":true,"convert":true,) +
+                %("convert_to":["svg","eps","ps","cgm","pdf","png","dib","qr"]})
+          eps = %({"format":"eps","inspect":true,"conform":false,"convert":true,) +
+                %("convert_to":["svg","emf","ps","cgm","pdf","png","dib","qr"]})
+          pdf = %({"format":"pdf","inspect":true,"conform":true,"convert":true,) +
+                %("convert_to":["svg","emf","cgm","ps","png","dib","qr"]})
+          png = %({"format":"png","inspect":true,"conform":true,"convert":true,) +
+                %("convert_to":["dib","qr"]})
+          ps = %({"format":"ps","inspect":true,"conform":false,"convert":true,) +
+               %("convert_to":["svg","emf","eps","cgm","pdf","png","dib","qr"]})
+          qr = %({"format":"qr","inspect":false,"conform":false,"convert":true,) +
+               %("convert_to":["svg","emf","cgm","pdf","ps","png","dib"]})
+          svg = %({"format":"svg","inspect":true,"conform":true,"convert":true,) +
+                %("convert_to":["eps","ps","emf","cgm","pdf","png","dib","qr"]})
+          "[#{[cgm, dib, emf, eps, pdf, png, ps, qr, svg].join(",")}]\n"
+        else
+          emf = %({"format":"emf","inspect":true,"conform":true,"convert":true,) +
+                %("convert_to":["svg","eps","ps"]})
+          eps = %({"format":"eps","inspect":true,"conform":false,"convert":true,) +
+                %("convert_to":["svg","emf","ps"]})
+          pdf = %({"format":"pdf","inspect":true,"conform":true,"convert":false,"convert_to":[]})
+          png = %({"format":"png","inspect":true,"conform":true,"convert":false,"convert_to":[]})
+          ps = %({"format":"ps","inspect":true,"conform":false,"convert":true,) +
+               %("convert_to":["svg","emf","eps"]})
+          svg = %({"format":"svg","inspect":true,"conform":true,"convert":true,) +
+                %("convert_to":["eps","ps","emf"]})
+          "[#{[emf, eps, pdf, png, ps, svg].join(",")}]\n"
+        end
 
       expect { described_class.run(["formats", "--json"]) }.to output(expected).to_stdout
     end

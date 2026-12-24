@@ -195,6 +195,13 @@ This is a derived fact, not a hand-maintained value -- `formats` reads
 it off the handler classes actually loaded (see "Architecture" below),
 so it cannot advertise an operation that does not run.
 
+When the `eikogram-svg` gem ships a claricle-ffi library with the hub
+conversion family (`Claricle::Native.available?`), `formats` also lists
+the hub-only formats CGM, DIB and QR, and every format's `convert_to`
+includes the hub's matrix targets. The transcript above shows a build
+without that library; the Ruby handlers' own pairs are unchanged either
+way.
+
 === Checking conformance
 
 The generic check is format-specific: PNG validates its chunk stream,
@@ -435,13 +442,15 @@ lib/claricle/
 The public surface is `Claricle.detect`, `Claricle.conform?`,
 `Claricle.conformance_report`, `Claricle.conformance_batch`,
 `Claricle.convert`, `Claricle.convert_batch`, `Claricle.context`,
+`Claricle.formats`,
 `Claricle::Context`,
 `Claricle::Image`,
 `Claricle::BatchResult`,
 `Claricle::Cli` (including `Cli::Runner` and `Runner::Status`),
 `Claricle::Backends` (the conversion glue), the absorbed transformer
 namespaces `Claricle::Emfsvg` and `Claricle::Postsvg`,
-`Claricle::VERSION`, the error classes, the model classes
+`Claricle::VERSION`, `Claricle::Native` (the optional native hub
+conversion lane), the error classes, the model classes
 `Models::BatchError`, `Models::BatchItem`, `Models::FormatCapability`,
 `Models::Inspection`, `Models::Issue`, `Models::Location` and `Models::Report`, and the two
 vocabularies those models validate against,

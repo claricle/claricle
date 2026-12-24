@@ -3,6 +3,7 @@
 require "timeout"
 
 require_relative "base"
+require_relative "hub_convert"
 require_relative "../models/inspection"
 require_relative "../models/issue"
 require_relative "../models/report"
@@ -76,6 +77,8 @@ module Claricle
     # This handler implements `conform` only. `inspect` for PDF is a
     # different unit of work.
     class Pdf < Base
+      include HubConvert
+
       formats :pdf
 
       profiles(*PdfProfiles.profiles)

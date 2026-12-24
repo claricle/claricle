@@ -7,6 +7,7 @@ require_relative "../support/pdf_builder"
 RSpec.describe "Claricle::Registry" do
   registry = Claricle.const_get(:Registry)
   base = Claricle.const_get(:Handlers).const_get(:Base)
+  hub = Claricle::Native.available?
 
   # Real subclasses, never doubles: the map derives from supported_formats,
   # so a double would prove nothing about the derivation.
@@ -23,13 +24,16 @@ RSpec.describe "Claricle::Registry" do
       handlers = Claricle.const_get(:Handlers)
 
       expect(registry.const_get(:HANDLER_CLASSES))
-        .to eq([handlers.const_get(:Metafile), handlers.const_get(:Pdf),
+        .to eq([handlers.const_get(:Cgm), handlers.const_get(:Dib),
+                handlers.const_get(:Metafile), handlers.const_get(:Pdf),
                 handlers.const_get(:Png), handlers.const_get(:Postscript),
-                handlers.const_get(:Svg)])
+                handlers.const_get(:Qr), handlers.const_get(:Svg)])
     end
 
     it "exposes exactly the formats those handlers declare" do
-      expect(registry.formats).to eq(%i[emf eps pdf png ps svg])
+      formats = %i[emf eps pdf png ps svg]
+      formats = %i[cgm dib emf eps pdf png ps qr svg] if hub
+      expect(registry.formats).to eq(formats)
     end
 
     # Ownership, not membership: a format list alone would pass a handler
@@ -37,26 +41,33 @@ RSpec.describe "Claricle::Registry" do
     it "maps each format to its owning handler" do
       handlers = Claricle.const_get(:Handlers)
 
+      expect(registry.handler_for(:cgm)).to be(handlers.const_get(:Cgm))
+      expect(registry.handler_for(:dib)).to be(handlers.const_get(:Dib))
       expect(registry.handler_for(:emf)).to be(handlers.const_get(:Metafile))
       expect(registry.handler_for(:eps)).to be(handlers.const_get(:Postscript))
       expect(registry.handler_for(:pdf)).to be(handlers.const_get(:Pdf))
       expect(registry.handler_for(:png)).to be(handlers.const_get(:Png))
       expect(registry.handler_for(:ps)).to be(handlers.const_get(:Postscript))
+      expect(registry.handler_for(:qr)).to be(handlers.const_get(:Qr))
       expect(registry.handler_for(:svg)).to be(handlers.const_get(:Svg))
     end
 
     # Derived, so it cannot advertise an operation still on Base. emf, pdf
     # and png all implement conform (item 03); emf, eps, ps and svg all now
-    # have a real convert edge (item 04); pdf and png have no vectory class
-    # to convert through, and eps/ps have no conformance_report override --
-    # these rows are what prove this is not just "always [:inspect]".
+    # have a real convert edge (item 04); pdf and png gain the native hub
+    # convert lane when the hub library is loadable, and the hub-only formats
+    # (cgm, dib, qr) convert only then -- these rows are what prove this is
+    # not just "always [:inspect]".
     it "reports only the capabilities each handler has implemented" do
       expect(registry.capabilities_for(:emf)).to eq(%i[inspect conform convert])
       expect(registry.capabilities_for(:eps)).to eq(%i[inspect convert])
-      expect(registry.capabilities_for(:pdf)).to eq(%i[inspect conform])
-      expect(registry.capabilities_for(:png)).to eq(%i[inspect conform])
+      expect(registry.capabilities_for(:pdf)).to eq(hub ? %i[inspect conform convert] : %i[inspect conform])
+      expect(registry.capabilities_for(:png)).to eq(hub ? %i[inspect conform convert] : %i[inspect conform])
       expect(registry.capabilities_for(:ps)).to eq(%i[inspect convert])
       expect(registry.capabilities_for(:svg)).to eq(%i[inspect conform convert])
+      %i[cgm dib qr].each do |format|
+        expect(registry.capabilities_for(format)).to eq(hub ? %i[convert] : [])
+      end
     end
 
     # Derived from the handler, same as capabilities_for -- emf declares
@@ -64,12 +75,30 @@ RSpec.describe "Claricle::Registry" do
     # postscript.rb declares the union :svg, :emf, :eps, :ps for BOTH eps and
     # ps (one class owns both formats), so convert_targets_for subtracts the
     # image's own format (registry.rb) -- :eps sees :svg/:emf/:ps, never :eps.
+    # With the native hub lane loadable, the hub's matrix adds its targets
+    # after the declared ones.
     it "reports each handler's declared convert targets" do
-      expect(registry.convert_targets_for(:emf)).to eq(%i[svg eps ps])
-      expect(registry.convert_targets_for(:eps)).to eq(%i[svg emf ps])
-      expect(registry.convert_targets_for(:png)).to eq([])
-      expect(registry.convert_targets_for(:ps)).to eq(%i[svg emf eps])
-      expect(registry.convert_targets_for(:svg)).to eq(%i[eps ps emf])
+      if hub
+        expect(registry.convert_targets_for(:emf)).to eq(%i[svg eps ps cgm pdf png dib qr])
+        expect(registry.convert_targets_for(:eps)).to eq(%i[svg emf ps cgm pdf png dib qr])
+        expect(registry.convert_targets_for(:png)).to eq(%i[dib qr])
+        expect(registry.convert_targets_for(:ps)).to eq(%i[svg emf eps cgm pdf png dib qr])
+        expect(registry.convert_targets_for(:svg)).to eq(%i[eps ps emf cgm pdf png dib qr])
+        expect(registry.convert_targets_for(:pdf)).to eq(%i[svg emf cgm ps png dib qr])
+        expect(registry.convert_targets_for(:cgm)).to eq(%i[svg emf pdf ps png dib qr])
+        expect(registry.convert_targets_for(:dib)).to eq(%i[png qr])
+        expect(registry.convert_targets_for(:qr)).to eq(%i[svg emf cgm pdf ps png dib])
+      else
+        expect(registry.convert_targets_for(:emf)).to eq(%i[svg eps ps])
+        expect(registry.convert_targets_for(:eps)).to eq(%i[svg emf ps])
+        expect(registry.convert_targets_for(:png)).to eq([])
+        expect(registry.convert_targets_for(:ps)).to eq(%i[svg emf eps])
+        expect(registry.convert_targets_for(:svg)).to eq(%i[eps ps emf])
+        expect(registry.convert_targets_for(:pdf)).to eq([])
+        expect(registry.convert_targets_for(:cgm)).to eq([])
+        expect(registry.convert_targets_for(:dib)).to eq([])
+        expect(registry.convert_targets_for(:qr)).to eq([])
+      end
     end
   end
 
@@ -229,7 +258,8 @@ RSpec.describe "Claricle::Registry" do
       ok, output, stderr = run.call('require "claricle/registry"; ' \
                                     "print Claricle.const_get(:Registry).formats.inspect")
       expect(ok).to be(true), "subprocess failed: #{output}\nSTDERR: #{stderr}"
-      expect(output).to eq("[:emf, :eps, :pdf, :png, :ps, :svg]")
+      expected = hub ? "[:cgm, :dib, :emf, :eps, :pdf, :png, :ps, :qr, :svg]" : "[:emf, :eps, :pdf, :png, :ps, :svg]"
+      expect(output).to eq(expected)
     end
 
     it "loads the PostScript delegate only when an inspection needs it" do
