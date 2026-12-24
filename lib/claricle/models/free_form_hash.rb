@@ -2,6 +2,8 @@
 
 require "lutaml/model"
 
+require_relative "../core_call"
+
 module Claricle
   module Models
     # A Hash attribute for a plain JSON data graph.
@@ -25,11 +27,6 @@ module Claricle
     # that container without invoking virtual traversal. `Inspection`
     # owns and validates the complete graph before sealing it.
     class FreeFormHash < Lutaml::Model::Type::Hash
-      CORE_INSTANCE = ::Object.instance_method(:instance_of?)
-      CLASS_OF = ::Object.instance_method(:class)
-      DUPLICATE = ::Object.instance_method(:dup)
-      private_constant :CORE_INSTANCE, :CLASS_OF, :DUPLICATE
-
       # lutaml's `hash_type?` compares the class EXACTLY, so a subclass
       # is not recognised as a hash and the value arrives wrapped in an
       # instance of this type rather than as a bare Hash.
@@ -37,8 +34,8 @@ module Claricle
         return super if Lutaml::Model::Utils.uninitialized?(value)
         return nil if value.nil?
 
-        value = value.value if CORE_INSTANCE.bind_call(value, self)
-        refuse(value) unless CORE_INSTANCE.bind_call(value, ::Hash)
+        value = value.value if CoreCall.call(::Object, :instance_of?, value, self)
+        refuse(value) unless CoreCall.call(::Object, :instance_of?, value, ::Hash)
 
         copy(value)
       end
@@ -55,12 +52,12 @@ module Claricle
       end
 
       def self.copy(value)
-        DUPLICATE.bind_call(value)
+        CoreCall.call(::Object, :dup, value)
       end
       private_class_method :copy
 
       def self.refuse(value)
-        got = CLASS_OF.bind_call(value)
+        got = CoreCall.call(::Object, :class, value)
         raise Lutaml::Model::ValidationError,
               [TypeError.new("meta expects core JSON values under String keys, got #{got}")]
       end

@@ -1,4 +1,5 @@
 # frozen_string_literal: true
+require_relative "../../../compat"
 
 module Claricle
   module Postsvg
@@ -307,7 +308,7 @@ module Claricle
           end
 
           def provider_outline_run(name, text)
-            require "fontisan"
+            Compat.require_delegate("fontisan")
             @provider_fonts ||= {}
             font = @provider_fonts[name] ||= read_provider_font(name)
             return unless font
@@ -321,7 +322,7 @@ module Claricle
             bytes = options.font_provider.call(name)
             return unless bytes
 
-            require "stringio"
+            Compat.require_delegate("stringio")
             type = case bytes.byteslice(0, 4)
                    when "OTTO" then Fontisan::OpenTypeFont
                    when "\x00\x01\x00\x00", "true" then Fontisan::TrueTypeFont
@@ -347,7 +348,7 @@ module Claricle
           end
 
           def load_outline_font(path)
-            require "fontisan"
+            Compat.require_delegate("fontisan")
             @outline_fonts ||= {}
             @outline_fonts[path] ||= read_outline_font(path)
           end

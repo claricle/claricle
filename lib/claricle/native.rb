@@ -23,6 +23,14 @@ module Claricle
   # unavailable and the gem keeps its existing Ruby conversion handlers. A
   # library that exists but fails to load raises {NativeError}.
   #
+  # Ractor contract: the hub opens in the MAIN Ractor only. Fiddle is
+  # Ractor-unsafe (`Fiddle::Handle.new` raises Ractor::UnsafeError outside
+  # the main Ractor), so a worker Ractor never probes: {Native.library}
+  # answers nil there, `Claricle::Registry.formats` lists no hub-only
+  # format and a hub-only conversion raises {UnsupportedFormat} exactly as
+  # on a machine without the library — the Ruby handlers keep carrying
+  # every pair they cover.
+  #
   # Binding decision (vectory-rs/crates/claricle-ffi/README.md): Fiddle +
   # cdylib with caller-allocated output buffers — zero runtime gem
   # dependencies, the svgpng-precedent convention.
@@ -266,22 +274,22 @@ module Claricle
         packaged if packaged && File.file?(packaged)
       end
 
-      # Whether a loadable hub library exists in this process. A file that
-      # fails to load raises; a genuinely missing library — or one without the
-      # hub symbols — answers false.
+      # Whether a loadable hub library exists in this Ractor. A file that
+      # fails to load raises; a genuinely missing library — or a worker
+      # Ractor, which cannot open one — answers false.
       def available?
         !library.nil?
       end
 
       # This Ractor's Library, or nil when none (or no hub family) exists.
       # The probe is CONTEXT, because a Fiddle handle cannot be shared —
-      # each Ractor loads its own. Specs use reset!.
+      # each Ractor loads its own — and it runs in the main Ractor only
+      # (see the module's Ractor contract). Specs use reset!.
       def library
         context = Claricle.context
         return context[LIBRARY_KEY] if context.key?(LIBRARY_KEY)
 
-        path = library_path
-        context.store(LIBRARY_KEY, path.nil? ? nil : Library.open(path))
+        context.store(LIBRARY_KEY, Ractor.current == Ractor.main ? open_library : nil)
       end
 
       # The format names the loaded hub library lists, or nil when unavailable.
@@ -301,6 +309,12 @@ module Claricle
       end
 
       private
+
+      # The hub library at the probed path, or nil when no file exists.
+      def open_library
+        path = library_path
+        path.nil? ? nil : Library.open(path)
+      end
 
       # The cdylib inside the installed eikogram-svg gem (platform gems ship
       # it at lib/eikogram/svg/native/).

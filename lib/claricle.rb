@@ -3,6 +3,7 @@
 require "thor"
 require_relative "claricle/version"
 require_relative "claricle/errors"
+require_relative "claricle/core_call"
 require_relative "claricle/models/location"
 require_relative "claricle/models/issue"
 require_relative "claricle/models/report"

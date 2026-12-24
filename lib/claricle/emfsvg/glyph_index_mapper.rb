@@ -1,4 +1,5 @@
 # frozen_string_literal: true
+require_relative "../compat"
 
 module Claricle
   module Emfsvg
@@ -72,7 +73,7 @@ module Claricle
       # Parse a font's cmap table from bytes and build a reverse map
       # {glyph_id => codepoint}. Uses fontisan's Cmap parser.
       def parse_cmap_reverse(bytes)
-        require "fontisan"
+        Compat.require_delegate("fontisan")
         bytes = bytes.b
         num_tables = bytes[4, 2].unpack1("n").to_i
         cmap_offset = cmap_length = nil
