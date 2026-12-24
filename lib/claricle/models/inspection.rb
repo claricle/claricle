@@ -12,17 +12,9 @@ module Claricle
     # and canonical copy together makes the graph accepted during
     # validation exactly the frozen graph stored by the model.
     module Metadata
-      DUPLICATE = Ractor.make_shareable(::Object.instance_method(:dup))
-      HASH_BY_IDENTITY = Ractor.make_shareable(::Hash.instance_method(:compare_by_identity?))
-      HASH_EMPTY = Ractor.make_shareable(::Hash.instance_method(:empty?))
-      HASH_SHIFT = Ractor.make_shareable(::Hash.instance_method(:shift))
-      HASH_SIZE = Ractor.make_shareable(::Hash.instance_method(:size))
-      STRING_ENCODE = Ractor.make_shareable(::String.instance_method(:encode))
       META_MAX_DEPTH = ::JSON::State.new.max_nesting - 1
       META_SCALARS = [::Integer, ::Float, ::TrueClass, ::FalseClass, ::NilClass].freeze
-      private_constant :DUPLICATE, :HASH_BY_IDENTITY, :HASH_EMPTY,
-                       :HASH_SHIFT, :HASH_SIZE, :STRING_ENCODE,
-                       :META_MAX_DEPTH, :META_SCALARS
+      private_constant :META_MAX_DEPTH, :META_SCALARS
 
       private
 
@@ -66,18 +58,19 @@ module Claricle
       end
 
       def populate_hash(source, target, pending, copies, depth)
-        work = DUPLICATE.bind_call(source)
-        until HASH_EMPTY.bind_call(work)
-          key, item = HASH_SHIFT.bind_call(work)
+        work = CoreCall.call(::Object, :dup, source)
+        until CoreCall.call(::Hash, :empty?, work)
+          key, item = CoreCall.call(::Hash, :shift, work)
           refuse_meta(key) unless core_instance?(key, ::String)
 
           target[canonical_meta_key(key)] = copy_meta_value(item, pending, copies, depth + 1)
         end
-        refuse_meta(source) unless HASH_SIZE.bind_call(source) == HASH_SIZE.bind_call(target)
+        source_size = CoreCall.call(::Hash, :size, source)
+        refuse_meta(source) unless source_size == CoreCall.call(::Hash, :size, target)
       end
 
       def canonical_meta_key(key)
-        STRING_ENCODE.bind_call(key, Encoding::UTF_8).freeze
+        CoreCall.call(::String, :encode, key, Encoding::UTF_8).freeze
       rescue EncodingError => e
         refuse("meta", "UTF-8 String keys", e.message)
       end
@@ -99,7 +92,7 @@ module Claricle
       def new_container(source)
         return [] if core_instance?(source, ::Array)
 
-        refuse_meta(source) if HASH_BY_IDENTITY.bind_call(source)
+        refuse_meta(source) if CoreCall.call(::Hash, :compare_by_identity?, source)
         {}
       end
 

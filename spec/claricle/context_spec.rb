@@ -35,6 +35,30 @@ RSpec.describe "the Context architecture" do
     Claricle::Postsvg::Translation::PsRenderer.register_default_handlers!
     Claricle::Emfsvg::BsdRand.next
     Claricle.detect(File.binread(File.expand_path("../fixtures/detector/valid.png", __dir__)))
+    # Ruby < 3.4 cannot autoload OR require inside a worker Ractor, so the
+    # lazily loaded constants and delegates the hub API reaches are loaded
+    # here too: the transform parsers, the render stack, the PNG reader and
+    # the SVG conformance profiles.
+    [
+      Claricle::Postsvg::Svg::PathData::Parser,
+      Claricle::Postsvg::Svg::PathData::Command,
+      Claricle::Emfsvg::Svg::PathData::Parser,
+      Claricle::Emfsvg::Svg::PathData::Command,
+      Claricle::Emfsvg::Svg::TransformParser,
+      Eikogram::Emf::Model::Geometry::Matrix,
+      Eikogram::Emf::Backend,
+      Eikogram::Emf::Detector,
+      Eikogram::Emf::Native
+    ].map(&:name)
+    Claricle.const_get(:ConversionEngine, false).load!
+    require "eikopixel-png"
+    require "eikogram-svg-conform"
+    # Exercise the hub API once in the main Ractor so the delegates' and
+    # lutaml's own lazy autoloads are resolved before any worker runs.
+    image = Claricle::Image.from_content(source, format: :svg)
+    image.inspection
+    image.conformance_report
+    image.convert(to: :ps)
   end
 
   # `Handlers` is a private constant; registry_spec reaches it the same way.
@@ -141,27 +165,23 @@ RSpec.describe "the Context architecture" do
       Claricle::Postsvg::Svg::Element.registry.delete("contextSpec")
     end
 
-    it "shares the core reader handles the model, image and fault paths bind" do
-      # An UnboundMethod is not shareable until it is made so; a worker
-      # Ractor reading one of these constants raised Ractor::IsolationError
-      # before every Image.from_content call (claricle/claricle#155).
-      # Private constants, reached the way the audit reaches them.
-      handles = [
-        Claricle.const_get(:Fault, false).const_get(:CLASS_OF, false),
-        Claricle.const_get(:Fault, false).const_get(:KIND_OF, false),
-        Claricle.const_get(:Fault, false).const_get(:MODULE_NAME, false),
-        Claricle.const_get(:Image, false).const_get(:KIND_OF, false),
-        Claricle.const_get(:Image, false).const_get(:CLASS_OF, false),
-        Claricle.const_get(:Lossiness, false).const_get(:CORE_INSTANCE, false),
-        Claricle::Models.const_get(:Validation, false).const_get(:ARRAY_SIZE, false),
-        Claricle::Models.const_get(:Metadata, false).const_get(:STRING_ENCODE, false),
-        Claricle::Models.const_get(:FreeFormHash, false).const_get(:DUPLICATE, false)
-      ]
+    it "binds the core readers per call, so no UnboundMethod is kept at class level" do
+      # The earlier CLASS_OF-style constants were unshareable -- Ruby 3.3
+      # cannot make an UnboundMethod shareable at all -- and a worker
+      # Ractor raised Ractor::IsolationError on Claricle::Image::KIND_OF
+      # before any Image.from_content path was reached
+      # (claricle/claricle#155). The private Claricle::CoreCall takes the
+      # reader from the core class on each call instead.
+      worker = ractor_value(Ractor.new do
+        [
+          Claricle.const_get(:CoreCall, false).call(Object, :class, 1),
+          Claricle.const_get(:CoreCall, false).call(Object, :is_a?, "s", String),
+          Claricle.const_get(:CoreCall, false).call(Hash, :size, { a: 1 }),
+          Claricle.const_get(:Fault, false).message(RuntimeError.new("x" * 3))
+        ]
+      end)
 
-      handles.each do |handle|
-        expect(handle).to be_frozen
-        expect(Ractor.shareable?(handle)).to be(true)
-      end
+      expect(worker).to eq([Integer, true, 1, "xxx"])
     end
 
     it "shares the classifier, handler and step-builder tables" do
@@ -379,20 +399,25 @@ RSpec.describe "the Context architecture" do
       png_outcome = ractor_value(Ractor.new(png) do |bytes|
         Claricle::Image.from_content(bytes, format: :png).conformance_report.valid
         "reported"
-      rescue Ractor::IsolationError => e
+      rescue StandardError => e
         e.message
       end)
       emf = File.binread(File.expand_path("../fixtures/image1.emf", __dir__))
       emf_outcome = ractor_value(Ractor.new(emf) do |bytes|
         Claricle::Image.from_content(bytes, format: :emf).inspection.format
         "inspected"
-      rescue Ractor::IsolationError => e
+      rescue StandardError => e
         e.message
       end)
 
       # BinData memoizes its arg processor in a class ivar on first parse.
       expect(png_outcome).to include("instance variables of classes/modules")
-      expect(emf_outcome).to include("Gem::Platform")
+      # On Ruby 3.4+ the EMF probe reaches Gem::Platform.local (a memoized
+      # class ivar) inside eikogram-emf; before 3.4 the delegate's own
+      # autoload or Proc-defined reader raises first.
+      expect(emf_outcome).to match(
+        /Gem::Platform|require by autoload on non-main Ractor|defined with an un-shareable Proc/
+      )
     end
   end
 end

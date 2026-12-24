@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "errors"
+require_relative "core_call"
 
 module Claricle
   # An exception described as data: the status it means, and a message that
@@ -12,18 +13,6 @@ module Claricle
   # they cannot reach a batch operation, and naming them here would drag
   # `require "thor"` into the library layer.
   module Fault
-    # GLOBAL READ-ONLY handles to the core readers (the same idiom as
-    # models/base.rb, models/inspection.rb, models/free_form_hash.rb,
-    # lossiness.rb and image.rb). An UnboundMethod is not shareable until
-    # it is made so, and a worker Ractor reading the constant would raise
-    # Ractor::IsolationError; made shareable, `bind_call` works from any
-    # Ractor.
-    CLASS_OF = Ractor.make_shareable(::Object.instance_method(:class))
-    KIND_OF = Ractor.make_shareable(::Object.instance_method(:is_a?))
-    MODULE_NAME = Ractor.make_shareable(::Module.instance_method(:name))
-    MODULE_TO_S = Ractor.make_shareable(::Module.instance_method(:to_s))
-    private_constant :CLASS_OF, :KIND_OF, :MODULE_NAME, :MODULE_TO_S
-
     module_function
 
     def exit_code(error)
@@ -48,12 +37,12 @@ module Claricle
     # object and can override #class just as it can override #message; the
     # diagnostic path must still name the exception that was actually raised.
     def class_name(error)
-      klass = CLASS_OF.bind_call(error)
-      MODULE_NAME.bind_call(klass) || MODULE_TO_S.bind_call(klass)
+      klass = CoreCall.call(::Object, :class, error)
+      CoreCall.call(::Module, :name, klass) || CoreCall.call(::Module, :to_s, klass)
     end
 
     def matches_class?(error, kind)
-      KIND_OF.bind_call(error, kind)
+      CoreCall.call(::Object, :is_a?, error, kind)
     end
 
     # Exception subclasses can override #message, including with a non-String

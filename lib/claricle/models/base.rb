@@ -3,6 +3,8 @@
 require "json"
 require "lutaml/model"
 
+require_relative "../core_call"
+
 module Claricle
   module Models
     # The per-attribute checks `validate_deeply` runs beyond what lutaml
@@ -11,44 +13,34 @@ module Claricle
     # assumed: folded back in, RuboCop reports Base at 111 lines against
     # a limit of 100. Dropping the Marshal protocol did not change that.
     module Validation
-      CORE_INSTANCE = Ractor.make_shareable(::Object.instance_method(:instance_of?))
-      KIND_OF = Ractor.make_shareable(::Object.instance_method(:is_a?))
-      CLASS_OF = Ractor.make_shareable(::Object.instance_method(:class))
-      FROZEN = Ractor.make_shareable(::Object.instance_method(:frozen?))
-      ARRAY_ELEMENTS = Ractor.make_shareable(::Array.instance_method(:each))
-      ARRAY_FIRST = Ractor.make_shareable(::Array.instance_method(:first))
-      ARRAY_SIZE = Ractor.make_shareable(::Array.instance_method(:size))
-      private_constant :CORE_INSTANCE, :KIND_OF, :CLASS_OF, :FROZEN,
-                       :ARRAY_ELEMENTS, :ARRAY_FIRST, :ARRAY_SIZE
-
       private
 
       def core_instance?(value, type)
-        CORE_INSTANCE.bind_call(value, type)
+        CoreCall.call(::Object, :instance_of?, value, type)
       end
 
       def inherits_from?(value, type)
-        KIND_OF.bind_call(value, type)
+        CoreCall.call(::Object, :is_a?, value, type)
       end
 
       def class_of(value)
-        CLASS_OF.bind_call(value)
+        CoreCall.call(::Object, :class, value)
       end
 
       def object_frozen?(value)
-        FROZEN.bind_call(value)
+        CoreCall.call(::Object, :frozen?, value)
       end
 
       def each_array(value, &)
-        ARRAY_ELEMENTS.bind_call(value, &)
+        CoreCall.call(::Array, :each, value, &)
       end
 
       def array_first(value)
-        ARRAY_FIRST.bind_call(value)
+        CoreCall.call(::Array, :first, value)
       end
 
       def array_size(value)
-        ARRAY_SIZE.bind_call(value)
+        CoreCall.call(::Array, :size, value)
       end
 
       # One sentence for every one of these checks, and one place that

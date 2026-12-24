@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "../compat"
 require "timeout"
 
 require_relative "base"
@@ -1007,7 +1008,7 @@ module Claricle
       # Timeout's default exception becomes Timeout::Error outside the block,
       # so convert_content's StandardError rescue cannot mislabel the expiry.
       def bounded_conversion(source_format, content, to)
-        Timeout.timeout(DEADLINE_SECONDS) { convert_content(source_format, content, to) }
+        Compat.timeout(DEADLINE_SECONDS) { convert_content(source_format, content, to) }
       rescue Timeout::Error
         raise ConversionError,
               "postscript conversion did not finish within #{DEADLINE_SECONDS} seconds"
@@ -1192,7 +1193,7 @@ module Claricle
       private
 
       def read_header(source)
-        require "eikogram-postscript"
+        Compat.require_delegate("eikogram-postscript")
 
         begin
           ::Eikogram::Postscript.parse(PostscriptInspection.filtered(source, FIELD_COMMENTS)).header

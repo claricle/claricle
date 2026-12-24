@@ -4,6 +4,7 @@ require "rexml/parsers/pullparser"
 require "rexml/xmltokens"
 
 require_relative "errors"
+require_relative "core_call"
 # `CharacterRules#unaccounted_text?` calls `AttributeReferences`, which lives
 # in `detector.rb`. `lib/claricle.rb` loads the detector later in its own list,
 # so the whole gem works whether or not this line is here -- but requiring this
@@ -34,8 +35,6 @@ module Claricle
     # A source may be a bare BasicObject exposing only reader methods, so a
     # type test must not dispatch a method to it. Same idiom, and the same
     # reason, as models/free_form_hash.rb:28.
-    CORE_INSTANCE = Ractor.make_shareable(::Object.instance_method(:is_a?))
-
     # The exact set REXML::SourceFactory.create_from tests for its IO branch
     # (rexml-3.4.4/lib/rexml/source.rb:42-56). `read` alone is not what it
     # tests -- an object answering `read` but missing any of the other three
@@ -350,7 +349,7 @@ module Claricle
         # this guard is permitted to probe. Routing it through `bind_call`
         # instead would bypass that override and defeat the restriction it
         # exists to enforce.
-        return if CORE_INSTANCE.bind_call(source, ::String)
+        return if CoreCall.call(::Object, :is_a?, source, ::String)
         return if REXML_IO_METHODS.all? { |method| source.respond_to?(method) }
 
         raise InvocationError, "source must be a String or a readable IO"

@@ -289,7 +289,7 @@ module Claricle
         context = Claricle.context
         return context[LIBRARY_KEY] if context.key?(LIBRARY_KEY)
 
-        context.store(LIBRARY_KEY, Ractor.main? ? open_library : nil)
+        context.store(LIBRARY_KEY, Ractor.current == Ractor.main ? open_library : nil)
       end
 
       # The format names the loaded hub library lists, or nil when unavailable.

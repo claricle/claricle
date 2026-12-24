@@ -1485,7 +1485,11 @@ RSpec.describe "Claricle PDF handler" do
     # the 50 ms deadline it used.
     it "loads the delegate before the deadline starts, not inside it" do
       order = []
-      allow(handler).to receive(:require).and_wrap_original do |original, name|
+      # The handler loads its delegate through the private Compat helper
+      # (a worker Ractor cannot `require` before Ruby 3.4); instrument that
+      # call and the stdlib Timeout it wraps the work with.
+      compat = Claricle.const_get(:Compat, false)
+      allow(compat).to receive(:require_delegate).and_wrap_original do |original, name|
         order << :require if name == "eikogram-pdf"
         original.call(name)
       end

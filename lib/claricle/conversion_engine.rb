@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "compat"
+
 module Claricle
   # Loads the render stack only when a conversion has passed its local
   # target and input-size checks. Inspection and conformance do not need it.
@@ -7,12 +9,12 @@ module Claricle
     module_function
 
     def load!
-      require "eikogram-emf"
-      require "eikogram-postscript"
-      require "eikogram-svg"
-      require_relative "emfsvg"
-      require_relative "postsvg"
-      require_relative "backends"
+      Compat.require_delegate("eikogram-emf")
+      Compat.require_delegate("eikogram-postscript")
+      Compat.require_delegate("eikogram-svg")
+      Compat.require_delegate_relative("emfsvg", from: __dir__)
+      Compat.require_delegate_relative("postsvg", from: __dir__)
+      Compat.require_delegate_relative("backends", from: __dir__)
 
       # The PostScript operator catalogue is autoloaded per category;
       # loading every category once prevents a cold process from failing

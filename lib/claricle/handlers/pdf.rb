@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "../compat"
 require "timeout"
 
 require_relative "base"
@@ -257,7 +258,7 @@ module Claricle
       private_constant :ConformanceMapper
 
       def conformance_report(image, profile: nil, level: nil)
-        require "eikogram-pdf"
+        Compat.require_delegate("eikogram-pdf")
 
         ConformanceMapper.report(image, profile: profile, level: level)
       end
@@ -787,7 +788,7 @@ module Claricle
       # omitted.
       def inspection(image)
         progress = Progress.new
-        require "eikogram-pdf"
+        Compat.require_delegate("eikogram-pdf")
         result = bounded(progress) { run_stages(image, progress) }
         if progress.code
           return failed_inspection(image, code: progress.code,
@@ -808,7 +809,7 @@ module Claricle
       # unwind after it would otherwise relabel that refusal
       # `pdf.timeout` -- one code per cause, reporting the wrong one.
       def bounded(progress, &)
-        Timeout.timeout(DEADLINE_SECONDS, &)
+        Compat.timeout(DEADLINE_SECONDS, &)
       rescue Timeout::Error
         progress.code ||= TIMEOUT_CODE unless progress.version_settled
         progress.page_count = nil
