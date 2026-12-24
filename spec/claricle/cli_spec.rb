@@ -664,7 +664,7 @@ RSpec.describe Claricle::Cli::Runner do
       expected =
         if Claricle::Native.available?
           cgm = %({"format":"cgm","inspect":false,"conform":false,"convert":true,) +
-                %("convert_to":["pdf","svg","emf","ps","png","dib","qr"]})
+                %("convert_to":["pdf","svg","png","emf","ps","dib","qr"]})
           dib = %({"format":"dib","inspect":false,"conform":false,"convert":true,) +
                 %("convert_to":["png","qr"]})
           emf = %({"format":"emf","inspect":true,"conform":true,"convert":true,) +

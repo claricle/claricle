@@ -111,8 +111,10 @@ RSpec.describe Claricle::Cgmpdf do
       result = render(fixture("text.cgm"))
       expect(result.warnings).to be_empty
       expect(operands_of(result.pdf, "Tj")).to eq([["Label"], ["Small"]])
-      expect(operands_of(result.pdf, "Tf")).to eq([[:F1, 20], [:F1, 10]])
-      expect(operands_of(result.pdf, "Tm")).to eq([[1, 0, 0, 1, 70, 70], [1, 0, 0, 1, 85, 20]])
+      # Courier Bold has a cap height of 562 and an advance of 600 per
+      # 1000 units. The first label is 20 units tall, the second 30 wide.
+      expect(operands_of(result.pdf, "Tf")).to eq([[:F1, 35.5872], [:F1, 10]])
+      expect(operands_of(result.pdf, "Tm")).to eq([[1, 0, 0, 1, 46.6192, 70], [1, 0, 0, 1, 85, 20]])
       expect(operands_of(result.pdf, "rg")).to eq([[1, 0, 0], [1, 0, 0]])
       page = page_of(result.pdf)
       expect(page.document.object(page.resources[:Font][:F1]).value[:BaseFont]).to eq(:"Courier-Bold")
@@ -158,11 +160,25 @@ RSpec.describe Claricle::Cgmpdf do
       end.element(0, 2).bytes
       result = render(octets)
 
-      expect(operands_of(result.pdf, "Tm")).to eq([[1, 0, 0, 1, 43.33, 42.82]])
+      # Helvetica's cap height is 718 and its A advances 667 units per em.
+      expect(operands_of(result.pdf, "Tf")).to eq([[:F1, 13.9276]])
+      expect(operands_of(result.pdf, "Tm")).to eq([[1, 0, 0, 1, 40.7103, 40]])
       expect(result.warnings.map(&:code)).to eq([:unsupported_attribute])
       expect(result.warnings.first.message).to include("Helvetica")
       page = page_of(result.pdf)
       expect(page.document.object(page.resources[:Font][:F1]).value[:BaseFont]).to eq(:Helvetica)
+    end
+
+    it "limits the cap height of restricted text before aligning its cap line" do
+      octets = builder.metafile("cap", extent: [[0, 0], [200, 100]]) do |cgm|
+        cgm.element(5, 15, builder.int(20))
+        cgm.element(5, 18, builder.enum(1) + builder.enum(2) + builder.real(0) + builder.real(0))
+        cgm.element(4, 5, builder.points([100, 10], [30, 70]) + builder.enum(1) + builder.string("A"))
+      end
+      pdf = render(octets).pdf
+
+      expect(operands_of(pdf, "Tf")).to eq([[:F1, 13.9276]])
+      expect(operands_of(pdf, "Tm")).to eq([[1, 0, 0, 1, 30, 60]])
     end
 
     { pattern: 2, hatch: 3 }.each do |style, code|

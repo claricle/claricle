@@ -29,7 +29,8 @@ bundle exec ruby spec/fixtures/cgm/generate.rb
 
 | `text.cgm`
 | VDC extent 200 x 100. Two red Courier Bold labels centred at (100, 70)
-  and (100, 20). RESTRICTED TEXT reduces the second from 20 to 10 units.
+  and (100, 20). The first has a cap height of 20 units. RESTRICTED TEXT
+  fits the second to a width of 30 units at a PDF font size of 10.
 
 | `arcs.cgm`
 | VDC extent 400 x 300, direct colour. An ellipse, every version 1 circular and

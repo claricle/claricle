@@ -35,6 +35,8 @@ module Claricle
         @frame = frame
         @fonts = canvas.document.fonts
         @font = @fonts.add(font)
+        @metrics = @fonts.metrics_for(@font) || {}
+        @cap_height = (@metrics[:cap_height] || 700) / 1000.0
         @height = attributes.character_height || frame.default_character_height
         @horizontal, @vertical, @continuous_x, @continuous_y = attributes.alignment
       end
@@ -43,7 +45,8 @@ module Claricle
         @string = parameters.characters.b
         return if @string.empty?
 
-        @size = @height
+        # CGM measures capitals from the baseline. PDF Tf scales the whole em.
+        @size = @height / @cap_height
         restrict(parameters) if parameters.respond_to?(:delta_width)
         return unless @size.positive?
 
@@ -54,7 +57,7 @@ module Claricle
 
       # Reduce both dimensions together, without enlarging short strings.
       def restrict(parameters)
-        @size = [@size, parameters.delta_height.to_f.abs].min
+        @size = [@size, parameters.delta_height.to_f.abs / @cap_height].min
         advance = width
         limit = parameters.delta_width.to_f.abs
         @size *= limit / advance if advance > limit
@@ -76,13 +79,12 @@ module Claricle
       end
 
       def vertical_offset
-        metrics = @fonts.metrics_for(@font) || {}
-        cap = metrics.fetch(:cap_height, 700) * @size / 1000.0
+        cap = @cap_height * @size
         case @vertical
-        when 1 then metrics.fetch(:ascent, 800) * @size / 1000.0
+        when 1 then @metrics.fetch(:ascent, 800) * @size / 1000.0
         when 2 then cap
         when 3 then cap / 2.0
-        when 5 then metrics.fetch(:descent, -200) * @size / 1000.0
+        when 5 then @metrics.fetch(:descent, -200) * @size / 1000.0
         when 6 then cap * @continuous_y
         else 0 # normal or base
         end

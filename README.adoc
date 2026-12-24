@@ -294,8 +294,12 @@ arrays, hatch and pattern interiors and pictures after the first are skipped.
 Skips and font substitutions produce typed warnings and make the conversion
 `lossy`.
 
-CGM to SVG or PNG would go through the hub's PDF handler. Without an engine
-for the PDF output step, these targets raise `Claricle::UnsupportedFormat`.
+For SVG or PNG, the hub passes the rendered page to the PDF handler in
+memory. Run `claricle convert drawing.cgm --output drawing.svg` or use
+`--output drawing.png`. Check `claricle formats --json` for the available
+targets. Without the corresponding engine, conversion raises
+`Claricle::UnsupportedFormat`. The native PNG engine can reject pages
+containing text when it cannot rasterize glyphs.
 
 [source,ruby]
 ----
