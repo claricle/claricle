@@ -8,6 +8,27 @@ module RoundTrip
   # ATTRIBUTE_READERS, so comparing operators compares the literals too. The
   # serializer's final showpage is a representation detail and is dropped.
   class Normalizer
+    # Earlier eikogram-postscript 0.2 releases parsed these as unknown
+    # operators. Resolve only the classes the installed parser registers.
+    LEVEL_2_3_READERS = {
+      "rectclip" => %i[operand_values],
+      "rectfill" => %i[operand_values],
+      "rectstroke" => %i[operand_values],
+      "arct" => %i[x1 y1 x2 y2 radius],
+      "setbbox" => %i[llx lly urx ury],
+      "uappend" => %i[userpath],
+      "upath" => %i[with_ucache],
+      "ucache" => [],
+      "clipsave" => [],
+      "cliprestore" => [],
+      "setstrokeadjust" => %i[enabled],
+      "setoverprint" => %i[enabled],
+      "setsmoothness" => %i[flatness],
+      "gstate" => [],
+      "setgstate" => %i[gstate],
+      "currentgstate" => %i[gstate]
+    }.freeze
+
     ATTRIBUTE_READERS = {
       Eikogram::Postscript::Model::Operators::Path::Moveto => %i[x y],
       Eikogram::Postscript::Model::Operators::Path::Rmoveto => %i[dx dy],
@@ -38,7 +59,14 @@ module RoundTrip
       Eikogram::Postscript::Model::Operators::Color::Setrgbcolor => %i[red green blue],
       Eikogram::Postscript::Model::Operators::Color::Setcmykcolor => %i[cyan magenta yellow key],
       Eikogram::Postscript::Model::Operators::Color::Sethsbcolor => %i[hue saturation brightness],
-    }.freeze
+    }.tap do |readers|
+      registry = Eikogram::Postscript::Model::Operators
+      registry.load_all!
+      LEVEL_2_3_READERS.each do |keyword, fields|
+        klass = registry[keyword]
+        readers[klass] = fields if klass
+      end
+    end.freeze
 
     def self.call(program)
       new(program).call
