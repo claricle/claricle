@@ -104,6 +104,21 @@ RSpec.describe Claricle::Cgmpdf do
     end
   end
 
+  describe "text.cgm" do
+    include_examples "a valid one-page PDF", "text.cgm", [200, 100]
+
+    it "centres both strings in red and reduces the restricted label to fit its width" do
+      result = render(fixture("text.cgm"))
+      expect(result.warnings).to be_empty
+      expect(operands_of(result.pdf, "Tj")).to eq([["Label"], ["Small"]])
+      expect(operands_of(result.pdf, "Tf")).to eq([[:F1, 20], [:F1, 10]])
+      expect(operands_of(result.pdf, "Tm")).to eq([[1, 0, 0, 1, 70, 70], [1, 0, 0, 1, 85, 20]])
+      expect(operands_of(result.pdf, "rg")).to eq([[1, 0, 0], [1, 0, 0]])
+      page = page_of(result.pdf)
+      expect(page.document.object(page.resources[:Font][:F1]).value[:BaseFont]).to eq(:"Courier-Bold")
+    end
+  end
+
   describe "arcs.cgm" do
     include_examples "a valid one-page PDF", "arcs.cgm", [400, 300]
 
@@ -121,10 +136,12 @@ RSpec.describe Claricle::Cgmpdf do
       expect(ops[pie + 2]).to eq(["l", [80, 120]])
     end
 
-    it "reports TEXT, the hatch interior and the second picture as typed warnings, in stream order" do
+    it "draws the label with a font fallback and reports all three warnings in stream order" do
+      expect(operands_of(result.pdf, "Tj")).to eq([["label"]])
+      expect(result.warnings.first.message).to include("Helvetica")
       expect(result.warnings).to all(be_a(Claricle::Cgmpdf::Warning))
       expect(result.warnings.map { |warning| [warning.code, warning.element] }).to eq(
-        [[:unsupported_element, "TEXT"], [:unsupported_attribute, "RECTANGLE"],
+        [[:unsupported_attribute, "TEXT"], [:unsupported_attribute, "RECTANGLE"],
          [:skipped_picture, "BEGIN PICTURE"]]
       )
       expect(result.warnings.map(&:offset)).to eq(result.warnings.map(&:offset).sort)
@@ -132,6 +149,22 @@ RSpec.describe Claricle::Cgmpdf do
   end
 
   describe "metafiles built in the spec" do
+    it "uses Helvetica for an unknown font and aligns its right cap corner at the given point" do
+      octets = builder.new.element(0, 1, builder.string("font")).element(1, 1, builder.int(1))
+                      .element(1, 13, builder.string("Unknown")).picture("p", extent: [[0, 0], [200, 100]]) do |cgm|
+        cgm.element(5, 15, builder.int(10))
+        cgm.element(5, 18, builder.enum(3) + builder.enum(2) + builder.real(0) + builder.real(0))
+        cgm.element(4, 4, builder.points([50, 50]) + builder.enum(1) + builder.string("A"))
+      end.element(0, 2).bytes
+      result = render(octets)
+
+      expect(operands_of(result.pdf, "Tm")).to eq([[1, 0, 0, 1, 43.33, 42.82]])
+      expect(result.warnings.map(&:code)).to eq([:unsupported_attribute])
+      expect(result.warnings.first.message).to include("Helvetica")
+      page = page_of(result.pdf)
+      expect(page.document.object(page.resources[:Font][:F1]).value[:BaseFont]).to eq(:Helvetica)
+    end
+
     { pattern: 2, hatch: 3 }.each do |style, code|
       it "skips a #{style} interior but keeps the underlying line and visible edge" do
         octets = builder.metafile(style.to_s, extent: [[0, 0], [100, 100]]) do |cgm|
@@ -409,6 +442,6 @@ RSpec.describe Claricle::Cgmpdf do
   end
 
   it "has a committed fixture for every name the generator writes" do
-    expect(Dir.children(fixtures).grep(/\.cgm\z/).sort).to eq(%w[arcs.cgm circles.cgm lines.cgm polygons.cgm])
+    expect(Dir.children(fixtures).grep(/\.cgm\z/).sort).to eq(%w[arcs.cgm circles.cgm lines.cgm polygons.cgm text.cgm])
   end
 end

@@ -1,0 +1,92 @@
+# frozen_string_literal: true
+
+module Claricle
+  module Cgmpdf
+    # Horizontal TEXT and RESTRICTED TEXT. Measure the encoded bytes with
+    # the same standard font that the PDF writer uses for the page resource.
+    class Text
+      FACES = Ractor.make_shareable(
+        { "helvetica" => %i[Helvetica Helvetica-Bold Helvetica-Oblique Helvetica-BoldOblique],
+          "times" => %i[Times-Roman Times-Bold Times-Italic Times-BoldItalic],
+          "courier" => %i[Courier Courier-Bold Courier-Oblique Courier-BoldOblique] }
+      )
+
+      def self.handles?(identifier) = [4, 5].include?(identifier)
+
+      # FONT LIST is one-based. Only pass known PDF names to the font loader.
+      def self.font(names, index)
+        return unless index.between?(1, names.length)
+
+        name = names[index - 1].downcase.delete(" _,-")
+        return :Symbol if name == "symbol"
+        return :ZapfDingbats if name == "zapfdingbats"
+
+        family = name.gsub(/bold|italic|oblique|roman|regular|medium|new/, "")
+        faces = FACES[family]
+        return unless faces
+
+        style = name.include?("bold") ? 1 : 0
+        style += 2 if name.match?(/italic|oblique/)
+        faces[style]
+      end
+
+      def initialize(canvas, frame, attributes, font)
+        @canvas = canvas
+        @frame = frame
+        @fonts = canvas.document.fonts
+        @font = @fonts.add(font)
+        @height = attributes.character_height || frame.default_character_height
+        @horizontal, @vertical, @continuous_x, @continuous_y = attributes.alignment
+      end
+
+      def draw(parameters)
+        @string = parameters.characters.b
+        return if @string.empty?
+
+        @size = @height
+        restrict(parameters) if parameters.respond_to?(:delta_width)
+        return unless @size.positive?
+
+        @canvas.text(@string, at: origin(parameters.position), font: @font, size: @frame.vdc_number(@size))
+      end
+
+      private
+
+      # Reduce both dimensions together, without enlarging short strings.
+      def restrict(parameters)
+        @size = [@size, parameters.delta_height.to_f.abs].min
+        advance = width
+        limit = parameters.delta_width.to_f.abs
+        @size *= limit / advance if advance > limit
+      end
+
+      def width = @fonts.measure_text(@string, font: @font, size: @size)
+
+      def origin(point)
+        [@frame.vdc_number(point.x - horizontal_offset), @frame.vdc_number(point.y - vertical_offset)]
+      end
+
+      def horizontal_offset
+        case @horizontal
+        when 2 then width / 2.0
+        when 3 then width
+        when 4 then width * @continuous_x
+        else 0 # normal or left
+        end
+      end
+
+      def vertical_offset
+        metrics = @fonts.metrics_for(@font) || {}
+        cap = metrics.fetch(:cap_height, 700) * @size / 1000.0
+        case @vertical
+        when 1 then metrics.fetch(:ascent, 800) * @size / 1000.0
+        when 2 then cap
+        when 3 then cap / 2.0
+        when 5 then metrics.fetch(:descent, -200) * @size / 1000.0
+        when 6 then cap * @continuous_y
+        else 0 # normal or base
+        end
+      end
+    end
+  end
+end

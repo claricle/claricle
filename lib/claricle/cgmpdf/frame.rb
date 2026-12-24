@@ -80,6 +80,8 @@ module Claricle
       # The nominal one-point line, in VDC units.
       def nominal_width = 1.0 / @scale
 
+      def default_character_height = [extent_width, extent_height].max / 100.0
+
       private
 
       # Points per VDC unit along one axis, signed by the axis direction.

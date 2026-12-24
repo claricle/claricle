@@ -1063,6 +1063,18 @@ RSpec.describe Claricle::Cli::Runner do
   # examples that need a successful conversion copy a real svg fixture in
   # and convert it to ps.
   describe "convert" do
+    it "detects binary CGM and writes a readable PDF through the registry" do
+      source = File.expand_path("../fixtures/cgm/text.cgm", __dir__)
+      pdf_workspace.call(["label.cgm", source]) do
+        capture_stdout do
+          expect(described_class.run(%w[convert label.cgm --output label.pdf], output: StringIO.new)).to eq(0)
+        end
+        page = Eikogram::Pdf.parse(File.binread("label.pdf")).pages.first
+        expect(page.media_box).to eq([0, 0, 200, 100])
+        expect(page.decoded_content).to include("Label")
+      end
+    end
+
     it "exits 2 when given neither a file nor a pattern" do
       workspace.call do
         expect(described_class.run(["convert"], output: StringIO.new)).to eq(2)

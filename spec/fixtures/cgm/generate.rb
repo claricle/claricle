@@ -57,9 +57,21 @@ FIXTURES = {
     cgm.element(4, 12, B.points([300, 100]) + B.int(50))
   end,
 
-  # The ellipse, every version 1 arc and a disjoint polyline, plus a TEXT
-  # element and a hatch interior, which are reported as warnings, and a
-  # second picture, which is skipped.
+  # Two red labels in Courier Bold, centred on their anchors. The second
+  # fits into a box half the width of its natural advance.
+  "text.cgm" => B.new.element(0, 1, B.string("text")).element(1, 1, B.int(1)).element(
+    1, 13, B.string("Helvetica") + B.string("Courier Bold")
+  ).picture("labels", extent: [[0, 0], [200, 100]], descriptor: DIRECT_MODE) do |cgm|
+    cgm.element(5, 10, B.int(2))
+    cgm.element(5, 14, B.direct_colour(255, 0, 0))
+    cgm.element(5, 15, B.int(20))
+    cgm.element(5, 18, B.enum(2) + B.enum(4) + B.real(0) + B.real(0))
+    cgm.element(4, 4, B.points([100, 70]) + B.enum(1) + B.string("Label"))
+    cgm.element(4, 5, B.points([30, 15], [100, 20]) + B.enum(1) + B.string("Small"))
+  end.element(0, 2).bytes,
+
+  # The ellipse, every version 1 arc, a disjoint polyline, a label,
+  # a hatch interior and a second picture.
   "arcs.cgm" => B.new.element(0, 1, B.string("arcs")).element(1, 1, B.int(1)).picture(
     "arcs", extent: [[0, 0], [400, 300]], descriptor: DIRECT_MODE
   ) do |cgm|
