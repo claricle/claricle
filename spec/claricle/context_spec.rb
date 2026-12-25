@@ -407,11 +407,11 @@ RSpec.describe "the Context architecture" do
       expect(sources).to eq([])
     end
 
-    it "documents the third-party boundaries: PNG decoding and the EMF native probe" do
+    it "documents the third-party boundaries: PNG decoding and the EMF parse in a worker" do
       # eikopixel-png decodes through BinData, which memoizes a class ivar
       # on first parse, and eikogram-emf selects its native backend through
       # Gem::Platform.local / Fiddle — both outside this gem. Everything
-      # claricle owns runs in the worker; these two paths wait on those gems.
+      # claricle owns runs in the worker; these two paths are the delegates'.
       png_outcome = ractor_value(Ractor.new(png) do |bytes|
         Claricle::Image.from_content(bytes, format: :png).conformance_report.valid
         "reported"
@@ -436,10 +436,13 @@ RSpec.describe "the Context architecture" do
         instance\ variables\ of\ classes/modules|
         cannot\ construct\ a\ model\ in\ a\ worker\ Ractor
       }x)
-      # On Ruby 3.4+ the EMF probe reaches Gem::Platform.local (a memoized
-      # class ivar) inside eikogram-emf; before 3.4 the delegate's own
-      # autoload or Proc-defined reader raises first.
+      # eikogram-emf 0.2.4 parses inside a worker Ractor (eikogram-emf-ruby
+      # #185). Before that, on Ruby 3.4+ the probe reached
+      # Gem::Platform.local (a memoized class ivar) inside eikogram-emf;
+      # before 3.4 the delegate's own autoload or Proc-defined reader
+      # raised first.
       expect(emf_outcome).to match(%r{
+        \Ainspected\Z|
         instance\ variables\ of\ classes/modules|require\ by\ autoload\ on\ non-main\ Ractor|
         defined\ with\ an\ un-shareable\ Proc
       }x)
