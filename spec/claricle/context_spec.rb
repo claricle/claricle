@@ -426,8 +426,16 @@ RSpec.describe "the Context architecture" do
         e.message
       end)
 
-      # BinData memoizes its arg processor in a class ivar on first parse.
-      expect(png_outcome).to include("instance variables of classes/modules")
+      # Before eikopixel-png 0.2.2 the PNG path reached BinData, which
+      # memoizes its arg processor in a class ivar on first parse. Since
+      # 0.2.2 ValidationOrchestrator#validate refuses in a worker Ractor by
+      # design — the report model is a lutaml model — and names #analyze as
+      # the worker-safe entry point. Either way the boundary is the
+      # delegate's, not claricle's.
+      expect(png_outcome).to match(%r{
+        instance\ variables\ of\ classes/modules|
+        cannot\ construct\ a\ model\ in\ a\ worker\ Ractor
+      }x)
       # On Ruby 3.4+ the EMF probe reaches Gem::Platform.local (a memoized
       # class ivar) inside eikogram-emf; before 3.4 the delegate's own
       # autoload or Proc-defined reader raises first.
