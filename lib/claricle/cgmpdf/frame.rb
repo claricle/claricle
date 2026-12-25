@@ -64,6 +64,14 @@ module Claricle
         [sx, 0, 0, sy, Numbers.round(-@x1 * sx), Numbers.round(-@y1 * sy)]
       end
 
+      # Cancel only the page reflections at the text anchor, keeping the
+      # page scale for both the glyphs and their alignment offsets.
+      def text_matrix(point)
+        return if @x2 > @x1 && @y2 > @y1
+
+        [@x2 <=> @x1, 0, 0, @y2 <=> @y1, vdc_number(point.x), vdc_number(point.y)]
+      end
+
       # A line or edge width in VDC units. A scaled width is a multiple of a
       # nominal one-point line; a fractional one is a fraction of the VDC
       # extent's width.
@@ -79,6 +87,8 @@ module Claricle
 
       # The nominal one-point line, in VDC units.
       def nominal_width = 1.0 / @scale
+
+      def default_character_height = [extent_width, extent_height].max / 100.0
 
       private
 

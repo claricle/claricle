@@ -35,6 +35,14 @@ module Claricle
 
       def enum = present(@cursor.read_signed(ENUM_BITS))
 
+      def font_list = all { present(@cursor.read_string) }
+
+      def alignment
+        horizontal = enum
+        vertical = enum
+        finish([horizontal, vertical, real, real])
+      end
+
       def precision = finish(present(decoder.precision_value(@cursor, @state))).bits
 
       def colour = finish(present(decoder.colour_value(@cursor, @state)))
@@ -76,6 +84,8 @@ module Claricle
       end
 
       private
+
+      def real = present(@cursor.read_real(@state.real_precision)).to_f
 
       def decoder = ::Eikogram::Cgm::Binary::Decoder
 

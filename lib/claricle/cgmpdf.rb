@@ -2,7 +2,7 @@
 
 module Claricle
   # CGM in, PDF out. Draws the first picture of a binary metafile
-  # (ISO/IEC 8632-3) onto one PDF page: the geometry and paint primitives,
+  # (ISO/IEC 8632-3) onto one PDF page: geometry, paint and text,
   # with the VDC extent as the page box. Everything else the metafile holds
   # is skipped and recorded as a typed {Warning} on the {Result}, never
   # raised.
@@ -27,11 +27,12 @@ module Claricle
     autoload :Primitives, "claricle/cgmpdf/primitives"
     autoload :RawReader, "claricle/cgmpdf/raw_reader"
     autoload :Renderer, "claricle/cgmpdf/renderer"
+    autoload :Text, "claricle/cgmpdf/text"
 
     # The public surface is `to_pdf`, `Result`, `Warning` and `Error`; the
     # pieces of the renderer are free to change.
     private_constant :Arcs, :Attributes, :Frame, :Geometry, :Interpreter, :MetafileDescriptor,
-                     :Numbers, :Painter, :Palette, :Path, :Primitives, :RawReader, :Renderer
+                     :Numbers, :Painter, :Palette, :Path, :Primitives, :RawReader, :Renderer, :Text
 
     # Binary metafile octets in, a {Result} out: the PDF bytes and the
     # warnings for what was not drawn. The same octets always give the same
