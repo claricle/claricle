@@ -58,28 +58,30 @@ module Claricle
       HUB_SOURCE_ALIASES.fetch(format, format)
     end
 
+    # The hub can finish a page before an unmatched delimiter. Check the
+    # program whether that page was serialized or projection failed.
     def hub_call(image, to)
       content = bounded_content(image)
       from = hub_source(image.format)
       content = EpsBinary.postscript_section(content) if from == :ps
-      Native.library.convert(content, from: from, to: to)
+      postscript_pdf = from == :ps && to == :pdf
+      result = Native.library.convert(content, from: from, to: to)
+      check_postscript(content, result.last) if postscript_pdf
+      result
     rescue Native::CallError => e
-      check_postscript_failure(content, e) if from == :ps && to == :pdf
+      check_postscript(content, e.payload) if postscript_pdf && e.status == Native::STATUS_PROJECTION
       raise
     end
 
-    # A projection can report another loss before it encounters a syntax
-    # error. Check the submitted program regardless of which loss came first.
-    def check_postscript_failure(content, error)
-      return unless error.status == Native::STATUS_PROJECTION
-
-      entries = loss_entries(error.payload)
-      raise DecodeError, error.message if entries&.any? { |entry| entry["code"] == "parse" }
+    def check_postscript(content, meta)
+      failure = loss_entries(meta)&.find { |entry| entry["code"] == "parse" }
+      raise DecodeError, failure["detail"] || "PostScript parse error" if failure
+      return unless content.match?(/[{}()<>]/)
 
       Compat.require_delegate("eikogram-postscript")
       Compat.timeout(5) { check_procedures(content) }
     rescue Timeout::Error
-      # Without a diagnosis, keep the original projection failure.
+      # Without a diagnosis, keep the native outcome.
       nil
     end
 
@@ -149,7 +151,7 @@ module Claricle
     end
 
     private_class_method :hub_source, :hub_call, :convert_failure,
-                         :check_postscript_failure, :loss_entries, :check_procedures,
+                         :check_postscript, :loss_entries, :check_procedures,
                          :bounded_content, :bounded_read, :build, :lossiness
   end
 

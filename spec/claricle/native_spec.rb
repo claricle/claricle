@@ -44,6 +44,24 @@ RSpec.describe "Claricle::Native hub conversion lane" do
       }
     end
 
+    it "rejects an unfinished procedure even when the hub returns a PDF with losses" do
+      source = Claricle::Image.from_content("%!PS\nshowpage {\n", format: :ps)
+      entries = [{ "code" => "page-bbox-defaulted", "detail" => "default page size" }]
+      allow(library).to receive(:convert).and_return(["%PDF".b, { "loss" => entries }])
+
+      expect { source.convert(to: :pdf) }.to raise_error(Claricle::DecodeError)
+    end
+
+    it "retains a lossy PDF when only comments and strings contain unmatched braces" do
+      source = Claricle::Image.from_content("%!PS\n% }\n(}) pop\nshowpage\n", format: :ps)
+      entries = [{ "code" => "operator-unsupported", "detail" => "pop" }]
+      allow(library).to receive(:convert).and_return(["%PDF".b, { "loss" => entries }])
+
+      result = source.convert(to: :pdf)
+      expect(result.content).to eq("%PDF".b)
+      expect(result.loss).to eq(entries)
+    end
+
     it "keeps the native decode failure as the cause of a public decode error" do
       error = native::CallError.new(native::STATUS_DECODE, { "class" => "DecodeError" }, "unterminated string")
       allow(library).to receive(:convert).and_raise(error)
@@ -129,6 +147,14 @@ RSpec.describe "Claricle::Native hub conversion lane" do
 
   describe "real conversions through the Fiddle path" do
     before { skip "claricle-ffi hub library not loadable" unless native.available? }
+
+    ["}", "{", ">"].each do |delimiter|
+      it "rejects a stray #{delimiter} after a complete page" do
+        program = "%!PS-Adobe-3.0 EPSF-3.0\n%%BoundingBox: 0 0 10 10\nshowpage #{delimiter}\n"
+        source = Claricle::Image.from_content(program)
+        expect { source.convert(to: :pdf) }.to raise_error(Claricle::DecodeError)
+      end
+    end
 
     it "reports a stray closing brace even after an unsupported drawing operator" do
       program = "%!PS-Adobe-3.0 EPSF-3.0\n%%BoundingBox: 0 0 10 10\n0 0 10 10 rectfill }\n"
