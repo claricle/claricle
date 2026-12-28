@@ -42,7 +42,8 @@ module Claricle
       if at_margin && (scanner.skip(BINARY) || scanner.skip(DATA))
         skip_payload(scanner, scanner[1].to_i, scanner[2])
       else
-        scanner.skip(/[^\r\n]*/)
+        # Form feed ends a PostScript comment without ending a DSC data line.
+        scanner.skip(/[^\r\n\f]*/)
       end
     end
     private_class_method :skip_comment

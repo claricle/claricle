@@ -59,7 +59,9 @@ RSpec.describe "Claricle::Native hub conversion lane" do
 
     {
       "} { showpage" => /stray.*\}/,
-      "showpage { { } % }" => /unterminated.*\{/
+      "showpage { { } % }" => /unterminated.*\{/,
+      "% note\f}\nshowpage" => "stray PostScript '}' at byte 12",
+      "% note\f{\nshowpage" => "unterminated PostScript procedure '{'"
     }.each do |body, diagnostic|
       it "rejects #{body.inspect} before PDF projection even with a page" do
         source = Claricle::Image.from_content("%!PS\n#{body}\n")
