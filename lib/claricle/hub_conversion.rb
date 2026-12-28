@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
-require_relative "compat"
+require "strscan"
+
 require_relative "errors"
 require_relative "models/conversion"
 require_relative "native"
@@ -76,13 +77,8 @@ module Claricle
     def check_postscript(content, meta)
       failure = loss_entries(meta)&.find { |entry| entry["code"] == "parse" }
       raise DecodeError, failure["detail"] || "PostScript parse error" if failure
-      return unless content.match?(/[{}()<>]/)
 
-      Compat.require_delegate("eikogram-postscript")
-      Compat.timeout(5) { check_procedures(content) }
-    rescue Timeout::Error
-      # Without a diagnosis, keep the native outcome.
-      nil
+      check_delimiters(content)
     end
 
     def loss_entries(payload)
@@ -90,18 +86,66 @@ module Claricle
       entries if entries.is_a?(Array) && entries.all?(Hash)
     end
 
-    # The delegate's parser accepts a stray closing brace at top level.
-    # Tokens distinguish procedure delimiters from braces in strings and comments.
-    def check_procedures(content)
+    # The hub accepts a stray closing brace at top level and can finish a
+    # page before an unterminated procedure. One linear pass over the
+    # delimiters -- skipping comments, strings, hex and base-85 strings --
+    # decides that, so the verdict never depends on a time bound.
+    def check_delimiters(content)
+      scanner = StringScanner.new(content.b)
       depth = 0
-      ::Eikogram::Postscript.tokenize(content).each do |token|
-        depth += 1 if token.type == :proc_open
-        depth -= 1 if token.type == :proc_close
-        raise DecodeError, "unmatched PostScript closing brace" if depth.negative?
+      until scanner.eos?
+        next if scanner.skip(/[^%(){}<>]+/)
+
+        depth = check_delimiter(scanner, scanner.getch, depth)
       end
       raise DecodeError, "unterminated PostScript procedure" unless depth.zero?
-    rescue ::Eikogram::Postscript::ParseError => e
-      raise DecodeError, e.message
+    end
+
+    def check_delimiter(scanner, char, depth)
+      return depth + 1 if char == "{"
+      return close_procedure(depth) if char == "}"
+
+      skip_token(scanner, char)
+      depth
+    end
+
+    def close_procedure(depth)
+      raise DecodeError, "unmatched PostScript closing brace" if depth.zero?
+
+      depth - 1
+    end
+
+    def skip_token(scanner, char)
+      case char
+      when "%" then scanner.skip(/[^\r\n]*/)
+      when "(" then skip_string(scanner)
+      when "<" then skip_angle(scanner)
+      when ">" then raise DecodeError, "unmatched PostScript `>`" unless scanner.skip(/>/)
+      when ")" then raise DecodeError, "unmatched PostScript `)`"
+      end
+    end
+
+    def skip_string(scanner)
+      nesting = 1
+      until nesting.zero?
+        scanner.skip(/[^()\\]+/)
+        case scanner.getch
+        when nil then raise DecodeError, "unterminated PostScript string"
+        when "\\" then scanner.getch
+        when "(" then nesting += 1
+        when ")" then nesting -= 1
+        end
+      end
+    end
+
+    def skip_angle(scanner)
+      return if scanner.skip(/</)
+
+      if scanner.skip(/~/)
+        raise DecodeError, "unterminated PostScript base-85 string" unless scanner.skip_until(/~>/)
+      else
+        raise DecodeError, "malformed PostScript hex string" unless scanner.skip(/[0-9A-Fa-f\s\0]*>/)
+      end
     end
 
     def convert_failure(image, to, error)
@@ -151,7 +195,9 @@ module Claricle
     end
 
     private_class_method :hub_source, :hub_call, :convert_failure,
-                         :check_postscript, :loss_entries, :check_procedures,
+                         :check_postscript, :loss_entries, :check_delimiters,
+                         :check_delimiter, :close_procedure, :skip_token,
+                         :skip_string, :skip_angle,
                          :bounded_content, :bounded_read, :build, :lossiness
   end
 

@@ -44,22 +44,52 @@ RSpec.describe "Claricle::Native hub conversion lane" do
       }
     end
 
-    it "rejects an unfinished procedure even when the hub returns a PDF with losses" do
+    it "rejects an unfinished procedure even when the hub serialized a page" do
       source = Claricle::Image.from_content("%!PS\nshowpage {\n", format: :ps)
-      entries = [{ "code" => "page-bbox-defaulted", "detail" => "default page size" }]
-      allow(library).to receive(:convert).and_return(["%PDF".b, { "loss" => entries }])
+      allow(library).to receive(:convert).and_return(["%PDF".b, { "loss" => [] }])
 
-      expect { source.convert(to: :pdf) }.to raise_error(Claricle::DecodeError)
+      expect { source.convert(to: :pdf) }.to raise_error(Claricle::DecodeError, /unterminated PostScript procedure/)
     end
 
-    it "retains a lossy PDF when only comments and strings contain unmatched braces" do
-      source = Claricle::Image.from_content("%!PS\n% }\n(}) pop\nshowpage\n", format: :ps)
-      entries = [{ "code" => "operator-unsupported", "detail" => "pop" }]
-      allow(library).to receive(:convert).and_return(["%PDF".b, { "loss" => entries }])
+    {
+      "showpage }" => /closing brace/, "showpage >" => /`>`/, "showpage )" => /`\)`/,
+      "(open" => /unterminated PostScript string/, "<0g>" => /hex string/,
+      "<~abc" => /base-85/
+    }.each do |tail, message|
+      it "rejects the malformed delimiter in #{tail.inspect} after a serialized page" do
+        source = Claricle::Image.from_content("%!PS\n#{tail}\n", format: :ps)
+        allow(library).to receive(:convert).and_return(["%PDF".b, { "loss" => [] }])
+
+        expect { source.convert(to: :pdf) }.to raise_error(Claricle::DecodeError, message)
+      end
+    end
+
+    it "keeps a faithful PDF when only comments and strings hold unmatched delimiters" do
+      program = "%!PS\n% } >\n(}\\) (nested) >) pop\n<< /A <41 42> /B <~87cURD]i~> >> pop\n{ 1 } pop\nshowpage\n"
+      source = Claricle::Image.from_content(program, format: :ps)
+      allow(library).to receive(:convert).and_return(["%PDF".b, { "loss" => [] }])
 
       result = source.convert(to: :pdf)
       expect(result.content).to eq("%PDF".b)
-      expect(result.loss).to eq(entries)
+      expect(result.loss).to eq([])
+    end
+
+    it "decides a malformed program without a time bound, so a timeout cannot let it through" do
+      allow(Timeout).to receive(:timeout).and_raise(Timeout::Error)
+      source = Claricle::Image.from_content("%!PS\nshowpage {\n", format: :ps)
+      allow(library).to receive(:convert).and_return(["%PDF".b, { "loss" => [] }])
+
+      expect { source.convert(to: :pdf) }.to raise_error(Claricle::DecodeError)
+      expect(Timeout).not_to have_received(:timeout)
+    end
+
+    it "keeps a malformed program a decode error when the hub reports projection loss under a timeout" do
+      allow(Timeout).to receive(:timeout).and_raise(Timeout::Error)
+      source = Claricle::Image.from_content("%!PS\n}\n", format: :ps)
+      error = native::CallError.new(native::STATUS_PROJECTION, { "loss" => [{ "code" => "no-pages" }] }, "failed")
+      allow(library).to receive(:convert).and_raise(error)
+
+      expect { source.convert(to: :pdf) }.to raise_error(Claricle::DecodeError)
     end
 
     it "keeps the native decode failure as the cause of a public decode error" do
@@ -87,18 +117,29 @@ RSpec.describe "Claricle::Native hub conversion lane" do
       expect(result.lossiness).to eq("lossless")
     end
 
-    it "retains ordered loss entries alongside the written PDF and in JSON" do
-      entries = [{ "code" => "operator", "detail" => "image" },
-                 { "code" => "operator", "detail" => "shfill" }]
-      allow(library).to receive(:convert).and_return(["%PDF".b, { "loss" => entries }])
+    it "writes a faithful PDF with an empty loss list that survives JSON" do
+      allow(library).to receive(:convert).and_return(["%PDF".b, { "loss" => [] }])
 
       Dir.mktmpdir do |dir|
         result = Claricle.convert(eps_fixture, output: File.join(dir, "out.pdf"), to: :pdf)
         expect(File.binread(result.output_path)).to eq(result.content)
-        expect(result.lossiness).to eq("lossy")
-        expect(result.loss).to eq(entries)
-        expect(result.loss.first).to be_frozen
-        expect(result.class.from_json(result.to_json).loss).to eq(entries)
+        expect(result.lossiness).to eq("lossless")
+        expect(result.loss).to eq([])
+        expect(result.class.from_json(result.to_json).loss).to eq([])
+      end
+    end
+
+    it "fails a lossy projection with the ordered entries and returns no bytes" do
+      entries = [{ "code" => "operator-unsupported", "detail" => "image" },
+                 { "code" => "operator-unsupported", "detail" => "shfill" }]
+      error = native::CallError.new(native::STATUS_PROJECTION, { "loss" => entries }, "projection failed")
+      allow(library).to receive(:convert).and_raise(error)
+
+      Dir.mktmpdir do |dir|
+        output = File.join(dir, "out.pdf")
+        expect { Claricle.convert(eps_fixture, output: output, to: :pdf) }
+          .to raise_error(Claricle::ProjectionError) { |e| expect(e.loss).to eq(entries) }
+        expect(File).not_to exist(output)
       end
     end
   end
