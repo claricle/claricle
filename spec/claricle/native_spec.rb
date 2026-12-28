@@ -17,6 +17,32 @@ RSpec.describe "Claricle::Native hub conversion lane" do
 
     before { allow(native).to receive(:library).and_return(library) }
 
+    { "lex_error.ps" => "parse", "syntax_error.ps" => "no-pages",
+      "unmatched_brace.ps" => "no-pages" }.each do |file, code|
+      it "raises a decode error for #{file} even when the hub reports #{code}" do
+        source = Claricle::Image.from_path(File.join(inspect_fixtures, file))
+        payload = { "loss" => [{ "code" => code, "detail" => "failed" }] }
+        error = native::CallError.new(native::STATUS_PROJECTION, payload, "projection failed")
+        allow(library).to receive(:convert).and_raise(error)
+
+        expect { source.convert(to: :pdf) }.to raise_error(Claricle::DecodeError) { |e|
+          expect(e.cause).to equal(error)
+        }
+      end
+    end
+
+    it "keeps a valid pageless program with braces in comments and strings a projection failure" do
+      program = "%!PS\n% }\n(}) pop\n{ 1 } pop\n"
+      source = Claricle::Image.from_content(program, format: :ps)
+      payload = { "loss" => [{ "code" => "no-pages" }] }
+      error = native::CallError.new(native::STATUS_PROJECTION, payload, "projection failed")
+      allow(library).to receive(:convert).and_raise(error)
+
+      expect { source.convert(to: :pdf) }.to raise_error(Claricle::ConversionError) { |e|
+        expect(e).to be_instance_of(Claricle::ConversionError)
+      }
+    end
+
     it "keeps the native decode failure as the cause of a public decode error" do
       error = native::CallError.new(native::STATUS_DECODE, { "class" => "DecodeError" }, "unterminated string")
       allow(library).to receive(:convert).and_raise(error)
@@ -102,6 +128,13 @@ RSpec.describe "Claricle::Native hub conversion lane" do
 
   describe "real conversions through the Fiddle path" do
     before { skip "claricle-ffi hub library not loadable" unless native.available? }
+
+    %w[lex_error.ps syntax_error.ps unmatched_brace.ps].each do |file|
+      it "reports a decode error converting #{file} to PDF" do
+        source = Claricle::Image.from_path(File.join(inspect_fixtures, file))
+        expect { source.convert(to: :pdf) }.to raise_error(Claricle::DecodeError)
+      end
+    end
 
     it "converts SVG to PNG and DIB as a faithful vector -> raster pair" do
       image = Claricle::Image.from_path(svg_fixture)

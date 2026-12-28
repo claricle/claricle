@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "compat"
 require_relative "errors"
 require_relative "models/conversion"
 require_relative "native"
@@ -62,6 +63,47 @@ module Claricle
       from = hub_source(image.format)
       content = EpsBinary.postscript_section(content) if from == :ps
       Native.library.convert(content, from: from, to: to)
+    rescue Native::CallError => e
+      check_postscript_failure(content, e) if from == :ps && to == :pdf
+      raise
+    end
+
+    # Older hubs put parser failures in the projection report. An empty
+    # document can also have no pages, so check the exact program submitted
+    # to the hub before treating that ambiguous result as a decode failure.
+    def check_postscript_failure(content, error)
+      return unless error.status == Native::STATUS_PROJECTION
+
+      codes = projection_codes(error.payload)
+      raise DecodeError, error.message if codes.include?("parse")
+      return unless codes.include?("no-pages")
+
+      Compat.require_delegate("eikogram-postscript")
+      Compat.timeout(5) { check_procedures(content) }
+    rescue Timeout::Error
+      # Without a diagnosis, keep the original projection failure.
+      nil
+    end
+
+    def projection_codes(payload)
+      entries = payload["loss"] if payload.is_a?(Hash)
+      return [] unless entries.is_a?(Array)
+
+      entries.filter_map { |entry| entry["code"] if entry.is_a?(Hash) }
+    end
+
+    # The delegate's parser accepts a stray closing brace at top level.
+    # Tokens distinguish procedure delimiters from braces in strings and comments.
+    def check_procedures(content)
+      depth = 0
+      ::Eikogram::Postscript.tokenize(content).each do |token|
+        depth += 1 if token.type == :proc_open
+        depth -= 1 if token.type == :proc_close
+        raise DecodeError, "unmatched PostScript closing brace" if depth.negative?
+      end
+      raise DecodeError, "unterminated PostScript procedure" unless depth.zero?
+    rescue ::Eikogram::Postscript::ParseError => e
+      raise DecodeError, e.message
     end
 
     def convert_failure(image, to, error)
@@ -109,6 +151,7 @@ module Claricle
     end
 
     private_class_method :hub_source, :hub_call, :convert_failure,
+                         :check_postscript_failure, :projection_codes, :check_procedures,
                          :bounded_content, :bounded_read, :build, :lossiness
   end
 
