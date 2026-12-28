@@ -9,6 +9,54 @@ RSpec.describe "Claricle::Native hub conversion lane" do
   emf_fixture = File.join(fixtures, "rect_and_line.emf")
   eps_fixture = File.join(fixtures, "rect_and_line.eps")
   qr_fixture = File.join(fixtures, "qr.png")
+  inspect_fixtures = File.expand_path("../fixtures/inspect", __dir__)
+
+  describe "PostScript to PDF" do
+    let(:library) { instance_double(Claricle::Native.const_get(:Library), matrix: { ps: [:pdf] }) }
+    let(:image) { Claricle::Image.from_path(eps_fixture) }
+
+    before { allow(native).to receive(:library).and_return(library) }
+
+    it "keeps the native decode failure as the cause of a public decode error" do
+      error = native::CallError.new(native::STATUS_DECODE, { "class" => "DecodeError" }, "unterminated string")
+      allow(library).to receive(:convert).and_raise(error)
+
+      expect { image.convert(to: :pdf) }.to raise_error(Claricle::DecodeError, error.message) { |e|
+        expect(e.cause).to equal(error)
+      }
+    end
+
+    it "rejects a zeroed EPS range before calling the decoder" do
+      wrapped = Claricle::Image.from_path(File.join(inspect_fixtures, "zeroed_wrapper.eps"))
+      expect { wrapped.convert(to: :pdf) }.to raise_error(Claricle::DecodeError, /postscript range/)
+    end
+
+    it "passes only the declared program through the PS lane" do
+      program = File.binread(eps_fixture)
+      header = "\xC5\xD0\xD3\xC6".b + [32, program.bytesize].pack("V2")
+      wrapped = header.ljust(32, "\xFF".b) + program + "\xFF".b
+      allow(library).to receive(:convert).with(program, from: :ps, to: :pdf).and_return(["%PDF".b, { "loss" => [] }])
+
+      result = Claricle::Image.from_content(wrapped).convert(to: :pdf)
+      expect(result.loss).to eq([])
+      expect(result.lossiness).to eq("lossless")
+    end
+
+    it "retains ordered loss entries alongside the written PDF and in JSON" do
+      entries = [{ "code" => "operator", "detail" => "image" },
+                 { "code" => "operator", "detail" => "shfill" }]
+      allow(library).to receive(:convert).and_return(["%PDF".b, { "loss" => entries }])
+
+      Dir.mktmpdir do |dir|
+        result = Claricle.convert(eps_fixture, output: File.join(dir, "out.pdf"), to: :pdf)
+        expect(File.binread(result.output_path)).to eq(result.content)
+        expect(result.lossiness).to eq("lossy")
+        expect(result.loss).to eq(entries)
+        expect(result.loss.first).to be_frozen
+        expect(result.class.from_json(result.to_json).loss).to eq(entries)
+      end
+    end
+  end
 
   describe "the loader probe" do
     it "reports unavailable instead of raising when no hub library loads" do

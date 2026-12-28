@@ -58,13 +58,21 @@ module Claricle
     end
 
     def hub_call(image, to)
-      Native.library.convert(bounded_content(image), from: hub_source(image.format), to: to)
+      content = bounded_content(image)
+      from = hub_source(image.format)
+      content = EpsBinary.postscript_section(content) if from == :ps
+      Native.library.convert(content, from: from, to: to)
     end
 
     def convert_failure(image, to, error)
-      raise ConversionError, error.message unless error.status == Native::STATUS_UNSUPPORTED
-
-      raise UnsupportedFormat.new(image.format, :convert, target: to)
+      case error.status
+      when Native::STATUS_UNSUPPORTED
+        raise UnsupportedFormat.new(image.format, :convert, target: to)
+      when Native::STATUS_DECODE
+        raise DecodeError, error.message
+      else
+        raise ConversionError, error.message
+      end
     end
 
     # Bounds the READ itself, the same way the Ruby handlers do: the hub
@@ -83,17 +91,18 @@ module Claricle
     end
 
     def build(image, to, bytes, meta)
+      entries = meta["loss"] if meta.is_a?(Hash)
       Models::Conversion.new(
         source_path: image.path,
         source_format: image.format.to_s,
         target_format: to.to_s,
-        lossiness: lossiness(meta),
+        lossiness: lossiness(entries),
+        loss: entries.is_a?(Array) ? entries : [],
         content: bytes
       )
     end
 
-    def lossiness(meta)
-      entries = meta.is_a?(Hash) ? meta["loss"] : nil
+    def lossiness(entries)
       return "unknown" unless entries.is_a?(Array)
 
       entries.empty? ? "lossless" : "lossy"

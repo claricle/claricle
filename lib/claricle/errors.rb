@@ -16,6 +16,9 @@ module Claricle
   # ordinary StandardError row; there is no blanket Claricle::Error row.
   class ConversionError < Error; end
 
+  # The source could not be decoded into a document for conversion.
+  class DecodeError < ConversionError; end
+
   # Raised when a profile is recognised as a name some format defines, but
   # not by the format of the file in hand. Separate from UnsupportedFormat
   # because the format IS supported -- it is the pairing that is wrong,

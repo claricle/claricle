@@ -3,6 +3,7 @@
 require "lutaml/model"
 
 require_relative "base"
+require_relative "metadata"
 # Only the vocabulary, not the classifier: `../lossiness` pulls in the whole
 # `Lossiness` scanner and, through `detector.rb`, REXML -- measured, a caller
 # that only wants this result model to round-trip JSON was paying for that.
@@ -69,12 +70,15 @@ module Claricle
     # One conversion's result. `lossiness` is decided per conversion from what
     # the source contains (D23), never from a table of edges.
     class Conversion < Base
+      include Metadata
+
       LOSSINESS_LEVELS = Lossiness::LEVELS
 
       attribute :source_path, :string
       attribute :source_format, :string, required: true
       attribute :target_format, :string, required: true
       attribute :lossiness, :string, values: LOSSINESS_LEVELS, required: true
+      attribute :loss, FreeFormHash, collection: true
       attribute :output_path, :string
       attribute :content, BinaryContent
 
@@ -83,6 +87,7 @@ module Claricle
         map "source_format", to: :source_format
         map "target_format", to: :target_format
         map "lossiness", to: :lossiness
+        map "loss", to: :loss
         map "output_path", to: :output_path
         # `content` is deliberately unmapped: the bytes are an in-memory
         # payload, not part of the document. Measured -- an attribute absent
@@ -125,10 +130,20 @@ module Claricle
       def with_output_path(path)
         self.class.new(source_path: source_path, source_format: source_format,
                        target_format: target_format, lossiness: lossiness,
-                       output_path: path, content: content)
+                       loss: loss, output_path: path, content: content)
       end
 
       private
+
+      def validate_types
+        super
+        entries = []
+        each_array(loss) do |entry|
+          refuse(:loss, "a loss entry", nil) if entry.nil?
+          entries << canonical_meta(unwrap_meta(entry))
+        end
+        @loss = entries unless object_frozen?(self)
+      end
 
       # Runs BEFORE lutaml's own `validate!`, which is the whole point:
       # `validate!` reaches every attribute through `public_send`, so it calls
@@ -146,6 +161,7 @@ module Claricle
       #
       # Reads the raw ivar, never the reader, for the same reason.
       def normalize
+        self.loss = [] if loss.nil?
         raw = instance_variable_get(:@content)
         return if raw.nil? || raw.is_a?(BinaryContent)
         return if Lutaml::Model::Utils.uninitialized?(raw)

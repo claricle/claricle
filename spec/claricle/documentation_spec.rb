@@ -403,6 +403,7 @@ RSpec.describe "the documentation" do
         Cli: { Runner: { Status: {} } },
         Context: { PerRactor: {} },
         ConversionError: {},
+        DecodeError: {},
         Emfsvg: nil,
         Error: {},
         Image: {},
