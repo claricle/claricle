@@ -19,6 +19,16 @@ module Claricle
   # The source could not be decoded into a document for conversion.
   class DecodeError < ConversionError; end
 
+  # The hub decoded the input but could not produce a target document.
+  class ProjectionError < ConversionError
+    attr_reader :loss
+
+    def initialize(message, loss:)
+      @loss = loss
+      super(message)
+    end
+  end
+
   # Raised when a profile is recognised as a name some format defines, but
   # not by the format of the file in hand. Separate from UnsupportedFormat
   # because the format IS supported -- it is the pairing that is wrong,

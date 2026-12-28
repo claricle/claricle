@@ -430,6 +430,7 @@ RSpec.describe "the documentation" do
           STATUS_UNSUPPORTED: nil
         },
         Postsvg: nil,
+        ProjectionError: {},
         UnknownFormat: {},
         UnsupportedFormat: {},
         UnsupportedProfile: {},

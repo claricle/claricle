@@ -458,8 +458,11 @@ Claricle.convert("diagram.emf", to: :svg, output: "-")  # bytes to stdout
 ----
 
 Native decode failures and invalid binary EPS ranges raise
-`Claricle::DecodeError`, a subclass of `Claricle::ConversionError`.
-For a native failure, `cause` carries the hub's status and payload.
+`Claricle::DecodeError`. If the hub decodes a document but cannot project
+it, for example when a PostScript program defines no pages, Claricle raises
+`Claricle::ProjectionError`. Its `loss` reader exposes the native entries.
+Both errors inherit from `Claricle::ConversionError`. For a native failure,
+`cause` carries the hub's status and payload.
 
 `output:` defaults to the source's name with the target's extension,
 beside the source. An existing file is refused unless `force: true`. This

@@ -38,8 +38,9 @@ RSpec.describe "Claricle::Native hub conversion lane" do
       error = native::CallError.new(native::STATUS_PROJECTION, payload, "projection failed")
       allow(library).to receive(:convert).and_raise(error)
 
-      expect { source.convert(to: :pdf) }.to raise_error(Claricle::ConversionError) { |e|
-        expect(e).to be_instance_of(Claricle::ConversionError)
+      expect { source.convert(to: :pdf) }.to raise_error(Claricle::ProjectionError) { |e|
+        expect(e.loss).to eq(payload.fetch("loss"))
+        expect(e.cause).to equal(error)
       }
     end
 
@@ -135,9 +136,23 @@ RSpec.describe "Claricle::Native hub conversion lane" do
       expect { source.convert(to: :pdf) }.to raise_error(Claricle::DecodeError)
     end
 
+    %w[lone_percent.ps mixed_endings.ps offset.eps utf8_title.eps].each do |file|
+      it "distinguishes the pageless #{file} from a malformed program" do
+        source = Claricle::Image.from_path(File.join(inspect_fixtures, file))
+        expect { source.convert(to: :pdf) }.to raise_error(Claricle::ProjectionError) { |error|
+          expect(error.loss).to eq(error.cause.payload.fetch("loss"))
+          expect(error.loss).to include(include("code" => "no-pages"))
+        }
+      end
+    end
+
     {
       "inspect/no_box.ps" => "page-bbox-defaulted",
       "inspect/float_domain.ps" => "operator-unsupported",
+      "inspect/no_end_comments.ps" => "operator-unsupported",
+      "ps2svg/prog.ps" => "operator-unsupported",
+      "ps2eps/img.ps" => "operator-unsupported",
+      "ps2svg/new_tests/01_paths.ps" => "operator-unsupported",
       "canonical/emf/poi-vector_image.emf" => "shape-approximated",
       "canonical/emf/poi-63327.emf" => "text-style"
     }.each do |fixture, code|

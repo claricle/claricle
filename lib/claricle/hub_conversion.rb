@@ -73,7 +73,8 @@ module Claricle
     def check_postscript_failure(content, error)
       return unless error.status == Native::STATUS_PROJECTION
 
-      raise DecodeError, error.message if projection_codes(error.payload).include?("parse")
+      entries = loss_entries(error.payload)
+      raise DecodeError, error.message if entries&.any? { |entry| entry["code"] == "parse" }
 
       Compat.require_delegate("eikogram-postscript")
       Compat.timeout(5) { check_procedures(content) }
@@ -82,11 +83,9 @@ module Claricle
       nil
     end
 
-    def projection_codes(payload)
+    def loss_entries(payload)
       entries = payload["loss"] if payload.is_a?(Hash)
-      return [] unless entries.is_a?(Array)
-
-      entries.filter_map { |entry| entry["code"] if entry.is_a?(Hash) }
+      entries if entries.is_a?(Array) && entries.all?(Hash)
     end
 
     # The delegate's parser accepts a stray closing brace at top level.
@@ -109,6 +108,8 @@ module Claricle
         raise UnsupportedFormat.new(image.format, :convert, target: to)
       when Native::STATUS_DECODE
         raise DecodeError, error.message
+      when Native::STATUS_PROJECTION
+        raise ProjectionError.new(error.message, loss: loss_entries(error.payload) || [])
       else
         raise ConversionError, error.message
       end
@@ -130,13 +131,13 @@ module Claricle
     end
 
     def build(image, to, bytes, meta)
-      entries = meta["loss"] if meta.is_a?(Hash)
+      entries = loss_entries(meta)
       Models::Conversion.new(
         source_path: image.path,
         source_format: image.format.to_s,
         target_format: to.to_s,
         lossiness: lossiness(entries),
-        loss: entries.is_a?(Array) ? entries : [],
+        loss: entries || [],
         content: bytes
       )
     end
@@ -148,7 +149,7 @@ module Claricle
     end
 
     private_class_method :hub_source, :hub_call, :convert_failure,
-                         :check_postscript_failure, :projection_codes, :check_procedures,
+                         :check_postscript_failure, :loss_entries, :check_procedures,
                          :bounded_content, :bounded_read, :build, :lossiness
   end
 
