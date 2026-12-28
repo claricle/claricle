@@ -191,6 +191,51 @@ RSpec.describe "conversion lossiness" do
     end
   end
 
+  describe "the loss report" do
+    it "preserves the absence of a report when setting the output path and reading JSON" do
+      result = conversion(lossiness: "unknown")
+      expect(result.loss).to be_nil
+      expect(result.with_output_path("out.eps").loss).to be_nil
+      expect(model.from_json(result.to_json).loss).to be_nil
+    end
+
+    it "keeps an empty report empty through JSON" do
+      empty = conversion(loss: [])
+      expect(JSON.parse(empty.to_json).fetch("loss")).to eq([])
+      expect(model.from_json(empty.to_json).loss).to eq([])
+    end
+
+    it "owns a frozen copy of the report including nested fields" do
+      detail = +"weight"
+      entries = [{ "code" => "text-style", "detail" => detail, "elements" => [{ "text" => "title" }] }]
+      result = conversion(target_format: "pdf", lossiness: "lossy", loss: entries)
+               .with_output_path("out.pdf")
+
+      detail.clear
+      expect(result.loss.first.fetch("detail")).to eq("weight")
+      expect(result.loss).to be_frozen
+      expect(result.loss.first.fetch("elements").first).to be_frozen
+      expect(model.from_json(result.to_json).loss).to eq(result.loss)
+    end
+
+    it "answers nil loss for a Ruby handler conversion whose lossiness is unknown" do
+      result = Claricle::Image.from_path(File.join(fixtures, "rect_and_line.emf")).convert(to: :svg)
+      expect(result.lossiness).to eq("unknown")
+      expect(result.loss).to be_nil
+    end
+
+    it "names the loss entry and the Symbol key it refuses" do
+      expect { conversion(loss: [{ "code" => "a" }, { code: "x" }]) }
+        .to raise_error(Lutaml::Model::ValidationError,
+                        /loss\[1\] expects core JSON values under String keys, got Symbol :code/)
+    end
+
+    it "names the loss entry that is nil" do
+      expect { conversion(loss: [nil]) }
+        .to raise_error(Lutaml::Model::ValidationError, /loss\[0\] expects a loss entry, got nil/)
+    end
+  end
+
   describe "the classifier" do
     # :png, not :ps -- this slice adds a real RULES[:ps] entry, so :ps no
     # longer proves "no measured rule set"; :png still has none.

@@ -978,7 +978,7 @@ module Claricle
           raise UnsupportedFormat.new(image.format, :convert, target: to)
         end
 
-        content = postscript_section(bounded_content(image))
+        content = EpsBinary.postscript_section(bounded_content(image))
         ConversionEngine.load!
         converted = bounded_conversion(image.format, content, to)
         build(image, to, content, converted)
@@ -1024,24 +1024,6 @@ module Claricle
         delegate.from_content(content).public_send(TARGET_METHODS.fetch(to))
       rescue StandardError => e
         raise ConversionError, "#{e.class}: #{e.message}"
-      end
-
-      # A DOS/Windows binary-preview EPS carries the actual PostScript
-      # program at a declared offset/length inside a larger container
-      # (DscHeader's own `string_header` reframes the same way). Pass only
-      # that range to the delegate -- never the whole container, whose
-      # preview and any trailing bytes are not PostScript. Check `wrapped?`
-      # and `postscript_range` separately: `postscript_range`'s own nil
-      # means both "unwrapped" (pass content through) and "wrapped with an
-      # invalid range", and those must not collapse into one behaviour --
-      # an invalid range is refused, never treated as unwrapped.
-      def postscript_section(content)
-        return content unless EpsBinary.wrapped?(content)
-
-        range = EpsBinary.postscript_range(content, content.bytesize)
-        raise ConversionError, "eps binary wrapper declares a postscript range outside the file" unless range
-
-        content.byteslice(*range)
       end
 
       # `output_path` is deliberately absent here -- mirrors
