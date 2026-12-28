@@ -68,15 +68,12 @@ module Claricle
       raise
     end
 
-    # Older hubs put parser failures in the projection report. An empty
-    # document can also have no pages, so check the exact program submitted
-    # to the hub before treating that ambiguous result as a decode failure.
+    # A projection can report another loss before it encounters a syntax
+    # error. Check the submitted program regardless of which loss came first.
     def check_postscript_failure(content, error)
       return unless error.status == Native::STATUS_PROJECTION
 
-      codes = projection_codes(error.payload)
-      raise DecodeError, error.message if codes.include?("parse")
-      return unless codes.include?("no-pages")
+      raise DecodeError, error.message if projection_codes(error.payload).include?("parse")
 
       Compat.require_delegate("eikogram-postscript")
       Compat.timeout(5) { check_procedures(content) }

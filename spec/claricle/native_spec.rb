@@ -129,6 +129,29 @@ RSpec.describe "Claricle::Native hub conversion lane" do
   describe "real conversions through the Fiddle path" do
     before { skip "claricle-ffi hub library not loadable" unless native.available? }
 
+    it "reports a stray closing brace even after an unsupported drawing operator" do
+      program = "%!PS-Adobe-3.0 EPSF-3.0\n%%BoundingBox: 0 0 10 10\n0 0 10 10 rectfill }\n"
+      source = Claricle::Image.from_content(program)
+      expect { source.convert(to: :pdf) }.to raise_error(Claricle::DecodeError)
+    end
+
+    {
+      "inspect/no_box.ps" => "page-bbox-defaulted",
+      "inspect/float_domain.ps" => "operator-unsupported",
+      "canonical/emf/poi-vector_image.emf" => "shape-approximated",
+      "canonical/emf/poi-63327.emf" => "text-style"
+    }.each do |fixture, code|
+      it "returns a readable PDF with the #{code} entry for #{fixture}" do
+        require "eikogram-pdf"
+
+        source = Claricle::Image.from_path(File.expand_path("../fixtures/#{fixture}", __dir__))
+        result = source.convert(to: :pdf)
+        expect(result.lossiness).to eq("lossy")
+        expect(result.loss).to include(include("code" => code, "detail" => a_kind_of(String)))
+        expect(Eikogram::Pdf.parse(result.content).pages.count).to be_positive
+      end
+    end
+
     %w[lex_error.ps syntax_error.ps unmatched_brace.ps].each do |file|
       it "reports a decode error converting #{file} to PDF" do
         source = Claricle::Image.from_path(File.join(inspect_fixtures, file))
