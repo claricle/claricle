@@ -9,6 +9,117 @@ RSpec.describe "Claricle::Native hub conversion lane" do
   emf_fixture = File.join(fixtures, "rect_and_line.emf")
   eps_fixture = File.join(fixtures, "rect_and_line.eps")
   qr_fixture = File.join(fixtures, "qr.png")
+  inspect_fixtures = File.expand_path("../fixtures/inspect", __dir__)
+
+  describe "native PDF responses" do
+    let(:library) { instance_double(Claricle::Native.const_get(:Library), matrix: { ps: [:pdf], svg: [:pdf] }) }
+    let(:image) { Claricle::Image.from_path(eps_fixture) }
+
+    before { allow(native).to receive(:library).and_return(library) }
+
+    it "treats a parse loss anywhere in a projection failure as a decode error" do
+      source = Claricle::Image.from_path(File.join(inspect_fixtures, "lex_error.ps"))
+      entries = [{ "code" => "no-pages" }, { "code" => "parse", "detail" => "unterminated string" }]
+      error = native::CallError.new(native::STATUS_PROJECTION, { "loss" => entries }, "projection failed")
+      allow(library).to receive(:convert).and_raise(error)
+
+      expect { source.convert(to: :pdf) }.to raise_error(Claricle::DecodeError, "unterminated string") { |e|
+        expect(e.cause).to equal(error)
+      }
+    end
+
+    it "refuses a serialized page when the native report includes a parse error" do
+      entries = [{ "code" => "parse", "detail" => "invalid token" }]
+      allow(library).to receive(:convert).and_return(["%PDF".b, { "loss" => entries }])
+
+      expect { image.convert(to: :pdf) }.to raise_error(Claricle::DecodeError, "invalid token")
+    end
+
+    it "maps the hub's unsupported status back to the caller's EPS format" do
+      error = native::CallError.new(native::STATUS_UNSUPPORTED, nil, "unsupported")
+      allow(library).to receive(:convert).and_raise(error)
+
+      expect { image.convert(to: :pdf) }
+        .to raise_error(Claricle::UnsupportedFormat, "format :eps is not supported for convert to :pdf")
+    end
+
+    it "keeps the native decode failure as the cause of a public decode error" do
+      error = native::CallError.new(native::STATUS_DECODE, { "class" => "DecodeError" }, "unterminated string")
+      allow(library).to receive(:convert).and_raise(error)
+
+      expect { image.convert(to: :pdf) }.to raise_error(Claricle::DecodeError, error.message) { |e|
+        expect(e.cause).to equal(error)
+      }
+    end
+
+    it "rejects a zeroed EPS range before calling the decoder" do
+      wrapped = Claricle::Image.from_path(File.join(inspect_fixtures, "zeroed_wrapper.eps"))
+      expect { wrapped.convert(to: :pdf) }.to raise_error(Claricle::DecodeError, /postscript range/)
+    end
+
+    it "passes only the declared program through the PS lane" do
+      program = File.binread(eps_fixture)
+      header = "\xC5\xD0\xD3\xC6".b + [32, program.bytesize].pack("V2")
+      wrapped = header.ljust(32, "\xFF".b) + program + "\xFF".b
+      allow(library).to receive(:convert).with(program, from: :ps, to: :pdf).and_return(["%PDF".b, { "loss" => [] }])
+
+      result = Claricle::Image.from_content(wrapped).convert(to: :pdf)
+      expect(result.loss).to eq([])
+      expect(result.lossiness).to eq("lossless")
+    end
+
+    it "writes a faithful PDF with an empty loss list that survives JSON" do
+      allow(library).to receive(:convert).and_return(["%PDF".b, { "loss" => [] }])
+
+      Dir.mktmpdir do |dir|
+        result = Claricle.convert(eps_fixture, output: File.join(dir, "out.pdf"), to: :pdf)
+        expect(File.binread(result.output_path)).to eq(result.content)
+        expect(result.lossiness).to eq("lossless")
+        expect(result.loss).to eq([])
+        expect(result.class.from_json(result.to_json).loss).to eq([])
+      end
+    end
+
+    it "preserves the native entries in order through a JSON round trip" do
+      entries = [{ "code" => "text-style", "detail" => "weight" },
+                 { "code" => "text-style", "detail" => "spacing" }]
+      allow(library).to receive(:convert).and_return(["%PDF".b, { "loss" => entries }])
+
+      result = Claricle::Image.from_path(svg_fixture).convert(to: :pdf)
+      expect(result.lossiness).to eq("lossy")
+      expect(result.loss).to eq(entries)
+      expect(result.class.from_json(result.to_json).loss).to eq(entries)
+    end
+
+    it "leaves loss unknown when the hub body has no report" do
+      allow(library).to receive(:convert).and_return(["%PDF".b, {}])
+
+      result = image.convert(to: :pdf)
+      expect(result.lossiness).to eq("unknown")
+      expect(result.loss).to be_nil
+    end
+
+    it "reports no loss entries on a projection failure whose body has no report" do
+      error = native::CallError.new(native::STATUS_PROJECTION, nil, "projection failed")
+      allow(library).to receive(:convert).and_raise(error)
+
+      expect { image.convert(to: :pdf) }.to raise_error(Claricle::ProjectionError) { |e| expect(e.loss).to be_nil }
+    end
+
+    it "fails a lossy projection with the ordered entries and returns no bytes" do
+      entries = [{ "code" => "operator-unsupported", "detail" => "image" },
+                 { "code" => "operator-unsupported", "detail" => "shfill" }]
+      error = native::CallError.new(native::STATUS_PROJECTION, { "loss" => entries }, "projection failed")
+      allow(library).to receive(:convert).and_raise(error)
+
+      Dir.mktmpdir do |dir|
+        output = File.join(dir, "out.pdf")
+        expect { Claricle.convert(eps_fixture, output: output, to: :pdf) }
+          .to raise_error(Claricle::ProjectionError) { |e| expect(e.loss).to eq(entries) }
+        expect(File).not_to exist(output)
+      end
+    end
+  end
 
   describe "the loader probe" do
     it "reports unavailable instead of raising when no hub library loads" do
@@ -54,6 +165,52 @@ RSpec.describe "Claricle::Native hub conversion lane" do
 
   describe "real conversions through the Fiddle path" do
     before { skip "claricle-ffi hub library not loadable" unless native.available? }
+
+    %w[lone_percent.ps mixed_endings.ps offset.eps utf8_title.eps].each do |file|
+      it "distinguishes the pageless #{file} from a malformed program" do
+        source = Claricle::Image.from_path(File.join(inspect_fixtures, file))
+        expect { source.convert(to: :pdf) }.to raise_error(Claricle::ProjectionError) { |error|
+          expect(error.loss).to eq(error.cause.payload.fetch("loss"))
+          expect(error.loss).to include(include("code" => "no-pages"))
+        }
+      end
+    end
+
+    {
+      "inspect/no_box.ps" => "page-bbox-defaulted",
+      "inspect/float_domain.ps" => "operator-unsupported",
+      "inspect/no_end_comments.ps" => "operator-unsupported",
+      "ps2svg/prog.ps" => "operator-unsupported",
+      "ps2eps/img.ps" => "operator-unsupported",
+      "ps2svg/new_tests/01_paths.ps" => "operator-unsupported",
+      "canonical/emf/poi-vector_image.emf" => "shape-approximated",
+      "canonical/emf/poi-63327.emf" => "text-style"
+    }.each do |fixture, code|
+      # The hub is faithful-or-loud: it answers any loss as a projection
+      # failure, never lossy bytes. A valid program must stay on that path
+      # with its entries readable, never be reported as undecodable.
+      it "keeps the valid #{fixture} off the decode path with its #{code} entry" do
+        source = Claricle::Image.from_path(File.expand_path("../fixtures/#{fixture}", __dir__))
+        expect { source.convert(to: :pdf) }.to raise_error(Claricle::ProjectionError) { |error|
+          expect(error.loss).to eq(error.cause.payload.fetch("loss"))
+          expect(error.loss).to include(include("code" => code, "detail" => a_kind_of(String)))
+        }
+      end
+    end
+
+    it "returns a readable PDF with an empty loss list for a faithful EPS" do
+      require "eikogram-pdf"
+
+      result = Claricle::Image.from_path(eps_fixture).convert(to: :pdf)
+      expect(result.lossiness).to eq("lossless")
+      expect(result.loss).to eq([])
+      expect(Eikogram::Pdf.parse(result.content).pages.count).to be_positive
+    end
+
+    it "reports a decode error converting lex_error.ps to PDF" do
+      source = Claricle::Image.from_path(File.join(inspect_fixtures, "lex_error.ps"))
+      expect { source.convert(to: :pdf) }.to raise_error(Claricle::DecodeError)
+    end
 
     it "converts SVG to PNG and DIB as a faithful vector -> raster pair" do
       image = Claricle::Image.from_path(svg_fixture)

@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "errors"
+require_relative "detector"
 require_relative "models/conversion"
 require_relative "native"
 
@@ -58,13 +59,38 @@ module Claricle
     end
 
     def hub_call(image, to)
-      Native.library.convert(bounded_content(image), from: hub_source(image.format), to: to)
+      content = bounded_content(image)
+      from = hub_source(image.format)
+      content = EpsBinary.postscript_section(content) if from == :ps
+      Native.library.convert(content, from: from, to: to)
     end
 
     def convert_failure(image, to, error)
-      raise ConversionError, error.message unless error.status == Native::STATUS_UNSUPPORTED
+      case error.status
+      when Native::STATUS_UNSUPPORTED
+        raise UnsupportedFormat.new(image.format, :convert, target: to)
+      when Native::STATUS_DECODE
+        raise DecodeError, error.message
+      when Native::STATUS_PROJECTION
+        raise ProjectionError.new(error.message, loss: loss_entries(image, to, error.payload))
+      else
+        raise ConversionError, error.message
+      end
+    end
 
-      raise UnsupportedFormat.new(image.format, :convert, target: to)
+    # The hub can report a PostScript parse failure as a loss, even if it
+    # serialized a page. Check both successful and failed PDF projections.
+    def loss_entries(image, to, payload)
+      entries = payload["loss"] if payload.is_a?(Hash)
+      return unless entries.is_a?(Array) && entries.all?(Hash)
+
+      check_parse_loss(entries) if hub_source(image.format) == :ps && to == :pdf
+      entries
+    end
+
+    def check_parse_loss(entries)
+      failure = entries.find { |entry| entry["code"] == "parse" }
+      raise DecodeError, failure["detail"] || "PostScript parse error" if failure
     end
 
     # Bounds the READ itself, the same way the Ruby handlers do: the hub
@@ -83,24 +109,25 @@ module Claricle
     end
 
     def build(image, to, bytes, meta)
+      entries = loss_entries(image, to, meta)
       Models::Conversion.new(
         source_path: image.path,
         source_format: image.format.to_s,
         target_format: to.to_s,
-        lossiness: lossiness(meta),
+        lossiness: lossiness(entries),
+        loss: entries,
         content: bytes
       )
     end
 
-    def lossiness(meta)
-      entries = meta.is_a?(Hash) ? meta["loss"] : nil
-      return "unknown" unless entries.is_a?(Array)
+    def lossiness(entries)
+      return "unknown" if entries.nil?
 
       entries.empty? ? "lossless" : "lossy"
     end
 
-    private_class_method :hub_source, :hub_call, :convert_failure,
-                         :bounded_content, :bounded_read, :build, :lossiness
+    private_class_method :hub_source, :hub_call, :convert_failure, :loss_entries,
+                         :check_parse_loss, :bounded_content, :bounded_read, :build, :lossiness
   end
 
   private_constant :HubConversion

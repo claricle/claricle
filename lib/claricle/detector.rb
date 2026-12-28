@@ -7,6 +7,8 @@ require "rexml/text"
 require "rexml/xmltokens"
 require "eikogram-emf"
 
+require_relative "errors"
+
 module Claricle
   # The table of contents at the front of a DOS/Windows binary-preview
   # EPS. Detection needs its magic while the PostScript handler needs the
@@ -34,6 +36,24 @@ module Claricle
         return nil if length > total_bytes - offset
 
         [offset, length]
+      end
+
+      # A DOS/Windows binary-preview EPS carries the actual PostScript
+      # program at a declared offset/length inside a larger container
+      # (DscHeader's own `string_header` reframes the same way). Pass only
+      # that range to the delegate -- never the whole container, whose
+      # preview and any trailing bytes are not PostScript. Check `wrapped?`
+      # and `postscript_range` separately: `postscript_range`'s own nil
+      # means both "unwrapped" (pass content through) and "wrapped with an
+      # invalid range", and those must not collapse into one behaviour --
+      # an invalid range is refused, never treated as unwrapped.
+      def postscript_section(content)
+        return content unless wrapped?(content)
+
+        range = postscript_range(content, content.bytesize)
+        raise DecodeError, "eps binary wrapper declares a postscript range outside the file" unless range
+
+        content.byteslice(*range)
       end
     end
   end
