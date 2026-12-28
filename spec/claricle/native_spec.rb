@@ -182,15 +182,25 @@ RSpec.describe "Claricle::Native hub conversion lane" do
       "canonical/emf/poi-vector_image.emf" => "shape-approximated",
       "canonical/emf/poi-63327.emf" => "text-style"
     }.each do |fixture, code|
-      it "returns a readable PDF with the #{code} entry for #{fixture}" do
-        require "eikogram-pdf"
-
+      # The hub is faithful-or-loud: it answers any loss as a projection
+      # failure, never lossy bytes. A valid program must stay on that path
+      # with its entries readable, never be reported as undecodable.
+      it "keeps the valid #{fixture} off the decode path with its #{code} entry" do
         source = Claricle::Image.from_path(File.expand_path("../fixtures/#{fixture}", __dir__))
-        result = source.convert(to: :pdf)
-        expect(result.lossiness).to eq("lossy")
-        expect(result.loss).to include(include("code" => code, "detail" => a_kind_of(String)))
-        expect(Eikogram::Pdf.parse(result.content).pages.count).to be_positive
+        expect { source.convert(to: :pdf) }.to raise_error(Claricle::ProjectionError) { |error|
+          expect(error.loss).to eq(error.cause.payload.fetch("loss"))
+          expect(error.loss).to include(include("code" => code, "detail" => a_kind_of(String)))
+        }
       end
+    end
+
+    it "returns a readable PDF with an empty loss list for a faithful EPS" do
+      require "eikogram-pdf"
+
+      result = Claricle::Image.from_path(eps_fixture).convert(to: :pdf)
+      expect(result.lossiness).to eq("lossless")
+      expect(result.loss).to eq([])
+      expect(Eikogram::Pdf.parse(result.content).pages.count).to be_positive
     end
 
     %w[lex_error.ps syntax_error.ps unmatched_brace.ps].each do |file|
