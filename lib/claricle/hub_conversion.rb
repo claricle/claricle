@@ -90,16 +90,29 @@ module Claricle
     # page before an unterminated procedure. One linear pass over the
     # delimiters -- skipping comments, strings, hex and base-85 strings --
     # decides that, so the verdict never depends on a time bound.
+    #
+    # The pass stops at an executable `currentfile`: what follows is data
+    # the program reads itself (inline image or filter data), which is
+    # not PostScript syntax. Only the hub can judge the rest, so the
+    # native outcome stands for it.
     def check_delimiters(content)
       scanner = StringScanner.new(content.b)
       depth = 0
       until scanner.eos?
-        next if scanner.skip(/[^%(){}<>]+/)
+        if (run = scanner.scan(/[^%(){}<>]+/))
+          return if run.match?(CURRENTFILE)
 
+          next
+        end
         depth = check_delimiter(scanner, scanner.getch, depth)
       end
       raise DecodeError, "unterminated PostScript procedure" unless depth.zero?
     end
+
+    # `currentfile` as an executable name: not `/currentfile`, not part of
+    # a longer name. Runs are already split at `(){}<>%`.
+    CURRENTFILE = %r{(?:\A|[\s\[\]\0])currentfile(?=\z|[\s\[\]/\0])}
+    private_constant :CURRENTFILE
 
     def check_delimiter(scanner, char, depth)
       return depth + 1 if char == "{"

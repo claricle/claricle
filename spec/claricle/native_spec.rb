@@ -64,6 +64,31 @@ RSpec.describe "Claricle::Native hub conversion lane" do
       end
     end
 
+    it "leaves inline data after currentfile to the hub" do
+      program = "%!PS\n2 2 8 [2 0 0 2 0 0] currentfile /ASCII85Decode filter image\n>_#'^~>\n} { (\nshowpage\n"
+      source = Claricle::Image.from_content(program, format: :ps)
+      entries = [{ "code" => "operator-unsupported", "detail" => "currentfile" }]
+      error = native::CallError.new(native::STATUS_PROJECTION, { "loss" => entries }, "projection failed")
+      allow(library).to receive(:convert).and_raise(error)
+
+      expect { source.convert(to: :pdf) }.to raise_error(Claricle::ProjectionError) { |e|
+        expect(e.loss).to eq(entries)
+      }
+    end
+
+    {
+      "a stray brace before currentfile" => "%!PS\n}\ncurrentfile pop\n",
+      "a literal /currentfile" => "%!PS\n/currentfile pop }\n",
+      "a longer name" => "%!PS\n/mycurrentfile pop currentfilex }\n"
+    }.each do |label, program|
+      it "still rejects #{label}" do
+        source = Claricle::Image.from_content(program, format: :ps)
+        allow(library).to receive(:convert).and_return(["%PDF".b, { "loss" => [] }])
+
+        expect { source.convert(to: :pdf) }.to raise_error(Claricle::DecodeError, /closing brace/)
+      end
+    end
+
     it "keeps a faithful PDF when only comments and strings hold unmatched delimiters" do
       program = "%!PS\n% } >\n(}\\) (nested) >) pop\n<< /A <41 42> /B <~87cURD]i~> >> pop\n{ 1 } pop\nshowpage\n"
       source = Claricle::Image.from_content(program, format: :ps)
@@ -233,6 +258,16 @@ RSpec.describe "Claricle::Native hub conversion lane" do
           expect(error.loss).to include(include("code" => code, "detail" => a_kind_of(String)))
         }
       end
+    end
+
+    it "keeps inline ASCII85 image data off the decode path" do
+      program = "%!PS-Adobe-3.0 EPSF-3.0\n%%BoundingBox: 0 0 10 10\n0 0 moveto 10 10 lineto stroke\n" \
+                "gsave 10 10 scale\n2 2 8 [2 0 0 2 0 0] currentfile /ASCII85Decode filter image\n" \
+                ">_#'^~>\ngrestore\nshowpage\n"
+      source = Claricle::Image.from_content(program)
+      expect { source.convert(to: :pdf) }.to raise_error(Claricle::ProjectionError) { |error|
+        expect(error.loss).to include(include("code" => "operator-unsupported", "detail" => /currentfile/))
+      }
     end
 
     it "returns a readable PDF with an empty loss list for a faithful EPS" do

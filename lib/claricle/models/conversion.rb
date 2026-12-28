@@ -139,8 +139,9 @@ module Claricle
         super
         entries = []
         each_array(loss) do |entry|
-          refuse(:loss, "a loss entry", nil) if entry.nil?
-          entries << canonical_meta(unwrap_meta(entry))
+          field = "loss[#{entries.size}]"
+          refuse(field, "a loss entry", "nil") if entry.nil?
+          entries << canonical_meta(unwrap_meta(entry), field)
         end
         @loss = entries unless object_frozen?(self)
       end

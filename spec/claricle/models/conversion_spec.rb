@@ -1379,4 +1379,23 @@ RSpec.describe "conversion lossiness" do
       expect(output.lines.last).to eq("false"), "subprocess output was: #{output.inspect}"
     end
   end
+
+  describe "loss entry refusals" do
+    def build(loss)
+      Claricle::Models::Conversion.new(source_format: "ps", target_format: "pdf",
+                                       lossiness: "lossy", loss: loss)
+    end
+
+    it "names the loss entry and the Symbol key it refuses" do
+      expect { build([{ "code" => "a" }, { code: "x" }]) }.to raise_error(Lutaml::Model::ValidationError) { |e|
+        expect(e.message).to include("loss[1] expects core JSON values under String keys, got Symbol :code")
+      }
+    end
+
+    it "names the loss entry that is nil" do
+      expect { build([nil]) }.to raise_error(Lutaml::Model::ValidationError) { |e|
+        expect(e.message).to include("loss[0] expects a loss entry, got nil")
+      }
+    end
+  end
 end
