@@ -37,7 +37,7 @@ module Claricle
       # maps VDC onto it.
       def open_page(frame, background)
         page = @pdf.pages.add(media_box: frame.media_box)
-        page.value[:Resources] = {}
+        # Inherit the font resources that Document#fonts adds to the page tree.
         canvas = ::Eikogram::Pdf::Content::Canvas.new(page.canvas.stream, document: @pdf)
         paint_background(canvas, frame, background) if background
         canvas.rectangle(*frame.media_box).clip

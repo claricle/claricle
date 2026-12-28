@@ -10,7 +10,7 @@ module Claricle
     # One thing the renderer did not draw. +code+ is one of:
     #
     # - +:unsupported_element+ -- an element this renderer does not draw
-    #   or apply, such as TEXT or CELL ARRAY
+    #   or apply, such as APPEND TEXT or CELL ARRAY
     # - +:unsupported_attribute+ -- a supported element drawn without one
     #   of its attributes, such as a hatch interior drawn solid
     # - +:undecodable_element+ -- an element whose parameters do not match

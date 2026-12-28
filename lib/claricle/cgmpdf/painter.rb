@@ -23,6 +23,13 @@ module Claricle
         stroke(path, attributes.line_colour, @frame.width_in_vdc(attributes.line_width))
       end
 
+      def text(parameters, attributes, fonts)
+        font = Text.font(fonts, attributes.font_index)
+        @canvas.fill_color([:rgb, *rgb(attributes.text_colour)])
+        Text.new(@canvas, @frame, attributes, font || :Helvetica).draw(parameters)
+        "font index #{attributes.font_index} falls back to Helvetica" unless font
+      end
+
       def area(path, attributes, edges: path)
         interior(path, attributes)
         return unless attributes.edge_visible? && !edges.empty?

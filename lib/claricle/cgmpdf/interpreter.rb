@@ -7,20 +7,17 @@ module Claricle
     # passed over silently only when it cannot change what the page shows:
     # delimiters, metafile descriptors, the precision and mode elements the
     # parser state already applied, bundle indices (every aspect source is
-    # individual by default), the text and marker attributes (TEXT and
-    # POLYMARKER are themselves reported) and external elements. Everything
+    # individual by default), marker attributes and external elements. Everything
     # else this renderer does not draw becomes a {Warning}.
     class Interpreter
       BEGIN_PICTURE_BODY = 4
       SCALING_MODE = 1
       BACKGROUND_COLOUR = 7
       COLOUR_TABLE = 34
-      # LINE COLOUR, FILL COLOUR and EDGE COLOUR.
-      COLOUR_ATTRIBUTES = [4, 23, 29].freeze
       # LINE TYPE and EDGE TYPE; type 1 is the solid line drawn anyway.
       LINE_TYPES = [2, 27].freeze
       SILENT = Ractor.make_shareable(
-        { 2 => [2, 3, 4, 5, 6], 3 => [1, 2], 5 => [1, *5..21, 24, 25, 26], 7 => [1, 2] }
+        { 2 => [2, 3, 4, 5, 6], 3 => [1, 2], 5 => [1, *5..9, 11, 19, 20, 21, 24, 25, 26], 7 => [1, 2] }
       )
       SUPPORTED_INTERIORS = %i[hollow solid empty].freeze
 
@@ -39,12 +36,12 @@ module Claricle
         @element = element
         return @descriptor.element(element) if element.element_class == 1
         return unless in_picture
-        return @attributes.apply(element.identifier, reader.colour) if colour_attribute?
-        return dispatch unless element.decode_error && !own_octets?
+        return @attributes.decode(element.identifier, reader) if raw_attribute?
+        return undecodable if element.decode_error && !own_octets?
 
-        warn(:undecodable_element, "its parameters do not match its data types")
+        dispatch
       rescue RawReader::Short
-        warn(:undecodable_element, "its parameters do not match its data types")
+        undecodable
       end
 
       # Opens the page even when the picture drew nothing, so an empty
@@ -83,6 +80,10 @@ module Claricle
       end
 
       def primitive
+        if Text.handles?(@element.identifier)
+          fallback = painter.text(@element.parameters, @attributes, @descriptor.fonts)
+          return fallback && warn(:unsupported_attribute, fallback)
+        end
         return unsupported unless Primitives.handles?(@element.identifier)
 
         kind, path, edges = @primitives.call(@element)
@@ -103,13 +104,11 @@ module Claricle
           correction = @attributes.apply(identifier, @element.parameters)
           return correction && warn(:malformed_metafile, correction)
         end
-        return colour_table if identifier == COLOUR_TABLE
+        return @palette.define(*reader.colour_table, @state.colour_bits) if identifier == COLOUR_TABLE
         return line_type if LINE_TYPES.include?(identifier)
 
         unsupported unless silent?
       end
-
-      def colour_table = @palette.define(*reader.colour_table, @state.colour_bits)
 
       def line_type
         return if @element.parameters.value == 1
@@ -126,7 +125,7 @@ module Claricle
 
       # Decode these with the COLOUR INDEX PRECISION from MetafileDescriptor,
       # even when the parser accepted the octets at its default width.
-      def colour_attribute? = @element.element_class == 5 && COLOUR_ATTRIBUTES.include?(@element.identifier)
+      def raw_attribute? = @element.element_class == 5 && Attributes.raw?(@element.identifier)
 
       # BACKGROUND COLOUR is read from its octets here, so the gem's verdict
       # on them, made with the indexed-colour width, does not apply.
@@ -135,6 +134,8 @@ module Claricle
       def silent? = SILENT.fetch(@element.element_class, []).include?(@element.identifier)
 
       def unsupported = warn(:unsupported_element, "it is not drawn")
+
+      def undecodable = warn(:undecodable_element, "its parameters do not match its data types")
 
       def warn(code, reason)
         @warnings << Warning.new(code: code, element: @element.name, offset: @element.offset,

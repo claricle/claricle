@@ -87,8 +87,8 @@ The name reflects what the library is for:
 * `convert` between SVG, EMF, EPS and PS, in every direction, each
   conversion labelled `lossless`, `lossy` or `unknown` (see "Conversion
   lossiness" below)
-* `convert` from binary CGM to PDF -- the first picture's geometry and
-  paint on one page (see "Converting CGM to PDF" below)
+* `convert` from binary CGM to PDF -- the first picture's geometry, paint
+  and text on one page (see "Converting CGM to PDF" below)
 * `formats`, listing each format and what Claricle can do with it
 * `Claricle::Image`, built from a path or from bytes
 * A unified issue and report model, serialising to and from JSON
@@ -281,16 +281,32 @@ fill colour, the hollow, solid and empty interior styles, edge
 visibility, the background colour, and both indexed (COLOUR TABLE) and
 direct colour. The same metafile always gives the same bytes.
 
-Anything else -- text, markers, cell arrays, hatch and pattern interiors,
-pictures after the first -- is skipped. Each skip is a typed warning, never
-an exception, and makes the conversion `lossy`:
+Run `claricle convert drawing.cgm --output drawing.pdf` to write the page.
+TEXT and RESTRICTED TEXT produce PDF text with the character height, text
+colour and alignment in force. Restricted labels shrink to fit their width
+and height. The renderer matches FONT LIST names and styles to the standard
+PDF fonts, including Helvetica, Times and Courier. A missing or unknown
+font selects Helvetica and records a warning.
+
+Text runs horizontally and uses the font's single-byte encoding. APPEND TEXT,
+character rotation and custom character sets are unsupported. Markers, cell
+arrays, hatch and pattern interiors and pictures after the first are skipped.
+Skips and font substitutions produce typed warnings and make the conversion
+`lossy`.
+
+For SVG or PNG, the hub passes the rendered page to the PDF handler in
+memory. Run `claricle convert drawing.cgm --output drawing.svg` or use
+`--output drawing.png`. Check `claricle formats --json` for the available
+targets. Without the corresponding engine, conversion raises
+`Claricle::UnsupportedFormat`. The native PNG engine can reject pages
+containing text when it cannot rasterize glyphs.
 
 [source,ruby]
 ----
 result = Claricle::Cgmpdf.to_pdf(File.binread("drawing.cgm"))
 result.pdf      # => "%PDF-1.4..."
 result.warnings # => [#<data Claricle::Cgmpdf::Warning code=:unsupported_element,
-                #      element="TEXT", offset=188, message="TEXT at octet 188: it is not drawn">]
+                #      element="CELL ARRAY", offset=188, message="CELL ARRAY at octet 188: it is not drawn">]
 ----
 
 A metafile with no picture raises `Claricle::Cgmpdf::Error`, a

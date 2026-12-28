@@ -6,7 +6,7 @@ require "eikogram-pdf"
 require_relative "../../support/cgm_builder"
 
 # The hub's side of CGM: detection through the handler's own probe, and
-# convert to PDF through the public API. Real fixtures, no doubles.
+# conversion through the public API.
 RSpec.describe "Claricle CGM handler" do
   registry = Claricle.const_get(:Registry)
   fixtures = File.expand_path("../../fixtures/cgm", __dir__)
@@ -85,13 +85,20 @@ RSpec.describe "Claricle CGM handler" do
       expect(Claricle.formats).to include(:cgm)
     end
 
-    it "declares PDF as the Ruby handler's only target" do
+    it "offers only PDF when the PDF output engine is unavailable" do
+      allow(Claricle::Native).to receive(:library).and_return(nil)
       expect(registry.capabilities_for(:cgm)).to eq([:convert])
       expect(registry.handler_for(:cgm).convert_targets).to eq([:pdf])
+      expect(registry.convert_targets_for(:cgm)).to eq([:pdf])
     end
 
-    it "adds the native hub's targets after PDF when available" do
-      targets = Claricle::Native.available? ? %i[pdf svg emf ps png dib qr] : [:pdf]
+    it "offers each PDF output independently, even without a direct CGM engine" do
+      allow(Claricle::Native).to receive(:library).and_return(double("PDF engine", matrix: { pdf: %i[png ps] }))
+      expect(registry.convert_targets_for(:cgm)).to eq(%i[pdf png])
+    end
+
+    it "adds other native targets after the PDF routes when available" do
+      targets = Claricle::Native.available? ? %i[pdf svg png emf ps dib qr] : [:pdf]
       expect(registry.convert_targets_for(:cgm)).to eq(targets)
     end
   end
@@ -124,15 +131,46 @@ RSpec.describe "Claricle CGM handler" do
       expect(Claricle.convert("circles.cgm", to: :pdf).lossiness).to eq("unknown")
     end
 
-    it "converts to SVG only through the native hub" do
-      copy_fixture("lines.cgm")
+    %i[svg png].each do |target|
+      it "passes the rendered PDF to the #{target} engine and preserves the original source and loss" do
+        copy_fixture("arcs.cgm")
+        pdf = Claricle::Cgmpdf.to_pdf(File.binread("arcs.cgm")).pdf
+        engine = double("PDF engine", matrix: { pdf: [target] })
+        allow(Claricle::Native).to receive(:library).and_return(engine)
+        expect(engine).to receive(:convert).with(pdf, from: :pdf, to: target)
+                                           .and_return(["output".b, { "loss" => [] }])
 
-      if Claricle::Native.available?
-        conversion = Claricle.convert("lines.cgm", to: :svg)
-        expect(Claricle.detect(File.binread(conversion.output_path))).to eq(:svg)
-      else
-        expect { Claricle.convert("lines.cgm", to: :svg) }.to raise_error(Claricle::UnsupportedFormat)
+        conversion = Claricle.convert("arcs.cgm", to: target)
+        expect(conversion.source_path).to eq("arcs.cgm")
+        expect(conversion.source_format).to eq("cgm")
+        expect(conversion.target_format).to eq(target.to_s)
+        expect(conversion.lossiness).to eq("lossy")
+        expect(File.binread(conversion.output_path)).to eq("output")
       end
+
+      it "converts a CGM to #{target} with the installed PDF engine or refuses an unavailable target" do
+        copy_fixture("lines.cgm")
+
+        if Claricle::Native.available?
+          expect(registry.convert_targets_for(:pdf)).to include(target)
+          conversion = Claricle.convert("lines.cgm", to: target)
+          expect(Claricle.detect(File.binread(conversion.output_path))).to eq(target)
+        else
+          expect { Claricle.convert("lines.cgm", to: target) }.to raise_error(Claricle::UnsupportedFormat)
+        end
+      end
+    end
+
+    it "reports a PDF engine failure without writing an intermediate PDF or a partial PNG" do
+      copy_fixture("text.cgm")
+      engine = double("PDF engine", matrix: { pdf: [:png] })
+      allow(Claricle::Native).to receive(:library).and_return(engine)
+      expect(engine).to receive(:convert).with(start_with("%PDF-"), from: :pdf, to: :png)
+                                         .and_raise(Claricle::ConversionError, "cannot rasterize text")
+
+      expect { Claricle.convert("text.cgm", to: :png) }
+        .to raise_error(Claricle::ConversionError, "cannot rasterize text")
+      expect(Dir.children(".")).to eq(["text.cgm"])
     end
 
     it "refuses EPS with or without the native hub" do

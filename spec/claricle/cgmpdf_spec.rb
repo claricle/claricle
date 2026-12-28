@@ -104,6 +104,23 @@ RSpec.describe Claricle::Cgmpdf do
     end
   end
 
+  describe "text.cgm" do
+    include_examples "a valid one-page PDF", "text.cgm", [200, 100]
+
+    it "centres both strings in red and reduces the restricted label to fit its width" do
+      result = render(fixture("text.cgm"))
+      expect(result.warnings).to be_empty
+      expect(operands_of(result.pdf, "Tj")).to eq([["Label"], ["Small"]])
+      # Courier Bold has a cap height of 562 and an advance of 600 per
+      # 1000 units. The first label is 20 units tall, the second 30 wide.
+      expect(operands_of(result.pdf, "Tf")).to eq([[:F1, 35.5872], [:F1, 10]])
+      expect(operands_of(result.pdf, "Tm")).to eq([[1, 0, 0, 1, 46.6192, 70], [1, 0, 0, 1, 85, 20]])
+      expect(operands_of(result.pdf, "rg")).to eq([[1, 0, 0], [1, 0, 0]])
+      page = page_of(result.pdf)
+      expect(page.document.object(page.resources[:Font][:F1]).value[:BaseFont]).to eq(:"Courier-Bold")
+    end
+  end
+
   describe "arcs.cgm" do
     include_examples "a valid one-page PDF", "arcs.cgm", [400, 300]
 
@@ -121,10 +138,12 @@ RSpec.describe Claricle::Cgmpdf do
       expect(ops[pie + 2]).to eq(["l", [80, 120]])
     end
 
-    it "reports TEXT, the hatch interior and the second picture as typed warnings, in stream order" do
+    it "draws the label with a font fallback and reports all three warnings in stream order" do
+      expect(operands_of(result.pdf, "Tj")).to eq([["label"]])
+      expect(result.warnings.first.message).to include("Helvetica")
       expect(result.warnings).to all(be_a(Claricle::Cgmpdf::Warning))
       expect(result.warnings.map { |warning| [warning.code, warning.element] }).to eq(
-        [[:unsupported_element, "TEXT"], [:unsupported_attribute, "RECTANGLE"],
+        [[:unsupported_attribute, "TEXT"], [:unsupported_attribute, "RECTANGLE"],
          [:skipped_picture, "BEGIN PICTURE"]]
       )
       expect(result.warnings.map(&:offset)).to eq(result.warnings.map(&:offset).sort)
@@ -132,6 +151,59 @@ RSpec.describe Claricle::Cgmpdf do
   end
 
   describe "metafiles built in the spec" do
+    {
+      "Y" => [[[0, 1000], [2000, 0]], [1, 0, 0, -1, 0, 1000]],
+      "X" => [[[2000, 0], [0, 1000]], [-1, 0, 0, 1, 2000, 0]],
+      "X and Y" => [[[2000, 1000], [0, 0]], [-1, 0, 0, -1, 2000, 1000]]
+    }.each do |axes, (extent, page_matrix)|
+      it "keeps text and restricted text upright and aligned when #{axes} runs backwards" do
+        octets = builder.metafile("labels", extent: extent) do |cgm|
+          cgm.element(5, 15, builder.int(100))
+          cgm.element(5, 18, builder.enum(3) + builder.enum(3) + builder.real(0) + builder.real(0))
+          cgm.element(4, 4, builder.points([500, 300]) + builder.enum(1) + builder.string("A"))
+          cgm.element(4, 5, builder.points([100, 50], [800, 600]) + builder.enum(1) + builder.string("A"))
+        end
+        pdf = render(octets).pdf
+
+        # Reflect around each right/half anchor. The two reflections cancel
+        # for glyphs, leaving the alignment offsets in reading coordinates.
+        axes_matrix = page_matrix.first(4)
+        expect(operands_of(pdf, "cm")).to eq([page_matrix, [*axes_matrix, 500, 300], [*axes_matrix, 800, 600]])
+        expect(operands_of(pdf, "Tm")).to eq([[1, 0, 0, 1, -92.8969, -50], [1, 0, 0, 1, -46.4485, -25]])
+        expect(keywords(pdf).grep(/\A[qQ]\z/)).to eq(%w[q Q q Q])
+      end
+    end
+
+    it "uses Helvetica for an unknown font and aligns its right cap corner at the given point" do
+      octets = builder.new.element(0, 1, builder.string("font")).element(1, 1, builder.int(1))
+                      .element(1, 13, builder.string("Unknown")).picture("p", extent: [[0, 0], [200, 100]]) do |cgm|
+        cgm.element(5, 15, builder.int(10))
+        cgm.element(5, 18, builder.enum(3) + builder.enum(2) + builder.real(0) + builder.real(0))
+        cgm.element(4, 4, builder.points([50, 50]) + builder.enum(1) + builder.string("A"))
+      end.element(0, 2).bytes
+      result = render(octets)
+
+      # Helvetica's cap height is 718 and its A advances 667 units per em.
+      expect(operands_of(result.pdf, "Tf")).to eq([[:F1, 13.9276]])
+      expect(operands_of(result.pdf, "Tm")).to eq([[1, 0, 0, 1, 40.7103, 40]])
+      expect(result.warnings.map(&:code)).to eq([:unsupported_attribute])
+      expect(result.warnings.first.message).to include("Helvetica")
+      page = page_of(result.pdf)
+      expect(page.document.object(page.resources[:Font][:F1]).value[:BaseFont]).to eq(:Helvetica)
+    end
+
+    it "limits the cap height of restricted text before aligning its cap line" do
+      octets = builder.metafile("cap", extent: [[0, 0], [200, 100]]) do |cgm|
+        cgm.element(5, 15, builder.int(20))
+        cgm.element(5, 18, builder.enum(1) + builder.enum(2) + builder.real(0) + builder.real(0))
+        cgm.element(4, 5, builder.points([100, 10], [30, 70]) + builder.enum(1) + builder.string("A"))
+      end
+      pdf = render(octets).pdf
+
+      expect(operands_of(pdf, "Tf")).to eq([[:F1, 13.9276]])
+      expect(operands_of(pdf, "Tm")).to eq([[1, 0, 0, 1, 30, 60]])
+    end
+
     { pattern: 2, hatch: 3 }.each do |style, code|
       it "skips a #{style} interior but keeps the underlying line and visible edge" do
         octets = builder.metafile(style.to_s, extent: [[0, 0], [100, 100]]) do |cgm|
@@ -409,6 +481,6 @@ RSpec.describe Claricle::Cgmpdf do
   end
 
   it "has a committed fixture for every name the generator writes" do
-    expect(Dir.children(fixtures).grep(/\.cgm\z/).sort).to eq(%w[arcs.cgm circles.cgm lines.cgm polygons.cgm])
+    expect(Dir.children(fixtures).grep(/\.cgm\z/).sort).to eq(%w[arcs.cgm circles.cgm lines.cgm polygons.cgm text.cgm])
   end
 end

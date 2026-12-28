@@ -86,7 +86,7 @@ RSpec.describe "Claricle::Registry" do
         expect(registry.convert_targets_for(:ps)).to eq(%i[svg emf eps cgm pdf png dib qr])
         expect(registry.convert_targets_for(:svg)).to eq(%i[eps ps emf cgm pdf png dib qr])
         expect(registry.convert_targets_for(:pdf)).to eq(%i[svg emf cgm ps png dib qr])
-        expect(registry.convert_targets_for(:cgm)).to eq(%i[pdf svg emf ps png dib qr])
+        expect(registry.convert_targets_for(:cgm)).to eq(%i[pdf svg png emf ps dib qr])
         expect(registry.convert_targets_for(:dib)).to eq(%i[png qr])
         expect(registry.convert_targets_for(:qr)).to eq(%i[svg emf cgm pdf ps png dib])
       else

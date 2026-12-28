@@ -10,31 +10,35 @@ module Claricle
     # the identifiers and the names reported here are the standard's, not
     # the gem's.
     #
-    # Apply COLOUR INDEX PRECISION and COLOUR VALUE EXTENT here. The parser
+    # Read COLOUR INDEX PRECISION, COLOUR VALUE EXTENT and FONT LIST here. The parser
     # already carries the other precisions in its state.
     class MetafileDescriptor
       COLOUR_INDEX_PRECISION = 8
       COLOUR_VALUE_EXTENT = 10
-      PASSIVE = [*1..7, 9, 11, *13..18].freeze
+      FONT_LIST = 13
+      PASSIVE = [*1..7, 9, 11, *14..18].freeze
       NAMES = {
-        COLOUR_INDEX_PRECISION => "COLOUR INDEX PRECISION",
+        COLOUR_INDEX_PRECISION => "COLOUR INDEX PRECISION", FONT_LIST => "FONT LIST",
         COLOUR_VALUE_EXTENT => "COLOUR VALUE EXTENT", 12 => "METAFILE DEFAULTS REPLACEMENT",
         19 => "COLOUR MODEL", 20 => "COLOUR CALIBRATION", 21 => "FONT PROPERTIES",
         22 => "GLYPH MAPPING", 23 => "SYMBOL LIBRARY LIST", 24 => "PICTURE DIRECTORY"
       }.freeze
 
+      attr_reader :fonts
+
       def initialize(state:, palette:, warnings:)
+        @fonts = []
         @state = state
         @palette = palette
         @warnings = warnings
       end
 
       def element(element)
+        reader = RawReader.new(element.octets, @state)
         case element.identifier
-        when COLOUR_INDEX_PRECISION
-          @state.colour_index_bits = RawReader.new(element.octets, @state).precision
-        when COLOUR_VALUE_EXTENT
-          @palette.extent!(*RawReader.new(element.octets, @state).colour_extent)
+        when COLOUR_INDEX_PRECISION then @state.colour_index_bits = reader.precision
+        when COLOUR_VALUE_EXTENT then @palette.extent!(*reader.colour_extent)
+        when FONT_LIST then @fonts = reader.font_list
         else
           report(element, :unsupported_element, "it is not applied") unless PASSIVE.include?(element.identifier)
         end

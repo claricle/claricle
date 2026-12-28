@@ -27,9 +27,14 @@ bundle exec ruby spec/fixtures/cgm/generate.rb
 | VDC extent 400 x 200. A solid green circle (COLOUR TABLE index 3) and an
   empty-interior circle with a visible black edge.
 
+| `text.cgm`
+| VDC extent 200 x 100. Two red Courier Bold labels centred at (100, 70)
+  and (100, 20). The first has a cap height of 20 units. RESTRICTED TEXT
+  fits the second to a width of 30 units at a PDF font size of 10.
+
 | `arcs.cgm`
 | VDC extent 400 x 300, direct colour. An ellipse, every version 1 circular and
   elliptical arc element (open, pie and chord), a disjoint polyline, a TEXT
-  element and a hatch-interior rectangle, then a second picture. TEXT, the
-  hatch interior and the second picture are the three warnings.
+  label and a hatch-interior rectangle, then a second picture. The missing
+  font list, hatch interior and second picture produce three warnings.
 |===
