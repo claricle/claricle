@@ -21,7 +21,7 @@ module Claricle
     def self.next_brace(scanner)
       while scanner.skip_until(/[%({}]|<~/)
         case scanner.matched
-        when "%" then scanner.skip(/[^\r\n]*/)
+        when "%" then skip_comment(scanner)
         when "(" then skip_string(scanner)
         when "<~" then scanner.skip_until(/~>/) || scanner.terminate
         else return scanner.matched
@@ -29,6 +29,34 @@ module Claricle
       end
     end
     private_class_method :next_brace
+
+    # The scanner has consumed the first % of the comment. Only a DSC
+    # declaration at the start of a line can introduce opaque data.
+    LINE_END = /\r\n?|\n/
+    BINARY = /%BeginBinary:[ \t]*(\d+)[ \t]*#{LINE_END}/
+    DATA = /%BeginData:[ \t]*(\d+)(?:[ \t]+(?:ASCII|Binary|Hex))?(?:[ \t]+(Bytes|Lines))?[ \t]*#{LINE_END}/
+
+    def self.skip_comment(scanner)
+      start = scanner.pos - 1
+      at_margin = start.zero? || [10, 13].include?(scanner.string.getbyte(start - 1))
+      if at_margin && (scanner.skip(BINARY) || scanner.skip(DATA))
+        skip_payload(scanner, scanner[1].to_i, scanner[2])
+      else
+        scanner.skip(/[^\r\n]*/)
+      end
+    end
+    private_class_method :skip_comment
+
+    # Count from the declaration's line ending. The payload itself can
+    # contain an apparent %%EndData or %%EndBinary comment.
+    def self.skip_payload(scanner, count, unit)
+      if unit == "Lines"
+        count.times { return scanner.terminate unless scanner.skip_until(LINE_END) }
+      else
+        scanner.pos += [count, scanner.rest_size].min
+      end
+    end
+    private_class_method :skip_payload
 
     # Parentheses nest in literal strings. A backslash quotes the next
     # byte, including another backslash. The decoder handles lexical errors.

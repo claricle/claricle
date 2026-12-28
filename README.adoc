@@ -464,7 +464,8 @@ A missing report gives `nil`. Both states survive a JSON round trip.
 Native decode failures, invalid binary EPS ranges and PostScript `parse`
 entries during PDF conversion raise `Claricle::DecodeError`.
 PS and EPS conversion to PDF also raises this error for a stray `}` or
-an unterminated procedure. Braces in comments and strings are ignored.
+an unterminated procedure. The check ignores braces in comments, strings
+and data blocks declared with `%%BeginBinary` or `%%BeginData`.
 If the hub decodes a document but cannot project
 it, for example when a PostScript program defines no pages, Claricle raises
 `Claricle::ProjectionError`. Its `loss` reader exposes the native entries,
