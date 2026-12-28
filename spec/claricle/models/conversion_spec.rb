@@ -1380,6 +1380,31 @@ RSpec.describe "conversion lossiness" do
     end
   end
 
+  describe "loss without a report" do
+    def build(**loss)
+      Claricle::Models::Conversion.new(source_format: "ps", target_format: "svg", lossiness: "unknown", **loss)
+    end
+
+    it "keeps loss nil, not an empty faithful list, when no report was given" do
+      expect(build.loss).to be_nil
+      expect(build.with_output_path("out.svg").loss).to be_nil
+      expect(Claricle::Models::Conversion.from_json(build.to_json).loss).to be_nil
+    end
+
+    it "keeps an empty report empty through JSON, apart from no report" do
+      empty = build(loss: [])
+      expect(empty.to_json).to include('"loss":[]')
+      expect(Claricle::Models::Conversion.from_json(empty.to_json).loss).to eq([])
+    end
+
+    it "answers nil loss for a Ruby handler conversion whose lossiness is unknown" do
+      emf = File.expand_path("../../fixtures/convert/rect_and_line.emf", __dir__)
+      result = Claricle::Image.from_path(emf).convert(to: :svg)
+      expect(result.lossiness).to eq("unknown")
+      expect(result.loss).to be_nil
+    end
+  end
+
   describe "loss entry refusals" do
     def build(loss)
       Claricle::Models::Conversion.new(source_format: "ps", target_format: "pdf",

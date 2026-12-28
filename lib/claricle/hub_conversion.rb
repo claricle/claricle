@@ -168,7 +168,7 @@ module Claricle
       when Native::STATUS_DECODE
         raise DecodeError, error.message
       when Native::STATUS_PROJECTION
-        raise ProjectionError.new(error.message, loss: loss_entries(error.payload) || [])
+        raise ProjectionError.new(error.message, loss: loss_entries(error.payload))
       else
         raise ConversionError, error.message
       end
@@ -196,7 +196,7 @@ module Claricle
         source_format: image.format.to_s,
         target_format: to.to_s,
         lossiness: lossiness(entries),
-        loss: entries || [],
+        loss: entries,
         content: bytes
       )
     end

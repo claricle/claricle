@@ -154,6 +154,21 @@ RSpec.describe "Claricle::Native hub conversion lane" do
       end
     end
 
+    it "reports no loss entries, rather than an empty list, when the hub body has no report" do
+      allow(library).to receive(:convert).and_return(["%PDF".b, {}])
+
+      result = image.convert(to: :pdf)
+      expect(result.lossiness).to eq("unknown")
+      expect(result.loss).to be_nil
+    end
+
+    it "reports no loss entries on a projection failure whose body has no report" do
+      error = native::CallError.new(native::STATUS_PROJECTION, nil, "projection failed")
+      allow(library).to receive(:convert).and_raise(error)
+
+      expect { image.convert(to: :pdf) }.to raise_error(Claricle::ProjectionError) { |e| expect(e.loss).to be_nil }
+    end
+
     it "fails a lossy projection with the ordered entries and returns no bytes" do
       entries = [{ "code" => "operator-unsupported", "detail" => "image" },
                  { "code" => "operator-unsupported", "detail" => "shfill" }]

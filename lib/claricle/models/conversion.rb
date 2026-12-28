@@ -87,7 +87,9 @@ module Claricle
         map "source_format", to: :source_format
         map "target_format", to: :target_format
         map "lossiness", to: :lossiness
-        map "loss", to: :loss
+        # `[]` ("nothing lost") must survive a round trip; nil ("no report")
+        # stays absent.
+        map "loss", to: :loss, render_empty: true
         map "output_path", to: :output_path
         # `content` is deliberately unmapped: the bytes are an in-memory
         # payload, not part of the document. Measured -- an attribute absent
@@ -135,8 +137,14 @@ module Claricle
 
       private
 
+      # `loss` is nil when no loss report exists (a Ruby handler, or a hub
+      # body without one): "no information", which `lossiness` reports as
+      # "unknown". Only a report becomes an Array, and `[]` means "nothing
+      # was lost". Collapsing nil into [] would claim a faithful result.
       def validate_types
         super
+        return if loss.nil? || Lutaml::Model::Utils.uninitialized?(loss)
+
         entries = []
         each_array(loss) do |entry|
           field = "loss[#{entries.size}]"
@@ -162,7 +170,6 @@ module Claricle
       #
       # Reads the raw ivar, never the reader, for the same reason.
       def normalize
-        self.loss = [] if loss.nil?
         raw = instance_variable_get(:@content)
         return if raw.nil? || raw.is_a?(BinaryContent)
         return if Lutaml::Model::Utils.uninitialized?(raw)
