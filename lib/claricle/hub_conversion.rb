@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "strscan"
+
 require_relative "errors"
 require_relative "models/conversion"
 require_relative "native"
@@ -57,14 +59,119 @@ module Claricle
       HUB_SOURCE_ALIASES.fetch(format, format)
     end
 
+    # The hub can finish a page before an unmatched delimiter. Check the
+    # program whether that page was serialized or projection failed.
     def hub_call(image, to)
-      Native.library.convert(bounded_content(image), from: hub_source(image.format), to: to)
+      content = bounded_content(image)
+      from = hub_source(image.format)
+      content = EpsBinary.postscript_section(content) if from == :ps
+      postscript_pdf = from == :ps && to == :pdf
+      result = Native.library.convert(content, from: from, to: to)
+      check_postscript(content, result.last) if postscript_pdf
+      result
+    rescue Native::CallError => e
+      check_postscript(content, e.payload) if postscript_pdf && e.status == Native::STATUS_PROJECTION
+      raise
+    end
+
+    def check_postscript(content, meta)
+      failure = loss_entries(meta)&.find { |entry| entry["code"] == "parse" }
+      raise DecodeError, failure["detail"] || "PostScript parse error" if failure
+
+      check_delimiters(content)
+    end
+
+    def loss_entries(payload)
+      entries = payload["loss"] if payload.is_a?(Hash)
+      entries if entries.is_a?(Array) && entries.all?(Hash)
+    end
+
+    # The hub accepts a stray closing brace at top level and can finish a
+    # page before an unterminated procedure. One linear pass over the
+    # delimiters -- skipping comments, strings, hex and base-85 strings --
+    # decides that, so the verdict never depends on a time bound.
+    #
+    # The pass stops at an executable `currentfile`: what follows is data
+    # the program reads itself (inline image or filter data), which is
+    # not PostScript syntax. Only the hub can judge the rest, so the
+    # native outcome stands for it.
+    def check_delimiters(content)
+      scanner = StringScanner.new(content.b)
+      depth = 0
+      until scanner.eos?
+        if (run = scanner.scan(/[^%(){}<>]+/))
+          return if run.match?(CURRENTFILE)
+
+          next
+        end
+        depth = check_delimiter(scanner, scanner.getch, depth)
+      end
+      raise DecodeError, "unterminated PostScript procedure" unless depth.zero?
+    end
+
+    # `currentfile` as an executable name: not `/currentfile`, not part of
+    # a longer name. Runs are already split at `(){}<>%`.
+    CURRENTFILE = %r{(?:\A|[\s\[\]\0])currentfile(?=\z|[\s\[\]/\0])}
+    private_constant :CURRENTFILE
+
+    def check_delimiter(scanner, char, depth)
+      return depth + 1 if char == "{"
+      return close_procedure(depth) if char == "}"
+
+      skip_token(scanner, char)
+      depth
+    end
+
+    def close_procedure(depth)
+      raise DecodeError, "unmatched PostScript closing brace" if depth.zero?
+
+      depth - 1
+    end
+
+    def skip_token(scanner, char)
+      case char
+      when "%" then scanner.skip(/[^\r\n]*/)
+      when "(" then skip_string(scanner)
+      when "<" then skip_angle(scanner)
+      when ">" then raise DecodeError, "unmatched PostScript `>`" unless scanner.skip(/>/)
+      when ")" then raise DecodeError, "unmatched PostScript `)`"
+      end
+    end
+
+    def skip_string(scanner)
+      nesting = 1
+      until nesting.zero?
+        scanner.skip(/[^()\\]+/)
+        case scanner.getch
+        when nil then raise DecodeError, "unterminated PostScript string"
+        when "\\" then scanner.getch
+        when "(" then nesting += 1
+        when ")" then nesting -= 1
+        end
+      end
+    end
+
+    def skip_angle(scanner)
+      return if scanner.skip(/</)
+
+      if scanner.skip(/~/)
+        raise DecodeError, "unterminated PostScript base-85 string" unless scanner.skip_until(/~>/)
+      else
+        raise DecodeError, "malformed PostScript hex string" unless scanner.skip(/[0-9A-Fa-f\s\0]*>/)
+      end
     end
 
     def convert_failure(image, to, error)
-      raise ConversionError, error.message unless error.status == Native::STATUS_UNSUPPORTED
-
-      raise UnsupportedFormat.new(image.format, :convert, target: to)
+      case error.status
+      when Native::STATUS_UNSUPPORTED
+        raise UnsupportedFormat.new(image.format, :convert, target: to)
+      when Native::STATUS_DECODE
+        raise DecodeError, error.message
+      when Native::STATUS_PROJECTION
+        raise ProjectionError.new(error.message, loss: loss_entries(error.payload))
+      else
+        raise ConversionError, error.message
+      end
     end
 
     # Bounds the READ itself, the same way the Ruby handlers do: the hub
@@ -83,23 +190,27 @@ module Claricle
     end
 
     def build(image, to, bytes, meta)
+      entries = loss_entries(meta)
       Models::Conversion.new(
         source_path: image.path,
         source_format: image.format.to_s,
         target_format: to.to_s,
-        lossiness: lossiness(meta),
+        lossiness: lossiness(entries),
+        loss: entries,
         content: bytes
       )
     end
 
-    def lossiness(meta)
-      entries = meta.is_a?(Hash) ? meta["loss"] : nil
+    def lossiness(entries)
       return "unknown" unless entries.is_a?(Array)
 
       entries.empty? ? "lossless" : "lossy"
     end
 
     private_class_method :hub_source, :hub_call, :convert_failure,
+                         :check_postscript, :loss_entries, :check_delimiters,
+                         :check_delimiter, :close_procedure, :skip_token,
+                         :skip_string, :skip_angle,
                          :bounded_content, :bounded_read, :build, :lossiness
   end
 
