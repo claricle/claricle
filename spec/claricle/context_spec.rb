@@ -52,7 +52,7 @@ RSpec.describe "the Context architecture" do
     ].map(&:name)
     Claricle.const_get(:ConversionEngine, false).load!
     require "eikopixel-png"
-    require "eikogram-svg-conform"
+    require "eikogram/svg/conform"
     # Exercise the hub API once in the main Ractor so the delegates' and
     # lutaml's own lazy autoloads are resolved before any worker runs.
     image = Claricle::Image.from_content(source, format: :svg)
