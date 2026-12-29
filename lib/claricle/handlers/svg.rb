@@ -202,7 +202,7 @@ module Claricle
         def self.malformed_report(path, error)
           Models::Report.new(
             source_path: path, format: "svg",
-            validator_version: ::Eikogram::SvgConform::VERSION,
+            validator_version: ::Eikogram::Svg::Conform::VERSION,
             issues: [Models::Issue.new(
               severity: "error", code: "svg.not_well_formed",
               message: "the document is not well-formed XML: #{error.message.lines.first.to_s.strip}"
@@ -212,11 +212,11 @@ module Claricle
 
         def self.report_for(image, path, profile)
           warm_profile_cache
-          result = ::Eikogram::SvgConform::Validator.new.validate_file(path, profile: profile)
+          result = ::Eikogram::Svg.validate_file(path, profile: profile)
 
           Models::Report.new(
             source_path: image.path, format: image.format.to_s,
-            profile: profile.to_s, validator_version: ::Eikogram::SvgConform::VERSION,
+            profile: profile.to_s, validator_version: ::Eikogram::Svg::Conform::VERSION,
             issues: issues_from(result, profile: profile)
           )
         end
@@ -247,7 +247,7 @@ module Claricle
         # once; a warm validation costs 0.08 ms against 0.81 ms when the
         # cache was cleared each time.
         def self.warm_profile_cache
-          Svg.supported_profiles.each { |name| ::Eikogram::SvgConform::Profiles.get(name) }
+          Svg.supported_profiles.each { |name| ::Eikogram::Svg::Conform::Profiles.get(name) }
         end
 
         def self.issues_from(result, profile:)
@@ -652,7 +652,7 @@ module Claricle
         # `require "eikopixel-png"`: the detector's `emf` is the only eager
         # delegate, and svg_conform pulls in a profile loader and a SAX
         # stack that a plain `inspect` run has no use for.
-        Compat.require_delegate("eikogram-svg-conform")
+        Compat.require_delegate("eikogram/svg/conform")
 
         ConformanceMapper.report(image, profile: profile || self.class.supported_profiles.first)
       end

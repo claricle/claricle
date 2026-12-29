@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require "eikogram-svg-conform"
+require "eikogram/svg/conform"
 
 # Real svg_conform objects for the mapper specs. Measured over every svg
 # fixture under every profile (svg_conform 0.2.2), real input only ever
@@ -17,21 +17,21 @@ module SvgConformResults
   Context = Struct.new(:errors, :warnings, :validity_errors, :infos, :reference_manifest, :coverage_tally)
 
   def svg_issue(type, id, severity: nil, line: nil, column: nil)
-    Eikogram::SvgConform::Errors::ValidationIssue.new(
+    Eikogram::Svg::Conform::Errors::ValidationIssue.new(
       type: type, rule: nil, node: Position.new(line, column),
       message: "#{id} said so", requirement_id: id, severity: severity
     )
   end
 
   def svg_result(errors: [], warnings: [], validity_errors: [], infos: [])
-    Eikogram::SvgConform::ValidationResult.new(
+    Eikogram::Svg::Conform::ValidationResult.new(
       nil, nil, Context.new(errors, warnings, validity_errors, infos, nil, nil)
     )
   end
 
   # A real Validator whose only difference is the canned result.
   def svg_validator_returning(result)
-    Class.new(Eikogram::SvgConform::Validator) do
+    Class.new(Eikogram::Svg::Conform::Validator) do
       define_method(:validate_file) { |_path, **_options| result }
     end.new
   end

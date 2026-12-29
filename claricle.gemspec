@@ -14,8 +14,9 @@ Gem::Specification.new do |spec|
     EPS, PS, PDF and CGM -- and gives one object and one set of models to
     work with. The name combines "clarity" and "particle". It inspects,
     checks conformance and converts between formats, wrapping eikogram-emf,
-    eikogram-postscript, eikogram-svg, eikogram-pdf, eikogram-cgm,
-    eikogram-svg-conform and eikopixel-png behind a single interface. The
+    eikogram-postscript, eikogram-svg (with its embedded SVG conformance
+    lens), eikogram-pdf, eikogram-cgm and eikopixel-png behind a single
+    interface. The
     EMF <-> SVG, PostScript <-> SVG and CGM -> PDF converters are part of
     this gem.
   HEREDOC
@@ -47,7 +48,6 @@ Gem::Specification.new do |spec|
   spec.add_dependency "eikogram-pdf", "~> 0.8.0"
   spec.add_dependency "eikogram-postscript", "~> 0.2.0"
   spec.add_dependency "eikogram-svg", "~> 0.14.0"
-  spec.add_dependency "eikogram-svg-conform", "~> 0.2.2"
   spec.add_dependency "eikopixel-png", "~> 0.2.0"
   spec.add_dependency "fontisan", "~> 0.4.48"
   spec.add_dependency "leptris", "~> 1.10.1"
