@@ -4,6 +4,7 @@ require_relative "errors"
 require_relative "detector"
 require_relative "models/conversion"
 require_relative "native"
+require_relative "postscript_procedures"
 
 module Claricle
   # The native conversion lane: every hub-supported pair the existing Ruby
@@ -62,6 +63,7 @@ module Claricle
       content = bounded_content(image)
       from = hub_source(image.format)
       content = EpsBinary.postscript_section(content) if from == :ps
+      PostscriptProcedures.check!(content) if from == :ps && to == :pdf
       Native.library.convert(content, from: from, to: to)
     end
 

@@ -57,10 +57,67 @@ RSpec.describe "Claricle::Native hub conversion lane" do
       expect { wrapped.convert(to: :pdf) }.to raise_error(Claricle::DecodeError, /postscript range/)
     end
 
+    {
+      "} { showpage" => /stray.*\}/,
+      "showpage { { } % }" => /unterminated.*\{/,
+      "% note\f}\nshowpage" => "stray PostScript '}' at byte 12",
+      "% note\f{\nshowpage" => "unterminated PostScript procedure '{'"
+    }.each do |body, diagnostic|
+      it "rejects #{body.inspect} before PDF projection even with a page" do
+        source = Claricle::Image.from_content("%!PS\n#{body}\n")
+        expect(library).not_to receive(:convert)
+        expect { source.convert(to: :pdf) }.to raise_error(Claricle::DecodeError, diagnostic)
+      end
+    end
+
+    it "ignores comments and literal data inside balanced procedures" do
+      program = "%!PS\n% }\r/f { { (a % (b) \\) {) } <~(%!!~> } def\nshowpage\n"
+      allow(library).to receive(:convert).with(program, from: :ps, to: :pdf).and_return(["%PDF".b, { "loss" => [] }])
+
+      expect(Claricle::Image.from_content(program).convert(to: :pdf).loss).to eq([])
+    end
+
+    {
+      "%%BeginBinary: 3\r\n" => "\x00\xFF}\n%%EndBinary\n".b,
+      "%%BeginData: 3 Binary Bytes\n" => "\x00\xFF}\n%%EndData\n".b,
+      "%%BeginData: 2 ASCII Lines\r" => "%%EndData\r\n}\r%%EndData\r",
+      "%%BeginData: 1\n" => "}\n%%EndData\n"
+    }.each do |declaration, data|
+      it "passes #{declaration.strip} and its opaque payload unchanged to the decoder" do
+        program = "%!PS-Adobe-3.0 EPSF-3.0\n#{declaration}#{data}showpage\n".b
+        allow(library).to receive(:convert).with(program, from: :ps, to: :pdf).and_return(["%PDF".b, { "loss" => [] }])
+
+        expect(Claricle::Image.from_content(program).convert(to: :pdf).loss).to eq([])
+      end
+    end
+
+    [
+      "%%BeginBinary: 1\n{\n%%EndBinary\n",
+      "%%BeginData: 1 Bytes\r\n{\r\n%%EndData\r\n",
+      "%%BeginData: 1 Lines\n{\n%%EndData\n",
+      "showpage %%BeginBinary: 1\n"
+    ].each do |body|
+      it "still detects a stray brace after #{body.lines.first.strip}" do
+        program = "%!PS\n#{body}"
+        expect(library).not_to receive(:convert)
+        expect { Claricle::Image.from_content("#{program}}").convert(to: :pdf) }
+          .to raise_error(Claricle::DecodeError, /stray.*byte #{program.bytesize}\z/)
+      end
+    end
+
+    it "cannot close an EPS procedure with a brace beyond the declared section" do
+      program = "%!PS-Adobe-3.0 EPSF-3.0\r{"
+      header = "\xC5\xD0\xD3\xC6".b + [32, program.bytesize].pack("V2")
+      wrapped = header.ljust(32, "\xFF".b) + program + "}".b
+
+      expect { Claricle::Image.from_content(wrapped).convert(to: :pdf) }
+        .to raise_error(Claricle::DecodeError, /unterminated/)
+    end
+
     it "passes only the declared program through the PS lane" do
       program = File.binread(eps_fixture)
       header = "\xC5\xD0\xD3\xC6".b + [32, program.bytesize].pack("V2")
-      wrapped = header.ljust(32, "\xFF".b) + program + "\xFF".b
+      wrapped = header.ljust(32, "\xFF".b) + program + "\xFF}".b
       allow(library).to receive(:convert).with(program, from: :ps, to: :pdf).and_return(["%PDF".b, { "loss" => [] }])
 
       result = Claricle::Image.from_content(wrapped).convert(to: :pdf)
@@ -207,9 +264,11 @@ RSpec.describe "Claricle::Native hub conversion lane" do
       expect(Eikogram::Pdf.parse(result.content).pages.count).to be_positive
     end
 
-    it "reports a decode error converting lex_error.ps to PDF" do
-      source = Claricle::Image.from_path(File.join(inspect_fixtures, "lex_error.ps"))
-      expect { source.convert(to: :pdf) }.to raise_error(Claricle::DecodeError)
+    %w[lex_error.ps syntax_error.ps unmatched_brace.ps].each do |file|
+      it "reports a decode error converting #{file} to PDF" do
+        source = Claricle::Image.from_path(File.join(inspect_fixtures, file))
+        expect { source.convert(to: :pdf) }.to raise_error(Claricle::DecodeError)
+      end
     end
 
     it "converts SVG to PNG and DIB as a faithful vector -> raster pair" do
