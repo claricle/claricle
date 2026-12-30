@@ -37,13 +37,13 @@ RSpec.describe "Claricle PDF handler" do
                                                    [2, 0, PdfBuilder::PAGES], [3, 0, resourced]])
       end
 
-      it "maps pdfrb violations and records the profile that ran" do
+      it "maps the lens diagnostics and records the profile that ran" do
         report = image_for(path).conformance_report(profile: :pdf_a, level: :a1b)
 
         expect(report).to have_attributes(profile: "pdf_a", validator_version: Eikogram::Pdf::VERSION, valid: :no)
         expect(report.issues).to include(
           have_attributes(
-            severity: "error", code: "6.1-2",
+            severity: "error", code: "pdf.6.1-2",
             message: "PDF/A requires /Catalog/Metadata XMP stream",
             location: have_attributes(node_path: "Catalog")
           )
