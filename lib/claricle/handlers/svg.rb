@@ -202,7 +202,7 @@ module Claricle
         def self.malformed_report(path, error)
           Models::Report.new(
             source_path: path, format: "svg",
-            validator_version: ::Eikogram::Svg::Conform::VERSION,
+            validator_version: ::Eikogram::Svg::VERSION,
             issues: [Models::Issue.new(
               severity: "error", code: "svg.not_well_formed",
               message: "the document is not well-formed XML: #{error.message.lines.first.to_s.strip}"
@@ -216,7 +216,7 @@ module Claricle
 
           Models::Report.new(
             source_path: image.path, format: image.format.to_s,
-            profile: profile.to_s, validator_version: ::Eikogram::Svg::Conform::VERSION,
+            profile: profile.to_s, validator_version: ::Eikogram::Svg::VERSION,
             issues: issues_from(result, profile: profile)
           )
         end
