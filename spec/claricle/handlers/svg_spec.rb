@@ -967,7 +967,7 @@ RSpec.describe "Claricle SVG handler" do
 
       expect(report.source_path).to end_with("conform/valid.svg")
       expect(report.profile).to eq("base")
-      expect(report.validator_version).to eq(Eikogram::Svg::Conform::VERSION)
+      expect(report.validator_version).to eq(Eikogram::Svg::VERSION)
     end
 
     # D21 says a generic conform runs `base`. What this catches is the
