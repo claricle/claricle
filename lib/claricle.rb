@@ -31,6 +31,10 @@ module Claricle
   autoload :Context, "claricle/context"
   const_get(:Context)
 
+  # Verifiable conversion receipts: loaded on first use, so a caller that
+  # never asks for one pays nothing for its model (and never needs OpenSSL).
+  autoload :Receipt, "claricle/receipt"
+
   # The formats currently available in this process: every loaded handler's
   # declared format, plus the hub-only formats when the native hub lane is
   # loadable (`Claricle::Registry.formats`).
@@ -158,13 +162,19 @@ module Claricle
   # `--to`/`--output` mismatch is reported even when the source count is
   # also wrong -- the more specific problem surfaces first rather than
   # being masked by the more generic one.
-  def self.convert_batch(*paths, to: nil, output: nil, force: false, pattern: nil)
+  # `receipt:` writes a verifiable conversion receipt alongside the output
+  # (`true` means `<output>.receipt.json`; a path names the file), so the
+  # receipt destination joins the same preflight and write lifecycle as the
+  # output. It takes a single source, like `output:`. `issued_at:` and
+  # `sign_key:` are only meaningful with `receipt:`.
+  def self.convert_batch(*paths, to: nil, output: nil, force: false, pattern: nil, # rubocop:disable Metrics/ParameterLists
+                         receipt: nil, issued_at: nil, sign_key: nil)
     files = Batch.expand(paths, pattern)
     target = resolved_convert_target(to: to, output: output)
-    raise InvocationError, "--output takes a single source; #{files.length} files matched" if output && files.length > 1
-
+    refuse_convert_options(files, output, receipt, issued_at, sign_key)
     destinations = files.to_h { |file| [file, convert_destination(file, target: target, output: output)] }
-    writer = Writer.new(destinations.values, sources: files, force: force)
+    receipts = receipt_writes(files, destinations, receipt: receipt, issued_at: issued_at, sign_key: sign_key)
+    writer = Writer.new(destinations.values + receipts.values.map(&:destination), sources: files, force: force)
 
     # `classify` always answers 0: the block below either returns a
     # `Models::Conversion` normally, or raises, which Batch's own per-file
@@ -178,19 +188,8 @@ module Claricle
     # a file removed between the two expansions would silently drop out of
     # the second one with no error, even though a destination was already
     # preflighted for it.
-    Batch.run_files(files, classify: ->(_result) { 0 }) do |file|
-      convert_one(file, target: target, destination: destinations.fetch(file), writer: writer)
-    end
-  end
-
-  def self.convert_one(file, target:, destination:, writer:)
-    image = Image.from_path(file)
-    raise InvocationError, "#{file} is already #{target}; nothing to convert to" if image.format == target
-
-    # See `Models::Conversion#with_output_path` for why a second instance
-    # is built here rather than the handler's own carrying the real path.
-    conversion = image.convert(to: target)
-    conversion.with_output_path(writer.write(conversion.content, to: destination))
+    run_convert_batch(files, target: target, destinations: destinations,
+                             writer: writer, receipts: receipts)
   end
 
   # `--to` wins outright when given, once it does not conflict with a
@@ -264,6 +263,6 @@ module Claricle
   end
 
   private_class_method :accumulate, :conclusive?, :conformant?,
-                       :convert_one, :resolved_convert_target, :resolved_to_target,
+                       :resolved_convert_target, :resolved_to_target,
                        :check_to_output_conflict, :convert_extension_format, :convert_destination
 end
