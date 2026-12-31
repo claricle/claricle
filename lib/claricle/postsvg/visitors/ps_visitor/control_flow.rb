@@ -94,20 +94,23 @@ module Claricle
             @stack << false
           end
 
-          def descend_into_procedure(procedure)
+          def descend_into_procedure(procedure, name: nil)
             check_stack!
             return unless procedure.is_a?(Model::Literals::Procedure)
 
-            execute_procedure(procedure)
+            execute_procedure(procedure, name)
           end
 
           private
 
-          def execute_procedure(procedure)
+          def execute_procedure(procedure, name)
             # Empty procedures still consume work in nested loops.
             @recursion_depth += 1
             consume_step!
-            raise RecursionLimitError, "procedure recursion limit exceeded" if @recursion_depth > MAX_RECURSION
+            if @recursion_depth > MAX_RECURSION
+              label = name ? "procedure #{name}" : "procedure"
+              raise RecursionLimitError, "#{label} exceeded recursion limit #{MAX_RECURSION}"
+            end
 
             execute_nodes(procedure.body)
           ensure

@@ -62,9 +62,10 @@ module Claricle
         # handle itself is frozen and shareable, so every Ractor reads the
         # same object, while +object+ builds the registry of the Ractor that
         # asks -- which is where registration lands.
+        # The registry class each Ractor builds from the shared defaults.
         class PerRactor < Claricle::Context::PerRactor
-          def initialize(key, defaults)
-            super(key, HandlerRegistry, defaults)
+          def initialize(key, defaults, builder = HandlerRegistry)
+            super(key, builder, defaults)
           end
 
           def register(element_class, handler)

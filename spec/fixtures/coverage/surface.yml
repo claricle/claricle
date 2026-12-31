@@ -1,0 +1,201 @@
+---
+dsc_comments:
+  read:
+  - "%%BoundingBox"
+  - "%%HiResBoundingBox"
+  total: 2
+ps_operators:
+  handled: 128
+  total: 174
+  keywords:
+    ISOLatin1Encoding:
+    StandardEncoding:
+    WinAnsiEncoding:
+    abs: visit_abs
+    add: visit_add
+    anchorsearch: visit_anchorsearch
+    and: visit_and
+    arc: visit_arc
+    arcn: visit_arcn
+    arct:
+    array: visit_new_array
+    astore: visit_astore
+    atan: visit_atan
+    begin: visit_begin
+    bitshift: visit_bitshift
+    ceiling: visit_ceiling
+    charpath: visit_charpath
+    clear: visit_clear
+    clip: visit_clip
+    cliprestore:
+    clipsave:
+    closepath: visit_closepath
+    colorimage:
+    composefont:
+    concat: visit_concat
+    copypage: visit_copypage
+    cos: visit_cos
+    count: visit_count
+    countdictstack: visit_countdictstack
+    cshow:
+    currentdict: visit_currentdict
+    currentgstate:
+    currentmatrix: visit_currentmatrix
+    currentpoint: visit_currentpoint
+    curveto: visit_curveto
+    cvs: visit_cvs
+    def: visit_def
+    definefont:
+    defineresource:
+    dict: visit_dict
+    dictstack: visit_dictstack
+    div: visit_div
+    dtransform: visit_dtransform
+    dup: visit_dup
+    end: visit_end
+    eoclip: visit_eoclip
+    eofill: visit_eofill
+    eq: visit_eq
+    exch: visit_exch
+    exec: visit_exec
+    execform:
+    exit: visit_exit
+    exp: visit_exp
+    'false': visit_false
+    fill: visit_fill
+    findencoding:
+    findfont: visit_findfont
+    findresource:
+    floor: visit_floor
+    for: visit_for
+    forall: visit_forall
+    ge: visit_ge
+    get: visit_get
+    getinterval: visit_getinterval
+    glyphshow:
+    grestore: visit_grestore
+    grestoreall: visit_grestoreall
+    gsave: visit_gsave
+    gstate:
+    gt: visit_gt
+    idiv: visit_idiv
+    idtransform: visit_idtransform
+    if: visit_if
+    ifelse: visit_ifelse
+    index: visit_index
+    ineofill:
+    infill:
+    instroke:
+    inueofill:
+    inufill:
+    inustroke:
+    itransform: visit_itransform
+    known: visit_known
+    languagelevel: visit_languagelevel
+    le: visit_le
+    length: visit_length
+    lineto: visit_lineto
+    ln: visit_ln
+    load: visit_load
+    log: visit_log
+    loop: visit_loop
+    lt: visit_lt
+    makepattern: visit_makepattern
+    matrix: visit_matrix
+    maxlength: visit_maxlength
+    mod: visit_mod
+    moveto: visit_moveto
+    mul: visit_mul
+    ne: visit_ne
+    neg: visit_neg
+    newpath: visit_newpath
+    not: visit_not
+    nulldevice: visit_nulldevice
+    or: visit_or
+    pop: visit_pop
+    put: visit_put
+    putinterval: visit_putinterval
+    quit: visit_quit
+    rcurveto: visit_rcurveto
+    rectclip:
+    rectfill:
+    rectstroke:
+    repeat: visit_repeat
+    resourceforall:
+    resourcestatus:
+    rlineto: visit_rlineto
+    rmoveto: visit_rmoveto
+    roll: visit_roll
+    rootfont:
+    rotate: visit_rotate
+    round: visit_round
+    scale: visit_scale
+    scalefont: visit_scalefont
+    search: visit_search
+    selectfont:
+    setbbox:
+    setcachedevice2:
+    setcmykcolor: visit_setcmykcolor
+    setcolor: visit_setcolor
+    setcolorspace: visit_setcolorspace
+    setdash: visit_setdash
+    setfont: visit_setfont
+    setgray: visit_setgray
+    setgstate:
+    sethsbcolor: visit_sethsbcolor
+    setlinecap: visit_setlinecap
+    setlinejoin: visit_setlinejoin
+    setlinewidth: visit_setlinewidth
+    setmatrix: visit_setmatrix
+    setmiterlimit: visit_setmiterlimit
+    setoverprint:
+    setpattern: visit_setpattern
+    setrgbcolor: visit_setrgbcolor
+    setsmoothness:
+    setstrokeadjust:
+    shfill: visit_shfill
+    show: visit_show
+    showpage: visit_showpage
+    sin: visit_sin
+    sqrt: visit_sqrt
+    stopped: visit_stopped
+    store: visit_store
+    string: visit_string
+    stringwidth: visit_stringwidth
+    stroke: visit_stroke
+    sub: visit_sub
+    token: visit_token
+    transform: visit_transform
+    translate: visit_translate
+    'true': visit_true
+    truncate: visit_truncate
+    uappend:
+    ucache:
+    ueofill:
+    ufill:
+    undefineresource:
+    upath:
+    ustroke:
+    ustrokepath:
+    where: visit_where
+    xor: visit_xor
+    xshow:
+    xyshow: visit_xyshow
+    yshow:
+svg_elements:
+  handled: 13
+  total: 13
+  tags:
+    circle: Claricle::Postsvg::Translation::Handlers::CircleHandler
+    clipPath: Claricle::Postsvg::Translation::Handlers::ClipPathHandler
+    defs: Claricle::Postsvg::Translation::Handlers::DefsHandler
+    ellipse: Claricle::Postsvg::Translation::Handlers::EllipseHandler
+    g: Claricle::Postsvg::Translation::Handlers::GroupHandler
+    image: Claricle::Postsvg::Translation::Handlers::ImageHandler
+    line: Claricle::Postsvg::Translation::Handlers::LineHandler
+    path: Claricle::Postsvg::Translation::Handlers::PathHandler
+    polygon: Claricle::Postsvg::Translation::Handlers::PolygonHandler
+    polyline: Claricle::Postsvg::Translation::Handlers::PolylineHandler
+    rect: Claricle::Postsvg::Translation::Handlers::RectHandler
+    svg: Claricle::Postsvg::Translation::Handlers::SvgHandler
+    text: Claricle::Postsvg::Translation::Handlers::TextHandler

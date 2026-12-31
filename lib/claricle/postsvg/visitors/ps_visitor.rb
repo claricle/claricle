@@ -18,12 +18,17 @@ module Claricle
         MAX_INTEGER_BITS = 4096
         MAX_STEPS = 1_000_000
 
+        # Route these through the runtime stack even when the parser
+        # supplies an UnknownOperator instead of a typed operator.
+        RUNTIME_KEYWORDS = %w[setcolorspace setcolor makepattern setpattern shfill].freeze
+
         autoload :Stack, "claricle/postsvg/visitors/ps_visitor/stack"
         autoload :Arithmetic, "claricle/postsvg/visitors/ps_visitor/arithmetic"
         autoload :Boolean, "claricle/postsvg/visitors/ps_visitor/boolean"
         autoload :Path, "claricle/postsvg/visitors/ps_visitor/path"
         autoload :Painting, "claricle/postsvg/visitors/ps_visitor/painting"
         autoload :Color, "claricle/postsvg/visitors/ps_visitor/color"
+        autoload :Shading, "claricle/postsvg/visitors/ps_visitor/shading"
         autoload :GraphicsState, "claricle/postsvg/visitors/ps_visitor/graphics_state"
         autoload :Transformations, "claricle/postsvg/visitors/ps_visitor/transformations"
         autoload :Dictionary, "claricle/postsvg/visitors/ps_visitor/dictionary"
@@ -34,6 +39,11 @@ module Claricle
         autoload :Common, "claricle/postsvg/visitors/ps_visitor/common"
 
         attr_reader :graphics, :stack, :path, :builder, :ledger, :options
+
+        # Optional per-render counters for Coverage.corpus_report. Unknown
+        # routes are a subset of dispatches, including typed fallbacks.
+        # @api private
+        attr_writer :operator_counts, :unknown_counts
 
         def initialize(builder:, graphics: GraphicsStack.new, ledger: Ledger.new, options: Options.new)
           @builder = builder
@@ -54,6 +64,10 @@ module Claricle
         # Public entry: dispatch an operator node. Called from
         # Model::Operator#accept.
         def dispatch(method_name, operator, ctx)
+          count_keyword(@operator_counts, operator)
+          # A newer postscript release may register operators this visitor has
+          # no handler for; those fall back to the unhandled-operator ledger entry.
+          method_name = :visit_unknown unless self.class.public_method_defined?(method_name)
           public_send(method_name, operator, ctx)
         end
 
@@ -66,6 +80,11 @@ module Claricle
 
         def execute_nodes(nodes)
           nodes.each_with_index do |node, index|
+            # A body DSC marker is a structural comment: it carries no painting
+            # semantics and defines no #accept, so it is neither dispatched nor
+            # charged against the recursion budget. The Serializer re-emits it.
+            next if node.is_a?(Model::Program::DSCMarker)
+
             consume_step! if @recursion_depth.positive?
             if node.is_a?(Model::UnknownOperator) && (count = named_repeat_count(nodes, index))
               @stack << count
@@ -124,28 +143,49 @@ module Claricle
           @stack << node
         end
 
-        # Default: unhandled operator becomes a comment.
+        # Default: unhandled operator becomes a comment. Keywords the parser
+        # does not model yet but a visitor module handles (RUNTIME_KEYWORDS)
+        # are routed to their visit_* method instead.
         def visit_unknown(operator, ctx)
+          count_keyword(@unknown_counts, operator)
+          if RUNTIME_KEYWORDS.include?(operator.keyword)
+            return public_send(:"visit_#{operator.keyword}", operator, ctx)
+          end
           return visit_where(operator, ctx) if operator.keyword == "where"
           return visit_languagelevel(operator, ctx) if operator.keyword == "languagelevel"
           return visit_new_array if operator.keyword == "array"
           return if handle_font_keyword(operator.keyword)
 
-          # Leave name aliases for numeric_value to resolve when consumed.
+          # Name aliases and FontRefs are pushed as-is (numeric_value resolves
+          # aliases when consumed); def'd procedures run.
           value = lookup_dict(operator.keyword)
-          return @stack << value if value.is_a?(Model::Literals::Name) || value.is_a?(Font::FontRef)
+          return execute_defined(value) unless value.nil?
 
           @ledger.record(direction: :ps_to_svg, feature: operator.keyword,
                          kind: :dropped, detail: "unhandled operator")
           @builder.comment("unhandled operator: #{operator.keyword}")
         end
 
-        # InvokeProcedure: descend into the body with the current state.
-        def visit_invoke_procedure(invocation, _ctx)
-          descend_into_procedure(invocation.procedure)
+        # A name bound with def: a procedure runs, any other value is
+        # pushed (PLRM executable-name lookup).
+        def execute_defined(value)
+          case value
+          when Model::Literals::Procedure then descend_into_procedure(value)
+          when Model::Literals::Number then @stack << value.value
+          else @stack << value
+          end
         end
 
-        private :execute_nodes, :named_repeat_count, :consume_step!, :check_stack!
+        # InvokeProcedure: descend into the body with the current state.
+        def visit_invoke_procedure(invocation, _ctx)
+          descend_into_procedure(invocation.procedure, name: invocation.name)
+        end
+
+        def count_keyword(counts, operator)
+          counts[operator.keyword] += 1 if counts
+        end
+
+        private :execute_nodes, :named_repeat_count, :consume_step!, :check_stack!, :count_keyword
 
         # Helper for popping numbers off the operand stack.
         def pop_number
@@ -300,6 +340,7 @@ module Claricle
         include Path
         include Painting
         include Color
+        include Shading
         include GraphicsState
         include Transformations
         include Dictionary

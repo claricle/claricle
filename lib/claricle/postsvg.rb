@@ -81,6 +81,7 @@ module Claricle
     autoload :Svg, "claricle/postsvg/svg"
     autoload :Translation, "claricle/postsvg/translation"
     autoload :CLI, "claricle/postsvg/cli"
+    autoload :Coverage, "claricle/postsvg/coverage"
 
     # Legacy implementations retained on disk for reference. Not on the
     # public autoload path; require explicitly if needed:

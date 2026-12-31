@@ -5,10 +5,11 @@ require "digest"
 require "zlib"
 
 # svgpng is optional. With its platform gem installed, run outside Bundler:
-# ruby -Ilib -S rspec spec/eikogram/postsvg/text_to_path_equivalence_spec.rb --tag svgpng_native
+# ruby -Ilib -S rspec spec/claricle/postsvg/text_to_path_equivalence_spec.rb --tag svgpng_native
 RSpec.describe "Text to path raster equivalence", :svgpng_native do # rubocop:disable RSpec/DescribeClass
   let(:font_bytes) { File.binread(fixture_path("fonts/postsvg-test.ttf")) }
-  let(:provider) { { "Postsvg Test" => font_bytes }.method(:fetch) }
+  let(:font_family) { "Postsvg Test" }
+  let(:provider) { { font_family => font_bytes }.method(:fetch) }
   let(:source) { read_fixture("text/equivalence.ps") }
 
   before do
@@ -76,7 +77,7 @@ RSpec.describe "Text to path raster equivalence", :svgpng_native do # rubocop:di
       .to eq("5c850124214427a25385cbda7b732b69352f82db75cc7e979934adda580ff4a8")
     text, paths = svg_pair
     face = Svgpng::FontFace.new(bytes: font_bytes, source_id: "postsvg-test.ttf")
-    direct = png_pixels(rasterize(text, fonts: { "Postsvg Test" => [face] }))
+    direct = png_pixels(rasterize(text, fonts: { font_family => [face] }))
     outlined = png_pixels(rasterize(paths))
 
     # Quadratic text and cubic paths quantize edge coverage differently: permit

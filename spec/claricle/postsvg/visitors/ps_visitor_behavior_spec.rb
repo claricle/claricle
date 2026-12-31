@@ -11,6 +11,13 @@ RSpec.describe "PsVisitor arithmetic behavior" do
     visitor
   end
 
+  ["/f {f} def f", "/f {g} def /g {f} def f"].each do |source|
+    it "bounds recursion for #{source}" do
+      expect { Claricle::Postsvg.to_svg(source) }
+        .to raise_error(Claricle::Postsvg::RecursionLimitError, /recursion limit/)
+    end
+  end
+
   it "add computes a + b" do
     expect(evaluate("3 4 add").stack.last).to eq(7)
   end
@@ -176,6 +183,22 @@ RSpec.describe "PsVisitor dictionary behavior" do
     it "returns false for /#{operator} where when the operator is dropped" do
       expect(evaluate("/#{operator} where").stack).to eq([false])
     end
+  end
+
+  it "uses the path fallback when a program checks for rectclip" do
+    svg, ledger = Claricle::Postsvg.to_svg_with_ledger(<<~PS)
+      %!PS-Adobe-3.0
+      %%BoundingBox: 0 0 100 100
+      /rectclip where
+        { pop 0 0 50 50 rectclip }
+        { newpath 0 0 moveto 50 0 lineto 50 50 lineto 0 50 lineto closepath clip }
+      ifelse
+      newpath 0 0 moveto 90 90 lineto stroke
+    PS
+
+    expect(svg).to include('<clipPath id="clip1"><path d="M 0 0 L 50 0 L 50 50 L 0 50 Z" /></clipPath>')
+    expect(svg).to match(/<path d="M 0 0 L 90 90"[^>]*clip-path="url\(#clip1\)"/)
+    expect(ledger).to be_empty
   end
 
   it "uses the path fallback when a program checks for rectclip" do

@@ -14,6 +14,7 @@ module Claricle
           class StackMatrix < Array; end
 
           def visit_translate(op, _ctx)
+            consume_numeric_operands(op.tx, op.ty)
             new_ctm = @graphics.current.ctm.translate(op.tx.to_f, op.ty.to_f)
             update_ctm(new_ctm)
           end
@@ -25,6 +26,7 @@ module Claricle
           end
 
           def visit_rotate(op, _ctx)
+            consume_numeric_operands(op.angle)
             new_ctm = @graphics.current.ctm.rotate(op.angle.to_f)
             update_ctm(new_ctm)
           end

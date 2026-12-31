@@ -43,7 +43,7 @@ module Claricle
           end
 
           def runtime_definition?(op)
-            op.key.is_a?(Model::Computed) || @stack.last.is_a?(Font::FontRef) ||
+            op.key.is_a?(Model::Computed) || @stack.last.is_a?(Font::FontRef) || @stack.last.is_a?(Shading::Pattern) ||
               (op.value.is_a?(Model::Computed) && @stack[-2].equal?(op.key)) ||
               (encoding_assignment?(@stack[-2]) && Encodings::TABLES.key?(@stack.last))
           end
@@ -94,10 +94,9 @@ module Claricle
           def system_dictionary
             @system_dictionary ||= begin
               Model::Operators.load_all!
-              # Rectangle visitors only record a loss. Advertising them to
-              # "where" would prevent programs from using their path fallbacks.
-              keywords = Model::Operators.keywords - %w[rectclip rectfill rectstroke]
-              keywords.select! { |keyword| respond_to?("visit_#{keyword}") }
+              keywords = Model::Operators.keywords.select do |keyword|
+                respond_to?("visit_#{keyword}")
+              end
               (keywords + %w[where languagelevel]).to_h do |keyword|
                 [keyword, Model::UnknownOperator.new(keyword: keyword)]
               end

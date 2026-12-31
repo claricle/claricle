@@ -40,7 +40,7 @@ module Claricle
           end
 
           def visit_clear(_op, _ctx)
-            @stack = []
+            @stack.clear
           end
 
           def visit_count(_op, _ctx)
