@@ -87,7 +87,7 @@ RSpec.describe "Claricle CGM handler" do
 
     it "offers only PDF when the PDF output engine is unavailable" do
       allow(Claricle::Native).to receive(:library).and_return(nil)
-      expect(registry.capabilities_for(:cgm)).to eq([:convert])
+      expect(registry.capabilities_for(:cgm)).to eq(%i[inspect conform convert])
       expect(registry.handler_for(:cgm).convert_targets).to eq([:pdf])
       expect(registry.convert_targets_for(:cgm)).to eq([:pdf])
     end

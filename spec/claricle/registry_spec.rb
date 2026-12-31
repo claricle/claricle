@@ -59,7 +59,7 @@ RSpec.describe "Claricle::Registry" do
     # formats (dib, qr) convert only then; cgm always converts to pdf in
     # Ruby -- these rows are what prove this is not just "always [:inspect]".
     it "reports only the capabilities each handler has implemented" do
-      expect(registry.capabilities_for(:cgm)).to eq(%i[convert])
+      expect(registry.capabilities_for(:cgm)).to eq(%i[inspect conform convert])
       expect(registry.capabilities_for(:emf)).to eq(%i[inspect conform convert])
       expect(registry.capabilities_for(:eps)).to eq(%i[inspect conform convert])
       expect(registry.capabilities_for(:pdf)).to eq(hub ? %i[inspect conform convert] : %i[inspect conform])

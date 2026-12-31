@@ -346,6 +346,77 @@ module Claricle
     end
   end
 
+  # ISO/IEC 8632-4 clear text opens with the BEGIN METAFILE element name
+  # (BEGMF or one of its spellings), after any ASCII whitespace or
+  # `% ... %` comment, with `_` and `$` ignored wherever a name appears.
+  # Shared by the detector and the CGM handler: detection sees a header,
+  # conversion sees the whole source.
+  module ClearTextCgm
+    BEGIN_NAMES = %w[BEGMF BEGMETAFILE BEGINMETAFILE].freeze
+    SPACE = [0x20, 0x09, 0x0D, 0x0A, 0x0B, 0x0C, 0x08, 0x00].freeze
+    NULLS = [0x5F, 0x24].freeze
+    private_constant :BEGIN_NAMES, :SPACE, :NULLS
+
+    module_function
+
+    def start?(bytes)
+      index = skip_prefix(bytes, 0)
+      index ? BEGIN_NAMES.include?(word(bytes, index)) : false
+    end
+
+    def skip_prefix(bytes, index)
+      loop do
+        byte = bytes.getbyte(index)
+        return nil if byte.nil?
+        return index unless separator?(byte) || byte == 0x25
+
+        index = skip_character(bytes, index, byte)
+        return nil if index.nil?
+      end
+    end
+
+    def skip_character(bytes, index, byte)
+      byte == 0x25 ? skip_comment(bytes, index + 1) : index + 1
+    end
+
+    def skip_comment(bytes, index)
+      while (byte = bytes.getbyte(index))
+        return index + 1 if byte == 0x25
+
+        index += 1
+      end
+      nil
+    end
+
+    def word(bytes, index)
+      result = +""
+      while (byte = bytes.getbyte(index))
+        return result unless word_character?(byte)
+
+        result << normalized(byte)
+        index += 1
+      end
+      result
+    end
+
+    def word_character?(byte)
+      byte.between?(0x41, 0x5A) || byte.between?(0x61, 0x7A) ||
+        byte.between?(0x30, 0x39) || NULLS.include?(byte)
+    end
+
+    def normalized(byte)
+      return byte - 0x20 if byte.between?(0x61, 0x7A)
+      return "" if NULLS.include?(byte)
+
+      byte
+    end
+
+    def separator?(byte) = SPACE.include?(byte) || NULLS.include?(byte)
+
+    private_class_method :skip_prefix, :skip_character, :skip_comment, :word,
+                         :word_character?, :normalized, :separator?
+  end
+
   module Detector
     PNG_SIGNATURE = "\x89PNG\r\n\x1A\n".b.freeze
     PDF_SIGNATURE = "%PDF-".b.freeze
@@ -517,6 +588,8 @@ module Claricle
       end
 
       def metafile_format(header)
+        return :cgm if ClearTextCgm.start?(header)
+
         ::Eikogram::Emf.detect_format(header)
       rescue ::Eikogram::Emf::FormatError
         nil
@@ -717,6 +790,6 @@ module Claricle
     private_constant :RootSource, :RootParser
   end
 
-  private_constant :Detector, :EpsHeader, :ReservedNamespace,
+  private_constant :Detector, :ClearTextCgm, :EpsHeader, :ReservedNamespace,
                    :AttributeDefaults, :AttributeReferences
 end
