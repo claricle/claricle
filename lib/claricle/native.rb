@@ -42,9 +42,10 @@ module Claricle
     # Wire codes, in the order claricle_v1_formats lists them. The library
     # answers the same list, so the code table is derived from the loaded
     # library at runtime; this constant documents the contract and is pinned
-    # against the library by a spec.
+    # against the library by a spec. `wmf` is a source-only format added in
+    # claricle 0.4.5; a library built before it lists the first eight.
     FORMAT_CODES = {
-      svg: 0, emf: 1, cgm: 2, pdf: 3, ps: 4, png: 5, dib: 6, qr: 7
+      svg: 0, emf: 1, cgm: 2, pdf: 3, ps: 4, png: 5, dib: 6, qr: 7, wmf: 8
     }.freeze
 
     # Hub statuses (claricle-ffi's hub.rs).

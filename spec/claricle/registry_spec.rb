@@ -8,6 +8,9 @@ RSpec.describe "Claricle::Registry" do
   registry = Claricle.const_get(:Registry)
   base = Claricle.const_get(:Handlers).const_get(:Base)
   hub = Claricle::Native.available?
+  wmf_hub_targets = (Claricle::Native.matrix&.fetch(:wmf, []) || []).flat_map do |target|
+    target == :ps ? %i[ps eps] : [target]
+  end.uniq - [:wmf]
 
   # Real subclasses, never doubles: the map derives from supported_formats,
   # so a double would prove nothing about the derivation.
@@ -27,12 +30,13 @@ RSpec.describe "Claricle::Registry" do
         .to eq([handlers.const_get(:Cgm), handlers.const_get(:Dib),
                 handlers.const_get(:Metafile), handlers.const_get(:Pdf),
                 handlers.const_get(:Png), handlers.const_get(:Postscript),
-                handlers.const_get(:Qr), handlers.const_get(:Svg)])
+                handlers.const_get(:Qr), handlers.const_get(:Svg),
+                handlers.const_get(:Wmf)])
     end
 
     it "exposes exactly the formats those handlers declare" do
-      formats = %i[cgm emf eps pdf png ps svg]
-      formats = %i[cgm dib emf eps pdf png ps qr svg] if hub
+      formats = %i[cgm emf eps pdf png ps svg wmf]
+      formats = %i[cgm dib emf eps pdf png ps qr svg wmf] if hub
       expect(registry.formats).to eq(formats)
     end
 
@@ -50,6 +54,7 @@ RSpec.describe "Claricle::Registry" do
       expect(registry.handler_for(:ps)).to be(handlers.const_get(:Postscript))
       expect(registry.handler_for(:qr)).to be(handlers.const_get(:Qr))
       expect(registry.handler_for(:svg)).to be(handlers.const_get(:Svg))
+      expect(registry.handler_for(:wmf)).to be(handlers.const_get(:Wmf))
     end
 
     # Derived, so it cannot advertise an operation still on Base. emf, pdf,
@@ -66,6 +71,7 @@ RSpec.describe "Claricle::Registry" do
       expect(registry.capabilities_for(:png)).to eq(hub ? %i[inspect conform convert] : %i[inspect conform])
       expect(registry.capabilities_for(:ps)).to eq(%i[inspect conform convert])
       expect(registry.capabilities_for(:svg)).to eq(%i[inspect conform convert repair])
+      expect(registry.capabilities_for(:wmf)).to eq(hub ? %i[inspect convert] : %i[inspect])
       %i[dib qr].each do |format|
         expect(registry.capabilities_for(format)).to eq(hub ? %i[convert] : [])
       end
@@ -89,6 +95,9 @@ RSpec.describe "Claricle::Registry" do
         expect(registry.convert_targets_for(:cgm)).to eq(%i[pdf svg png emf ps eps dib qr])
         expect(registry.convert_targets_for(:dib)).to eq(%i[png qr])
         expect(registry.convert_targets_for(:qr)).to eq(%i[svg emf cgm pdf ps eps png dib])
+        # WMF is a source-only hub format: its targets come from the loaded
+        # library's own matrix, so an older library that predates WMF has none.
+        expect(registry.convert_targets_for(:wmf)).to eq(wmf_hub_targets)
       else
         expect(registry.convert_targets_for(:emf)).to eq(%i[svg eps ps])
         expect(registry.convert_targets_for(:eps)).to eq(%i[svg emf ps])
@@ -99,6 +108,7 @@ RSpec.describe "Claricle::Registry" do
         expect(registry.convert_targets_for(:cgm)).to eq(%i[pdf])
         expect(registry.convert_targets_for(:dib)).to eq([])
         expect(registry.convert_targets_for(:qr)).to eq([])
+        expect(registry.convert_targets_for(:wmf)).to eq([])
       end
     end
   end
@@ -194,12 +204,12 @@ RSpec.describe "Claricle::Registry" do
 
   describe "handler_for" do
     it "raises UnsupportedFormat naming the format" do
-      expect { registry.handler_for(:wmf) }
-        .to raise_error(Claricle::UnsupportedFormat, /format :wmf is not supported/)
+      expect { registry.handler_for(:qoi) }
+        .to raise_error(Claricle::UnsupportedFormat, /format :qoi is not supported/)
     end
 
     it "raises something callers can rescue as Claricle::Error" do
-      expect { registry.handler_for(:wmf) }.to raise_error(Claricle::Error)
+      expect { registry.handler_for(:qoi) }.to raise_error(Claricle::Error)
     end
   end
 
@@ -259,7 +269,7 @@ RSpec.describe "Claricle::Registry" do
       ok, output, stderr = run.call('require "claricle/registry"; ' \
                                     "print Claricle.const_get(:Registry).formats.inspect")
       expect(ok).to be(true), "subprocess failed: #{output}\nSTDERR: #{stderr}"
-      expected = hub ? %i[cgm dib emf eps pdf png ps qr svg] : %i[cgm emf eps pdf png ps svg]
+      expected = hub ? %i[cgm dib emf eps pdf png ps qr svg wmf] : %i[cgm emf eps pdf png ps svg wmf]
       expect(output).to eq(expected.inspect)
     end
 

@@ -78,8 +78,8 @@ RSpec.describe Claricle::Image do
       expect(described_class.from_content(png, format: :wmf).format).to eq(:wmf)
     end
 
-    # :wmf is detectable with no handler behind it (01-core.md:88), so an
-    # unregistered symbol must reach the registry rather than be refused here.
+    # An unregistered symbol must reach the registry rather than be refused
+    # here: format validation is the registry's question, not the image's.
     it "accepts an unregistered format symbol" do
       expect(described_class.from_content(png, format: :nothing_handles_this).format)
         .to eq(:nothing_handles_this)

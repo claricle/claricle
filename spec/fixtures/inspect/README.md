@@ -104,6 +104,25 @@ before it existed:
 | `declared_100_have_99.emf` | a header declaring `nSize` 100 in a 99-byte file: aligned and above the minimum, so it isolates the in-bounds check from the two guards beside it |
 
 
+## WMF
+
+Built, not sniffed, with `Eikogram::Emf::Wmf::Serializer` so the header
+fields and record framing agree with the parser. The detector fixtures next
+door (`std.wmf`, `place.wmf`) are signature-only and fail to parse, so the
+readable inspections use these files.
+
+| Fixture | Bytes | Variant | What it pins |
+|---|---|---|---|
+| `placeable.wmf` | 80 | placeable | Bounds left 10, top 20, right 110, bottom 70; inch 1440; type 1 (memory); version 0x0300 (Windows 3.0); checksum 21127; four records: MoveTo, LineTo, Rectangle, EOF |
+| `standard.wmf` | 44 | standard | No placeable header; type 2 (disk); version 0x0100 (Windows 1.0); three records: SetWindowOrg, SetWindowExt, EOF |
+| `missing_eof.wmf` | 38 | standard | `standard.wmf` with its final EOF record removed: the parser raises ParseError at offset 38 |
+| `truncated.wmf` | 30 | placeable | The placeable header plus eight bytes of the standard header: the parser raises FormatError |
+
+`placeable.wmf` declares `Size` 29 words and `MaxRecord` 7 words;
+`standard.wmf` declares 22 and 5, which the serializer recomputed from the
+records. The inspection report's `width` and `height` come from the
+placeable bounding box; a standard WMF reports neither.
+
 ## PostScript
 
 `inspect` for `:eps` and `:ps`, both handled by one class.
