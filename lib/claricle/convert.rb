@@ -56,6 +56,13 @@ module Claricle
   # atomicity and --force rules the output follows.
   def self.write_receipt(writer, image, conversion, file, receipt)
     document = build_receipt(image, conversion, file, receipt.issued_at)
+    publish_receipt(writer, document, receipt)
+  end
+
+  # Signs the receipt when a key was supplied, then publishes it through
+  # the Writer. Shared by convert and repair so both join the same
+  # preflight, atomicity and --force rules as their output.
+  def self.publish_receipt(writer, document, receipt)
     document = document.sign(receipt.sign_key) if receipt.sign_key
     writer.write(document.to_json, to: receipt.destination)
   end
@@ -108,7 +115,8 @@ module Claricle
     raise InvocationError, "receipt path must be a String or Pathname"
   end
 
-  private_class_method :run_convert_batch, :convert_one, :write_receipt, :build_receipt,
-                       :refuse_convert_options, :refuse_single_source, :refuse_receipt_options,
-                       :receipt_writes, :receipt_destination, :receipt_path
+  private_class_method :run_convert_batch, :convert_one, :write_receipt, :publish_receipt,
+                       :build_receipt, :refuse_convert_options, :refuse_single_source,
+                       :refuse_receipt_options, :receipt_writes, :receipt_destination,
+                       :receipt_path
 end

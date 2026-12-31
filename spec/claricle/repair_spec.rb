@@ -2,6 +2,8 @@
 
 require "digest"
 require "json"
+require "openssl"
+require "pathname"
 require "stringio"
 require "tmpdir"
 
@@ -312,6 +314,302 @@ RSpec.describe "Claricle repair" do
         expect(reloaded.output).to be_nil
       end
     end
+
+    describe "receipts" do
+      it "writes <output>.receipt.json for receipt: true and verify-receipt accepts it" do
+        with_file(no_viewbox, name: "diagram.svg") do |dir, source|
+          output = File.join(dir, "diagram.fixed.svg")
+
+          result = Claricle.repair(source, output: output, receipt: true)
+
+          receipt = "#{output}.receipt.json"
+          expect(Dir.children(dir).sort)
+            .to eq(%w[diagram.fixed.svg diagram.fixed.svg.receipt.json diagram.svg])
+          expect(result.output_path).to eq(output)
+          json = JSON.parse(File.read(receipt))
+          expect(json.keys).to eq(%w[schema schema_version tool source target lossiness loss])
+          expect(json["schema"]).to eq("claricle.receipt")
+          expect(json["schema_version"]).to eq(1)
+          expect(json["tool"]).to eq("name" => "claricle", "version" => Claricle::VERSION)
+          expect(json["source"]).to eq(
+            "format" => "svg",
+            "sha256" => Digest::SHA256.hexdigest(no_viewbox),
+            "byte_size" => no_viewbox.bytesize,
+            "path" => "diagram.svg"
+          )
+          expect(json["target"]).to eq(
+            "format" => "svg",
+            "sha256" => Digest::SHA256.file(output).hexdigest,
+            "byte_size" => File.size(output)
+          )
+          expect(json["target"]["sha256"]).to eq(result.output_sha256)
+          expect(json["lossiness"]).to eq("lossless")
+          expect(json["loss"]).to eq([])
+          expect(json).not_to have_key("issued_at")
+          expect(Claricle::Receipt.verify(File.read(receipt), File.binread(output))).to be_valid
+        end
+      end
+
+      it "writes the receipt to an explicit relative or absolute path" do
+        with_file(no_viewbox, name: "diagram.svg") do |dir, _source|
+          Dir.chdir(dir) do
+            Claricle.repair("diagram.svg", output: "fixed.svg", receipt: "proof.json")
+
+            expect(Dir.children(".").sort).to eq(%w[diagram.svg fixed.svg proof.json])
+            expect(Claricle::Receipt.verify(File.read("proof.json"), File.binread("fixed.svg")))
+              .to be_valid
+          end
+
+          absolute_output = File.join(dir, "absolute.svg")
+          absolute_receipt = File.join(dir, "absolute.json")
+          Claricle.repair(File.join(dir, "diagram.svg"), output: absolute_output,
+                                                         receipt: absolute_receipt)
+
+          expect(File.exist?(absolute_receipt)).to be(true)
+          expect(Claricle::Receipt.verify(File.read(absolute_receipt),
+                                          File.binread(absolute_output))).to be_valid
+        end
+      end
+
+      it "accepts a Pathname receipt destination" do
+        with_file(no_viewbox) do |dir, source|
+          output = File.join(dir, "fixed.svg")
+          receipt = Pathname.new(File.join(dir, "proof.json"))
+
+          Claricle.repair(source, output: output, receipt: receipt)
+
+          expect(Claricle::Receipt.verify(receipt.read, File.binread(output))).to be_valid
+        end
+      end
+
+      it "writes a receipt for a no-op repair with identical source and target digests" do
+        with_file(valid_svg, name: "diagram.svg") do |dir, source|
+          output = File.join(dir, "copy.svg")
+          receipt = File.join(dir, "proof.json")
+
+          result = Claricle.repair(source, output: output, receipt: receipt)
+
+          expect(result.valid).to eq("yes")
+          expect(result.changed).to be(false)
+          expect(File.binread(output)).to eq(valid_svg.b)
+          json = JSON.parse(File.read(receipt))
+          expect(json["source"]["sha256"]).to eq(Digest::SHA256.hexdigest(valid_svg))
+          expect(json["target"]["sha256"]).to eq(json["source"]["sha256"])
+          expect(json["target"]["byte_size"]).to eq(json["source"]["byte_size"])
+          expect(json["lossiness"]).to eq("lossless")
+          expect(json["loss"]).to eq([])
+          expect(Claricle::Receipt.verify(File.read(receipt), File.binread(output))).to be_valid
+        end
+      end
+
+      it "repairs the combined LLM failure fixture to its golden output and receipt" do
+        fixture = File.expand_path(
+          "../fixtures/repair/llm_missing_namespace_illegal_char_decl.svg", __dir__
+        )
+        golden = File.expand_path(
+          "../fixtures/repair/llm_missing_namespace_illegal_char_decl.golden.svg", __dir__
+        )
+        source_bytes = File.binread(fixture)
+
+        with_file(source_bytes, name: "diagram.svg") do |dir, source|
+          output = File.join(dir, "fixed.svg")
+          receipt = File.join(dir, "proof.json")
+
+          result = Claricle.repair(source, output: output, receipt: receipt)
+
+          expect(result.valid).to eq("yes")
+          expect(result.changed).to be(true)
+          expect(result.fixes.map(&:code)).to eq(
+            %w[svg.illegal_character_removed svg.xml_declaration_position
+               svg.namespace_declaration_added viewbox_generation]
+          )
+          expect(File.binread(output)).to eq(File.binread(golden))
+          json = JSON.parse(File.read(receipt))
+          expect(json["source"]["sha256"]).to eq(Digest::SHA256.hexdigest(source_bytes))
+          expect(json["target"]["sha256"]).to eq(Digest::SHA256.hexdigest(File.binread(golden)))
+          expect(Claricle::Receipt.verify(File.read(receipt), File.binread(output))).to be_valid
+        end
+      end
+
+      it "writes no output and no receipt when repair leaves remaining errors" do
+        source_text = %(<svg xmlns="#{ns}"><text>a\u0001b</text></svg>)
+
+        with_file(source_text) do |dir, source|
+          output = File.join(dir, "fixed.svg")
+          receipt = File.join(dir, "proof.json")
+
+          result = Claricle.repair(source, output: output, receipt: receipt)
+
+          expect(result.valid).to eq("no")
+          expect(result.changed).to be(true)
+          expect(File.exist?(output)).to be(false)
+          expect(File.exist?(receipt)).to be(false)
+          expect(Dir.children(dir).sort).to eq(["in.svg"])
+        end
+      end
+
+      it "leaves existing destination files untouched when errors remain" do
+        with_file(malformed) do |dir, source|
+          output = File.join(dir, "fixed.svg")
+          receipt = File.join(dir, "proof.json")
+          File.write(output, "keep me")
+          File.write(receipt, "keep receipt")
+
+          result = Claricle.repair(source, output: output, receipt: receipt, force: true)
+
+          expect(result.valid).to eq("no")
+          expect(File.read(output)).to eq("keep me")
+          expect(File.read(receipt)).to eq("keep receipt")
+        end
+      end
+
+      it "writes no output and no receipt when repair fails" do
+        Dir.mktmpdir do |dir|
+          source = File.join(dir, "in.pdf")
+          output = File.join(dir, "out.pdf")
+          receipt = File.join(dir, "proof.json")
+          File.binwrite(source, PdfBuilder.document)
+
+          expect { Claricle.repair(source, output: output, receipt: receipt) }
+            .to raise_error(Claricle::UnsupportedFormat, /not supported for repair/)
+          expect(Dir.children(dir)).to eq(["in.pdf"])
+        end
+      end
+
+      it "writes no output and no receipt when the profile is refused" do
+        with_file(valid_svg) do |dir, source|
+          output = File.join(dir, "out.svg")
+          receipt = File.join(dir, "proof.json")
+
+          expect { Claricle.repair(source, output: output, profile: :pdf_a, receipt: receipt) }
+            .to raise_error(Claricle::UnsupportedProfile)
+          expect(Dir.children(dir).sort).to eq(["in.svg"])
+        end
+      end
+
+      it "signs with sign_key: and verifies only with the matching key" do
+        key = OpenSSL::PKey.generate_key("ED25519")
+        other = OpenSSL::PKey.generate_key("ED25519")
+
+        with_file(no_viewbox, name: "diagram.svg") do |dir, source|
+          output = File.join(dir, "fixed.svg")
+          receipt = File.join(dir, "proof.json")
+
+          Claricle.repair(source, output: output, receipt: receipt, sign_key: key)
+
+          json = JSON.parse(File.read(receipt))
+          expect(json["signature"]["alg"]).to eq("ed25519")
+          expect(Claricle::Receipt.verify(File.read(receipt), File.binread(output),
+                                          verify_key: key.public_to_pem)).to be_valid
+          missing = Claricle::Receipt.verify(File.read(receipt), File.binread(output))
+          expect(missing.errors).to eq(["receipt is signed; a verification key is required"])
+          wrong = Claricle::Receipt.verify(File.read(receipt), File.binread(output),
+                                           verify_key: other.public_to_pem)
+          expect(wrong.errors).to eq(["receipt signature does not verify"])
+        end
+      end
+
+      it "accepts a PEM string as sign_key:" do
+        key = OpenSSL::PKey.generate_key("ED25519")
+
+        with_file(no_viewbox, name: "diagram.svg") do |dir, source|
+          output = File.join(dir, "fixed.svg")
+          receipt = File.join(dir, "proof.json")
+
+          Claricle.repair(source, output: output, receipt: receipt,
+                                  sign_key: key.private_to_pem)
+
+          expect(Claricle::Receipt.verify(File.read(receipt), File.binread(output),
+                                          verify_key: key.public_to_pem)).to be_valid
+        end
+      end
+
+      it "records issued_at only when supplied" do
+        with_file(no_viewbox, name: "diagram.svg") do |dir, source|
+          output = File.join(dir, "fixed.svg")
+          timed = File.join(dir, "timed.json")
+          untimed = File.join(dir, "untimed.json")
+
+          Claricle.repair(source, output: output, receipt: timed,
+                                  issued_at: "2026-12-31T12:00:00Z")
+          Claricle.repair(source, output: File.join(dir, "copy.svg"), receipt: untimed)
+
+          expect(JSON.parse(File.read(timed))["issued_at"]).to eq("2026-12-31T12:00:00Z")
+          expect(JSON.parse(File.read(untimed))).not_to have_key("issued_at")
+        end
+      end
+
+      it "refuses issued_at or sign_key without a receipt" do
+        with_file(no_viewbox) do |dir, source|
+          output = File.join(dir, "fixed.svg")
+
+          expect { Claricle.repair(source, output: output, issued_at: "2026-12-31T12:00:00Z") }
+            .to raise_error(Claricle::InvocationError, /--issued-at needs --receipt/)
+          expect { Claricle.repair(source, output: output, sign_key: "pem") }
+            .to raise_error(Claricle::InvocationError, /--sign-key needs --receipt/)
+        end
+      end
+
+      it "refuses a receipt without an output or with the - destination" do
+        with_file(no_viewbox) do |dir, source|
+          expect { Claricle.repair(source, receipt: "proof.json") }
+            .to raise_error(Claricle::InvocationError, /--receipt needs --output/)
+          expect { Claricle.repair(source, receipt: true) }
+            .to raise_error(Claricle::InvocationError, /--receipt needs --output/)
+          expect { Claricle.repair(source, output: "-", receipt: true) }
+            .to raise_error(Claricle::InvocationError, /explicit file/)
+          expect { Claricle.repair(source, output: File.join(dir, "a.svg"), receipt: "-") }
+            .to raise_error(Claricle::InvocationError, /cannot be -/)
+        end
+      end
+
+      it "preflights the receipt path like any other destination" do
+        with_file(no_viewbox, name: "diagram.svg") do |dir, source|
+          output = File.join(dir, "fixed.svg")
+          receipt = File.join(dir, "proof.json")
+          File.write(receipt, "taken")
+
+          expect { Claricle.repair(source, output: output, receipt: receipt) }
+            .to raise_error(Claricle::InvocationError, /output file exists: .*proof\.json/)
+          expect(File.exist?(output)).to be(false)
+
+          Claricle.repair(source, output: output, receipt: receipt, force: true)
+          expect(Claricle::Receipt.verify(File.read(receipt), File.binread(output))).to be_valid
+        end
+      end
+
+      it "refuses a receipt that collides with or would overwrite the source" do
+        with_file(no_viewbox, name: "diagram.svg") do |dir, source|
+          output = File.join(dir, "fixed.svg")
+
+          expect { Claricle.repair(source, output: output, receipt: output) }
+            .to raise_error(Claricle::InvocationError, /two outputs are the same file/)
+          expect { Claricle.repair(source, output: output, receipt: source, force: true) }
+            .to raise_error(Claricle::InvocationError, /overwrite an input/)
+          expect(File.binread(source)).to eq(no_viewbox.b)
+        end
+      end
+
+      it "produces byte-identical receipts across runs and after a clock tick" do
+        key = OpenSSL::PKey.generate_key("ED25519")
+        capture = lambda do
+          bytes = nil
+          with_file(no_viewbox, name: "diagram.svg") do |dir, source|
+            Claricle.repair(source, output: File.join(dir, "fixed.svg"),
+                                    receipt: File.join(dir, "proof.json"), sign_key: key)
+            bytes = File.binread(File.join(dir, "proof.json"))
+          end
+          bytes
+        end
+
+        first = capture.call
+        sleep 1.1
+        second = capture.call
+
+        expect(first).to eq(second)
+        expect(JSON.parse(first)).not_to have_key("issued_at")
+      end
+    end
   end
 
   describe "the CLI" do
@@ -447,6 +745,202 @@ RSpec.describe "Claricle repair" do
         code, stdout, = run_cli("help")
         expect(code).to eq(0)
         expect(stdout).to include("repair INPUT")
+      end
+    end
+
+    it "lists the receipt options in repair help" do
+      code, stdout, = run_cli("help", "repair")
+
+      expect(code).to eq(0)
+      expect(stdout).to include("--receipt")
+      expect(stdout).to include("--issued-at")
+      expect(stdout).to include("--sign-key")
+    end
+  end
+
+  describe "the CLI with receipts" do
+    it "round-trips repair --receipt and verify-receipt with exit 0" do
+      with_file(no_viewbox, name: "diagram.svg") do |dir, source|
+        output = File.join(dir, "fixed.svg")
+        receipt = File.join(dir, "proof.json")
+
+        code, stdout, stderr = run_cli("repair", source, "--output", output,
+                                       "--receipt", receipt)
+        expect(code).to eq(0)
+        expect(stdout).to include(": repaired")
+        expect(stderr).to eq("")
+        expect(File.exist?(receipt)).to be(true)
+
+        code, stdout, stderr = run_cli("verify-receipt", receipt, "--output", output)
+        expect([code, stdout, stderr]).to eq([0, "#{output}: valid\n", ""])
+      end
+    end
+
+    it "writes a receipt at a relative path beside the output" do
+      with_file(no_viewbox, name: "diagram.svg") do |dir, _source|
+        Dir.chdir(dir) do
+          code, = run_cli("repair", "diagram.svg", "--output", "fixed.svg",
+                          "--receipt", "proof.json")
+          expect(code).to eq(0)
+          expect(Dir.children(".").sort).to eq(%w[diagram.svg fixed.svg proof.json])
+
+          verify_code, verify_out, = run_cli("verify-receipt", "proof.json",
+                                             "--output", "fixed.svg")
+          expect(verify_code).to eq(0)
+          expect(verify_out).to eq("fixed.svg: valid\n")
+        end
+      end
+    end
+
+    it "writes the receipt while --json prints the documented result" do
+      with_file(no_viewbox, name: "diagram.svg") do |dir, source|
+        output = File.join(dir, "fixed.svg")
+        receipt = File.join(dir, "proof.json")
+
+        code, stdout, stderr = run_cli("repair", source, "--output", output,
+                                       "--receipt", receipt, "--json")
+
+        expect(code).to eq(0)
+        expect(stderr).to eq("")
+        payload = JSON.parse(stdout)
+        expect(payload["valid"]).to eq("yes")
+        expect(payload["output_path"]).to eq(output)
+        expect(payload).not_to have_key("receipt")
+        expect(File.exist?(receipt)).to be(true)
+        expect(Claricle::Receipt.verify(File.read(receipt), File.binread(output))).to be_valid
+      end
+    end
+
+    it "writes bytes and receipt when --output is - with an explicit receipt path" do
+      with_file(no_viewbox, name: "diagram.svg") do |dir, source|
+        receipt = File.join(dir, "proof.json")
+
+        code, stdout, stderr = run_cli("repair", source, "--output", "-",
+                                       "--receipt", receipt)
+
+        expect(code).to eq(0)
+        expect(stdout).to include('viewBox="0 0 64 64"')
+        expect(stderr).to include(": repaired")
+        expect(Claricle::Receipt.verify(File.read(receipt), stdout)).to be_valid
+      end
+    end
+
+    it "exits 1 and writes neither output nor receipt when errors remain" do
+      with_file(malformed, name: "bad.svg") do |dir, source|
+        output = File.join(dir, "fixed.svg")
+        receipt = File.join(dir, "proof.json")
+
+        code, stdout, = run_cli("repair", source, "--output", output,
+                                "--receipt", receipt, "--json")
+
+        expect(code).to eq(1)
+        expect(JSON.parse(stdout)["valid"]).to eq("no")
+        expect(File.exist?(output)).to be(false)
+        expect(File.exist?(receipt)).to be(false)
+        expect(Dir.children(dir)).to eq(["bad.svg"])
+      end
+    end
+
+    it "exits 2 for bad receipt invocations without writing anything" do
+      with_file(no_viewbox, name: "diagram.svg") do |dir, source|
+        output = File.join(dir, "fixed.svg")
+
+        code, _stdout, stderr = run_cli("repair", source, "--output", output,
+                                        "--issued-at", "2026-12-31T12:00:00Z")
+        expect(code).to eq(2)
+        expect(stderr).to include("--issued-at needs --receipt")
+
+        code, _stdout, stderr = run_cli("repair", source, "--output", output,
+                                        "--sign-key", File.join(dir, "key.pem"))
+        expect(code).to eq(2)
+        expect(stderr).to include("--sign-key needs --receipt")
+
+        code, _stdout, stderr = run_cli("repair", source, "--output", output,
+                                        "--receipt", "-")
+        expect(code).to eq(2)
+        expect(stderr).to include("cannot be -")
+
+        expect(File.exist?(output)).to be(false)
+        expect(Dir.children(dir)).to eq(["diagram.svg"])
+      end
+    end
+
+    it "refuses to overwrite an existing receipt without --force and accepts --force" do
+      with_file(no_viewbox, name: "diagram.svg") do |dir, source|
+        output = File.join(dir, "fixed.svg")
+        receipt = File.join(dir, "proof.json")
+        File.write(receipt, "taken")
+
+        code, _stdout, stderr = run_cli("repair", source, "--output", output,
+                                        "--receipt", receipt)
+        expect(code).to eq(2)
+        expect(stderr).to include("output file exists: #{receipt}")
+        expect(File.exist?(output)).to be(false)
+        expect(File.read(receipt)).to eq("taken")
+
+        code, = run_cli("repair", source, "--output", output, "--receipt", receipt, "--force")
+        expect(code).to eq(0)
+        expect(Claricle::Receipt.verify(File.read(receipt), File.binread(output))).to be_valid
+      end
+    end
+
+    it "signs with --sign-key and verifies with --verify-key" do
+      key = OpenSSL::PKey.generate_key("ED25519")
+      other = OpenSSL::PKey.generate_key("ED25519")
+
+      with_file(no_viewbox, name: "diagram.svg") do |dir, source|
+        output = File.join(dir, "fixed.svg")
+        receipt = File.join(dir, "proof.json")
+        sign_key = File.join(dir, "sign.pem")
+        verify_key = File.join(dir, "verify.pem")
+        other_key = File.join(dir, "other.pem")
+        File.write(sign_key, key.private_to_pem)
+        File.write(verify_key, key.public_to_pem)
+        File.write(other_key, other.public_to_pem)
+
+        code = run_cli("repair", source, "--output", output, "--receipt", receipt,
+                       "--sign-key", sign_key).first
+        expect(code).to eq(0)
+
+        code, stdout, stderr = run_cli("verify-receipt", receipt, "--output", output,
+                                       "--verify-key", verify_key)
+        expect([code, stdout, stderr]).to eq([0, "#{output}: valid\n", ""])
+
+        code, _stdout, stderr = run_cli("verify-receipt", receipt, "--output", output)
+        expect(code).to eq(1)
+        expect(stderr).to include("a verification key is required")
+
+        code, _stdout, stderr = run_cli("verify-receipt", receipt, "--output", output,
+                                        "--verify-key", other_key)
+        expect(code).to eq(1)
+        expect(stderr).to include("signature does not verify")
+      end
+    end
+
+    it "records --issued-at in a repair receipt" do
+      with_file(no_viewbox, name: "diagram.svg") do |dir, source|
+        output = File.join(dir, "fixed.svg")
+        receipt = File.join(dir, "proof.json")
+        code = run_cli("repair", source, "--output", output, "--receipt", receipt,
+                       "--issued-at", "2026-12-31T12:00:00Z").first
+
+        expect(code).to eq(0)
+        expect(JSON.parse(File.read(receipt))["issued_at"]).to eq("2026-12-31T12:00:00Z")
+      end
+    end
+
+    it "exits 1 when the repaired output no longer matches its receipt" do
+      with_file(no_viewbox, name: "diagram.svg") do |dir, source|
+        output = File.join(dir, "fixed.svg")
+        receipt = File.join(dir, "proof.json")
+        run_cli("repair", source, "--output", output, "--receipt", receipt)
+        File.write(output, "#{File.read(output)}\n<!-- tampered -->")
+
+        code, stdout, stderr = run_cli("verify-receipt", receipt, "--output", output)
+
+        expect(code).to eq(1)
+        expect(stdout).to eq("#{output}: invalid\n")
+        expect(stderr).to include("output sha256 does not match receipt")
       end
     end
   end
