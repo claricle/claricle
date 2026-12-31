@@ -105,11 +105,6 @@ The name reflects what the library is for:
   timed out. So `inspect` for PDF is not safe to run on untrusted input
   in a long-lived server process. Run it on files you trust, or in a
   separate process you can cap and kill
-* `conform` for EPS and PS. The PostScript parser rejects only
-  unterminated strings -- it accepts raw binary -- so passing it says
-  almost nothing about the file, and calling that conformance would
-  mislead. Both raise
-  `Claricle::UnsupportedFormat` and the CLI exits 3
 * `convert` to or from PNG and PDF without the native hub library,
   except CGM to PDF. That raises `Claricle::UnsupportedFormat` and the
   CLI exits 3; with the hub library loaded those formats convert as the
@@ -188,14 +183,14 @@ exit: 2
 $ claricle formats
 cgm	convert
 emf	inspect, conform, convert
-eps	inspect, convert
+eps	inspect, conform, convert
 pdf	inspect, conform
 png	inspect, conform
-ps	inspect, convert
+ps	inspect, conform, convert
 svg	inspect, conform, convert
 
 $ claricle formats --json
-[{"format":"cgm","inspect":false,"conform":false,"convert":true,"convert_to":["pdf"]},{"format":"emf","inspect":true,"conform":true,"convert":true,"convert_to":["svg","eps","ps"]},{"format":"eps","inspect":true,"conform":false,"convert":true,"convert_to":["svg","emf","ps"]},{"format":"pdf","inspect":true,"conform":true,"convert":false,"convert_to":[]},{"format":"png","inspect":true,"conform":true,"convert":false,"convert_to":[]},{"format":"ps","inspect":true,"conform":false,"convert":true,"convert_to":["svg","emf","eps"]},{"format":"svg","inspect":true,"conform":true,"convert":true,"convert_to":["eps","ps","emf"]}]
+[{"format":"cgm","inspect":false,"conform":false,"convert":true,"convert_to":["pdf"]},{"format":"emf","inspect":true,"conform":true,"convert":true,"convert_to":["svg","eps","ps"]},{"format":"eps","inspect":true,"conform":true,"convert":true,"convert_to":["svg","emf","ps"]},{"format":"pdf","inspect":true,"conform":true,"convert":false,"convert_to":[]},{"format":"png","inspect":true,"conform":true,"convert":false,"convert_to":[]},{"format":"ps","inspect":true,"conform":true,"convert":true,"convert_to":["svg","emf","eps"]},{"format":"svg","inspect":true,"conform":true,"convert":true,"convert_to":["eps","ps","emf"]}]
 ----
 
 This is a derived fact, not a hand-maintained value -- `formats` reads
@@ -259,7 +254,10 @@ the profile when a named requirement set ran.
 SVG profiles are `base` (the generic default), `lucid_fix`, `metanorma`,
 `no_external_css`, `svg_1_2_rfc`, and `svg_1_2_rfc_with_rdf`. PDF offers
 `pdf_a`, `pdf_ua`, `pdf_x`, `pdf_vt`, `pades`, `ltv`, `pdf_2_af`, and
-`tagged_pdf`. Four PDF families accept a level:
+`tagged_pdf`. EPS and PS offer `postscript-level-1`, `postscript-level-2`
+and `postscript-level-3`; without `--profile` the target level comes from
+the program's `%%LanguageLevel` header (Level 3 when absent). Four PDF
+families accept a level:
 
 [cols="1,3"]
 |===
