@@ -557,6 +557,46 @@ constant, earlier rubies raise `Ractor::UnsafeError` (`require by autoload on
 non-main Ractor is not supported`), so load the constants a worker uses in the
 main Ractor before spawning it.
 
+=== Conversion surface report
+
+The pinned surface report at link:spec/fixtures/coverage/surface.yml is
+built from the live registries and lists:
+
+* `dsc_comments`: the DSC comments the renderer reads.
+* `ps_operators`: every keyword the PS -> SVG visitor knows, mapped to the
+  visitor method that handles it (`null` when unhandled).
+* `svg_elements`: every registered SVG tag, mapped to its SVG -> PS handler
+  class (`null` when none).
+
+The `ps_operators` counts are keywords, not PLRM operators only. They include
+the encoding names `ISOLatin1Encoding`, `StandardEncoding` and
+`WinAnsiEncoding`. These are not PLRM operators. Only keywords with a
+dedicated visitor method count as handled. The encoding names and
+`definefont` appear as `null` because `visit_unknown` resolves them only
+in the appropriate font context.
+
+=== Corpus mapping report
+
+The pinned corpus counts at link:spec/fixtures/coverage/corpus.yml come from
+`Claricle::Postsvg::Coverage.corpus_report`, which returns the same data as a
+Ruby hash. It uses the same PS/EPS and SVG fixtures as `ledger:corpus`.
+
+* For `ps_to_svg`, `ps_operators` counts runtime dispatches, including
+  procedure calls and each execution of their bodies. `unknown_operators`
+  counts the subset routed through `visit_unknown`, including keywords that
+  the visitor resolves at runtime. `dsc_comments` counts the header used
+  for the viewport (`%%HiResBoundingBox` takes precedence over
+  `%%BoundingBox`). `svg_elements` counts emitted tags, including groups
+  and definitions.
+* For `svg_to_ps`, `svg_elements` counts visits by SVG element class.
+  For example, the translator visits `defs` but leaves its children alone.
+  `ps_operators` counts operator tokens in the serialized PostScript,
+  including the final `showpage`.
+
+`fixtures` lists paths in order. Failed conversions record the error class
+and message. Only successful conversions contribute to `totals`, grouped
+by direction. Review the regenerated counts when mappings or fixtures change.
+
 === Adding a format
 
 One file: a handler class in `lib/claricle/handlers/`. Every file in that

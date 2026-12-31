@@ -10,35 +10,53 @@ module Claricle
         # GLOBAL READ-ONLY: the SVG element classes this renderer translates
         # and the handler for each. Built once here, deep-frozen, shared with
         # every Ractor; each Ractor's default registry is seeded from it.
-        DEFAULT_HANDLERS = Ractor.make_shareable({
-          Svg::Elements::Svg => Handlers::SvgHandler,
-          Svg::Elements::Group => Handlers::GroupHandler,
-          Svg::Elements::Path => Handlers::PathHandler,
-          Svg::Elements::Rect => Handlers::RectHandler,
-          Svg::Elements::Circle => Handlers::CircleHandler,
-          Svg::Elements::Ellipse => Handlers::EllipseHandler,
-          Svg::Elements::Line => Handlers::LineHandler,
-          Svg::Elements::Polyline => Handlers::PolylineHandler,
-          Svg::Elements::Polygon => Handlers::PolygonHandler,
-          Svg::Elements::Text => Handlers::TextHandler,
-          Svg::Elements::Image => Handlers::ImageHandler,
-          Svg::Elements::Defs => Handlers::DefsHandler,
-          Svg::Elements::ClipPath => Handlers::ClipPathHandler,
-          Svg::OpenElement => Handlers::OpenHandler
-        })
+        DEFAULT_HANDLERS = Ractor.make_shareable(
+          {
+            Svg::Elements::Svg => Handlers::SvgHandler,
+            Svg::Elements::Group => Handlers::GroupHandler,
+            Svg::Elements::Path => Handlers::PathHandler,
+            Svg::Elements::Rect => Handlers::RectHandler,
+            Svg::Elements::Circle => Handlers::CircleHandler,
+            Svg::Elements::Ellipse => Handlers::EllipseHandler,
+            Svg::Elements::Line => Handlers::LineHandler,
+            Svg::Elements::Polyline => Handlers::PolylineHandler,
+            Svg::Elements::Polygon => Handlers::PolygonHandler,
+            Svg::Elements::Text => Handlers::TextHandler,
+            Svg::Elements::Image => Handlers::ImageHandler,
+            Svg::Elements::Defs => Handlers::DefsHandler,
+            Svg::Elements::ClipPath => Handlers::ClipPathHandler,
+            Svg::OpenElement => Handlers::OpenHandler,
+          },
+        )
+
+        # Child handlers recurse through this registry, bypassing the
+        # renderer's root dispatch. Keep counts on the translation context
+        # so concurrent conversions never share them.
+        class CountingRegistry < HandlerRegistry
+          def translate(element, context)
+            counts = context.options[:element_counts]
+            counts[element.class.name] += 1 if counts
+            super
+          end
+        end
+        private_constant :CountingRegistry
 
         # The default registry. The handle is GLOBAL READ-ONLY -- frozen and
         # shareable, so any Ractor can read the constant -- while the
         # registry it dispatches to is CONTEXT, built and registered in the
         # Ractor that first dispatches (see HandlerRegistry::PerRactor).
         DEFAULT_REGISTRY = HandlerRegistry::PerRactor.new(
-          :postsvg_translation_registry, DEFAULT_HANDLERS
+          :postsvg_translation_registry, DEFAULT_HANDLERS, CountingRegistry
         )
 
         class << self
           # Whether this Ractor's default registry has its handlers. CONTEXT,
           # like the registry it describes: true in a Ractor that has
           # dispatched through it, false in one that has not.
+          #
+          # The name stays as it was when this was an +attr_reader+: it is the
+          # documented accessor callers already read.
+          # rubocop:disable-next Naming/PredicateMethod
           def default_registered
             DEFAULT_REGISTRY.built?
           end
@@ -81,13 +99,15 @@ module Claricle
           @registry = registry
         end
 
-        def call(ledger: Ledger.new)
+        def call(ledger: Ledger.new, element_counts: nil)
           emitter = RecordEmitter.new
           bbox = compute_viewport_bbox
+          options = { eps: eps }
+          options[:element_counts] = element_counts if element_counts
           context = Context.new(emitter: emitter,
                                 bounding_box: bbox,
                                 clip_path_registry: document.clip_paths,
-                                options: { eps: eps }, ledger: ledger)
+                                options: options, ledger: ledger)
           dispatch(document.root_element, context)
           build_program(emitter, context)
         end

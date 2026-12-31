@@ -115,6 +115,41 @@ RSpec.describe "PS to SVG loss recording" do # rubocop:disable RSpec/DescribeCla
     expect(svg.scan(/<!-- unhandled operator: (\w+) -->/).flatten).to eq(operators)
   end
 
+  describe "color operators" do
+    def color_program(body)
+      Eikogram::Ps::Source.parse(
+        "%!PS-Adobe-3.0\n%%BoundingBox: 0 0 10 10\n#{body} " \
+        "0 0 moveto 10 0 lineto 10 10 lineto fill",
+      )
+    end
+
+    it "records one approximated DeviceCMYK entry and keeps the SVG bytes" do
+      svg, ledger = Claricle::Postsvg::Renderer.call_with_ledger(
+        color_program("0 0 0 1 setcmykcolor"),
+      )
+
+      expect(ledger.entries.size).to eq(1)
+      entry = ledger.entries.first
+      expect([entry.direction, entry.feature, entry.kind])
+        .to eq(["ps_to_svg", "DeviceCMYK", :approximated])
+      expect(entry.detail).to include("profile-free")
+      expect(svg).to include("#000000")
+      expect(svg).not_to include("DeviceCMYK")
+      expect(Claricle::Postsvg::Renderer.call(color_program("0 0 0 1 setcmykcolor")))
+        .to eq(svg)
+    end
+
+    ["0.5 setgray", "1 0 0 setrgbcolor", "0.5 0.5 0.5 sethsbcolor"].each do |op|
+      it "records no entry for #{op}" do
+        _svg, ledger = Claricle::Postsvg::Renderer.call_with_ledger(
+          color_program(op),
+        )
+
+        expect(ledger.entries).to be_empty
+      end
+    end
+  end
+
   it "returns an empty ledger for supported drawing operations" do
     drawing = Eikogram::Ps::Source.parse("newpath 0 0 moveto 10 10 lineto stroke")
     options = Claricle::Postsvg::Options.new(page_size: [50, 60])

@@ -80,16 +80,23 @@ RSpec.describe RoundTrip::Normalizer do
         Arithmetic: %w[Abs Add Atan Ceiling Cos Div Exp Floor Idiv Ln Log Mod
                        Mul Neg Round Sin Sqrt Sub Truncate],
         Boolean: %w[And Bitshift Eq False Ge Gt Le Lt Ne Not Or True Xor],
-        Color: %w[Setcolor Setcolorspace Setpattern Shfill],
+        Color: %w[Colorimage Makepattern Setcolor Setcolorspace Setpattern
+                  Shfill],
         Container: %w[Anchorsearch Astore Cvs Forall Get Getinterval Length Put
                       Putinterval Search String Token],
         ControlFlow: %w[Exec Exit For If Ifelse Loop Quit Repeat Stopped],
         Device: %w[Copypage Nulldevice Showpage],
         Dictionary: %w[Begin Countdictstack Currentdict Def Dict Dictstack End
                        Known Load Maxlength Store],
+        Font: %w[Composefont Cshow Definefont Findencoding Glyphshow Rootfont
+                 Selectfont Setcachedevice2 Xshow Yshow],
         GraphicsState: %w[Grestore Grestoreall Gsave],
-        Painting: %w[Clip Eoclip Eofill Fill Stroke],
+        Painting: %w[Clip Eoclip Eofill Execform Fill Ineofill Infill Instroke
+                     Inueofill Inufill Inustroke Stroke Ueofill Ufill Ustroke
+                     Ustrokepath],
         Path: %w[Closepath Currentpoint Newpath],
+        Resource: %w[Defineresource Findresource Resourceforall Resourcestatus
+                     Undefineresource],
         Stack: %w[Clear Count Dup Exch Index Pop Roll],
         Transformations: %w[Currentmatrix Dtransform Idtransform Itransform
                             Matrix Transform],
@@ -110,7 +117,7 @@ RSpec.describe RoundTrip::Normalizer do
     it "falls back to keywords for unmapped path, transform and graphics state classes" do
       records = [
         Eikogram::Ps::Model::Operators::Path::Currentpoint.new,
-        Eikogram::Ps::Model::Operators::Transformations::Transform.new,
+        Eikogram::Ps::Model::Operators::Transformations::Transform.new(x: 0, y: 0),
         Eikogram::Ps::Model::Operators::GraphicsState::Grestoreall.new,
       ]
 

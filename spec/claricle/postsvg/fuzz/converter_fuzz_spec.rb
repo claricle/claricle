@@ -197,18 +197,18 @@ RSpec.describe ConverterFuzz do
     "1e300 string" => Claricle::Postsvg::SizeLimitError,
     "1 1e300 index" => Claricle::Postsvg::StackUnderflowError,
     "0 scale 0 0 moveto 1 1 lineto stroke" => Claricle::Postsvg::RenderError,
-    "0 0 moveto 1e400 1e400 rlineto stroke" => Claricle::Postsvg::RenderError,
-    "1e400 0 translate 0 0 moveto (a) show" => Claricle::Postsvg::RenderError,
-    "0 1e400 translate 0 0 moveto (a) show" => Claricle::Postsvg::RenderError,
-    "1e400 1 scale 0 0 moveto (a) show" => Claricle::Postsvg::RenderError,
-    "[1e400 0 0 1 0 0] setmatrix 0 0 moveto (a) show" => Claricle::Postsvg::RenderError,
-    "0 0 1e400 0 90 arc (a) show" => Claricle::Postsvg::RenderError,
-    "1e400 1e400 1 0 90 arc (a) show" => Claricle::Postsvg::RenderError,
-    "1e400 1 1 sethsbcolor" => Claricle::Postsvg::RenderError,
-    "-1e400 1 1 sethsbcolor" => Claricle::Postsvg::RenderError,
-    "1 1e400 0 sethsbcolor" => Claricle::Postsvg::RenderError,
-    "1 1 1e400 sethsbcolor" => Claricle::Postsvg::RenderError,
-    "/Helvetica findfont 1e400 scalefont setfont 0 0 moveto (abc) show" => Claricle::Postsvg::RenderError,
+    "0 0 moveto 1e400 1e400 rlineto stroke" => Claricle::Postsvg::SyntaxError,
+    "1e400 0 translate 0 0 moveto (a) show" => Claricle::Postsvg::SyntaxError,
+    "0 1e400 translate 0 0 moveto (a) show" => Claricle::Postsvg::SyntaxError,
+    "1e400 1 scale 0 0 moveto (a) show" => Claricle::Postsvg::SyntaxError,
+    "[1e400 0 0 1 0 0] setmatrix 0 0 moveto (a) show" => Claricle::Postsvg::SyntaxError,
+    "0 0 1e400 0 90 arc (a) show" => Claricle::Postsvg::SyntaxError,
+    "1e400 1e400 1 0 90 arc (a) show" => Claricle::Postsvg::SyntaxError,
+    "1e400 1 1 sethsbcolor" => Claricle::Postsvg::SyntaxError,
+    "-1e400 1 1 sethsbcolor" => Claricle::Postsvg::SyntaxError,
+    "1 1e400 0 sethsbcolor" => Claricle::Postsvg::SyntaxError,
+    "1 1 1e400 sethsbcolor" => Claricle::Postsvg::SyntaxError,
+    "/Helvetica findfont 1e400 scalefont setfont 0 0 moveto (abc) show" => Claricle::Postsvg::SyntaxError,
   }.each do |source, error|
     it "reports a typed error for #{source}" do
       expect(expect_conversion(source, "QA")).to all(be_a(error))
@@ -216,17 +216,20 @@ RSpec.describe ConverterFuzz do
   end
 
   %i[to_svg to_svg_with_ledger].product(["", "%!PS\n%%BoundingBox: 0 0 10 10\n"]).each do |entry, header|
-    it "rejects a non-finite line width through #{entry} with header #{header.inspect}" do
+    it "rejects an out-of-range line width literal at parse time through #{entry} with header #{header.inspect}" do
       source = "#{header}1e400 setlinewidth 0 0 moveto 1 1 lineto stroke"
       expect { Claricle::Postsvg.public_send(entry, source) }
-        .to raise_error(Claricle::Postsvg::RenderError, "non-finite line width")
+        .to raise_error(Claricle::Postsvg::SyntaxError, "numeric operand out of range")
     end
   end
 
-  ["0 0 1e400 1e400", "-1e308 -1e308 1e308 1e308"].each do |bounds|
+  {
+    "0 0 1e400 1e400" => Claricle::Postsvg::SyntaxError,
+    "-1e308 -1e308 1e308 1e308" => Claricle::Postsvg::RenderError,
+  }.each do |bounds, error|
     it "rejects non-finite viewBox dimensions from #{bounds}" do
       source = "%!PS\n%%BoundingBox: #{bounds}\n0 0 moveto 1 1 lineto stroke"
-      expect(expect_conversion(source, "QA")).to all(be_a(Claricle::Postsvg::RenderError))
+      expect(expect_conversion(source, "QA")).to all(be_a(error))
     end
   end
 
@@ -247,24 +250,11 @@ RSpec.describe ConverterFuzz do
     expect(visitor.stack).to eq([1])
   end
 
-  def expect_parser_contract(source, error_class, label)
-    failure = begin
-      expect(Claricle::Postsvg.to_svg(source)).to be_a(String).and include("<svg", "</svg>")
-      nil
-    rescue Claricle::Postsvg::Error
-      nil
-    rescue error_class => e
-      raise unless e.backtrace.any? { |line| line.include?("/postscript/source/ast_builder.rb") }
-
-      e.class
-    end
-
-    pending "Extend postscript fuzzing from the lexer to the parser and DSC (#{label}, #{error_class})"
-    expect(failure).to be_nil
-  end
-
-  it "handles 1e400 { } repeat through the public error contract" do
-    expect_parser_contract("1e400 { } repeat", FloatDomainError, "1e400 { } repeat")
+  # eikogram-ps validates numeric operands while building the AST, so
+  # an out-of-range literal is rejected before the renderer runs.
+  it "rejects 1e400 { } repeat with a typed parse error" do
+    expect { Claricle::Postsvg.to_svg("1e400 { } repeat") }
+      .to raise_error(Claricle::Postsvg::SyntaxError, "numeric operand out of range")
   end
 
   it "handles 20,000 nested brace pairs through the public error contract" do
@@ -274,9 +264,13 @@ RSpec.describe ConverterFuzz do
       .to raise_error(Claricle::Postsvg::RecursionLimitError, /composite depth/)
   end
 
-  %w[1e400 1e300 1e20].each do |size|
+  {
+    "1e400" => Claricle::Postsvg::SyntaxError,
+    "1e300" => Claricle::Postsvg::RenderError,
+    "1e20" => Claricle::Postsvg::RenderError,
+  }.each do |size, error|
     it "rejects an unrepresentable array size of #{size}" do
-      expect(expect_conversion("#{size} array", "array size")).to all(be_a(Claricle::Postsvg::RenderError))
+      expect(expect_conversion("#{size} array", "array size")).to all(be_a(error))
     end
   end
 
@@ -335,10 +329,10 @@ RSpec.describe ConverterFuzz do
     expect(expect_conversion(nested, "accumulated clips")).to all(be_a(Claricle::Postsvg::SizeLimitError))
   end
 
-  it "preserves the selected font when a named size has no runtime operand" do
+  it "preserves the selected font and resolves a def'd font size" do
     source = "/sz 18 def /Times-Roman findfont sz scalefont setfont 10 10 moveto (Hi) show"
     expect(expect_conversion(source, "named font size"))
-      .to all(include('font-family="Times-Roman"', 'font-size="0"', ">Hi</text>"))
+      .to all(include('font-family="Times-Roman"', 'font-size="18"', ">Hi</text>"))
   end
 
   it "enforces the production execution budget across nested repeats" do

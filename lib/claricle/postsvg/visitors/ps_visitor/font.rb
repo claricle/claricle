@@ -127,13 +127,17 @@ module Claricle
             font_copy_tokens(procedure) == [1, "index", "FID", "ne", ["def"], %w[pop pop], "ifelse"]
           end
 
+          # DSC markers are comments the parser keeps in the body; they are not
+          # part of the idiom, so they do not contribute a token.
           def font_copy_tokens(procedure)
-            procedure.body.map do |node|
-              case node
-              when Model::Literals::Procedure then font_copy_tokens(node)
-              when Model::Literals::Name, Model::Literals::Number then node.value
-              when Model::Operator then node.keyword
-              end
+            procedure.body.each_with_object([]) do |node, tokens|
+              next if node.is_a?(Model::Program::DSCMarker)
+
+              tokens << case node
+                        when Model::Literals::Procedure then font_copy_tokens(node)
+                        when Model::Literals::Name, Model::Literals::Number then node.value
+                        when Model::Operator then node.keyword
+                        end
             end
           end
 
@@ -189,10 +193,10 @@ module Claricle
           def emit_text(text, pos)
             ctm = @graphics.current.ctm
             screen_pos = ctm.apply_point(pos[:x], pos[:y])
-            color = @graphics.current.fill_color
             # SVG y is inverted relative to PS — the Y-flip wrapper
             # group already flips the whole body, so we emit a
             # scale(1 -1) per <text> to undo the flip for text only.
+            color = resolve_paint(@graphics.current.fill_color, Matrix.new(d: -1))
             @builder.text(
               content: text,
               x: screen_pos[:x],

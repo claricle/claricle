@@ -1,0 +1,1073 @@
+---
+fixtures:
+  ps2svg/colors.ps:
+    direction: ps_to_svg
+    status: ok
+    dsc_comments: {}
+    ps_operators:
+      findfont: 1
+      grestore: 26
+      gsave: 26
+      moveto: 26
+      scalefont: 1
+      setcmykcolor: 13
+      setfont: 1
+      setrgbcolor: 13
+      show: 26
+      showpage: 1
+    svg_elements:
+      g: 1
+      svg: 1
+      text: 26
+    unknown_operators: {}
+  ps2svg/example_full.ps:
+    direction: ps_to_svg
+    status: ok
+    dsc_comments:
+      "%%BoundingBox": 1
+    ps_operators:
+      MyPattern: 1
+      arc: 8
+      begin: 3
+      closepath: 5
+      curveto: 1
+      def: 20
+      dict: 3
+      drawImage: 1
+      end: 3
+      exch: 9
+      fill: 7
+      findfont: 1
+      grestore: 6
+      gsave: 6
+      h: 3
+      highlight: 1
+      image: 1
+      lineto: 4
+      makepattern: 2
+      matrix: 1
+      moveto: 7
+      neg: 2
+      newpath: 13
+      pat1: 1
+      pdict: 2
+      rlineto: 7
+      rotate: 1
+      scale: 3
+      scalefont: 1
+      setcmykcolor: 1
+      setdash: 1
+      setfont: 1
+      setgray: 1
+      setlinewidth: 1
+      setpattern: 2
+      setrgbcolor: 3
+      shfill: 2
+      show: 1
+      showpage: 1
+      stroke: 7
+      translate: 3
+      w: 3
+      x: 2
+      "y": 2
+    svg_elements:
+      clipPath: 2
+      defs: 1
+      g: 5
+      linearGradient: 1
+      path: 18
+      radialGradient: 1
+      stop: 4
+      svg: 1
+      text: 1
+    unknown_operators:
+      MyPattern: 1
+      h: 3
+      image: 1
+      pat1: 1
+      pdict: 2
+      w: 3
+      x: 2
+      "y": 2
+  ps2svg/file.ps:
+    direction: ps_to_svg
+    status: ok
+    dsc_comments:
+      "%%BoundingBox": 1
+    ps_operators:
+      def: 1
+      findfont: 1
+      lineto: 54
+      moveto: 109
+      scalefont: 1
+      setfont: 1
+      setlinewidth: 1
+      show: 55
+      stroke: 55
+    svg_elements:
+      g: 1
+      svg: 1
+      text: 55
+    unknown_operators: {}
+  ps2svg/img.ps:
+    direction: ps_to_svg
+    status: ok
+    dsc_comments:
+      "%%BoundingBox": 1
+    ps_operators:
+      J: 1
+      M: 1
+      Q: 32
+      S: 30
+      array: 31
+      astore: 31
+      bind: 32
+      c: 407
+      cairo_set_page_size: 1
+      closepath: 52
+      cm: 31
+      concat: 31
+      curveto: 407
+      d: 1
+      def: 38
+      f: 1
+      fill: 1
+      g: 2
+      grestore: 32
+      gsave: 32
+      h: 52
+      if: 1
+      ifelse: 2
+      j: 1
+      l: 362
+      languagelevel: 1
+      lineto: 362
+      lt: 1
+      m: 83
+      moveto: 83
+      pop: 2
+      q: 32
+      rectclip: 1
+      rg: 1
+      setdash: 1
+      setgray: 2
+      setlinecap: 1
+      setlinejoin: 1
+      setlinewidth: 1
+      setmiterlimit: 1
+      setrgbcolor: 1
+      showpage: 1
+      stroke: 30
+      w: 1
+      where: 2
+    svg_elements:
+      g: 32
+      path: 31
+      svg: 1
+    unknown_operators:
+      array: 31
+      bind: 32
+      languagelevel: 1
+      rectclip: 1
+      where: 2
+  ps2svg/new_tests/01_paths.ps:
+    direction: ps_to_svg
+    status: ok
+    dsc_comments:
+      "%%BoundingBox": 1
+    ps_operators:
+      closepath: 4
+      curveto: 1
+      def: 1
+      eofill: 1
+      evenodd: 1
+      fill: 2
+      findfont: 1
+      grestore: 2
+      gsave: 2
+      ifelse: 1
+      lineto: 12
+      moveto: 6
+      newpage: 1
+      scalefont: 1
+      setfont: 1
+      setgray: 2
+      setlinewidth: 1
+      show: 1
+      showpage: 1
+      stroke: 2
+    svg_elements:
+      g: 1
+      path: 5
+      svg: 1
+      text: 1
+    unknown_operators:
+      evenodd: 1
+  ps2svg/new_tests/02_transforms.ps:
+    direction: ps_to_svg
+    status: ok
+    dsc_comments: {}
+    ps_operators:
+      DrawSquare: 3
+      closepath: 3
+      concat: 1
+      def: 1
+      fill: 3
+      findfont: 1
+      grestore: 3
+      gsave: 3
+      lineto: 9
+      moveto: 4
+      newpath: 3
+      rotate: 1
+      scale: 3
+      scalefont: 1
+      setfont: 1
+      setgray: 3
+      setrgbcolor: 3
+      show: 1
+      showpage: 1
+      translate: 3
+    svg_elements:
+      g: 4
+      path: 3
+      svg: 1
+      text: 1
+    unknown_operators: {}
+  ps2svg/new_tests/03_clipping.ps:
+    status: error
+    class: Eikogram::Ps::RenderError
+    message: 'for: zero increment'
+  ps2svg/new_tests/04_text_fonts.ps:
+    direction: ps_to_svg
+    status: ok
+    dsc_comments: {}
+    ps_operators:
+      add: 1
+      dup: 1
+      findfont: 4
+      grestore: 1
+      gsave: 1
+      moveto: 5
+      pop: 1
+      scalefont: 4
+      setfont: 4
+      show: 5
+      showpage: 1
+      stringwidth: 1
+      translate: 1
+    svg_elements:
+      g: 1
+      svg: 1
+      text: 5
+    unknown_operators: {}
+  ps2svg/new_tests/05_images.ps:
+    direction: ps_to_svg
+    status: ok
+    dsc_comments: {}
+    ps_operators:
+      closepath: 1
+      currentfile: 2
+      def: 4
+      exch: 2
+      fill: 1
+      filter: 2
+      grestore: 2
+      gsave: 2
+      image: 1
+      lineto: 3
+      moveto: 2
+      setgray: 1
+      show: 1
+      showpage: 1
+      translate: 2
+    svg_elements:
+      g: 2
+      path: 1
+      svg: 1
+      text: 1
+    unknown_operators:
+      currentfile: 2
+      filter: 2
+      image: 1
+  ps2svg/new_tests/06_color_shading.ps:
+    direction: ps_to_svg
+    status: ok
+    dsc_comments: {}
+    ps_operators:
+      closepath: 1
+      fill: 1
+      grestore: 2
+      gsave: 2
+      lineto: 3
+      moveto: 2
+      newpath: 1
+      rectclip: 1
+      rectfill: 1
+      setcmykcolor: 1
+      setcolorspace: 1
+      setrgbcolor: 1
+      show: 1
+      showpage: 1
+      translate: 2
+    svg_elements:
+      g: 2
+      path: 1
+      svg: 1
+      text: 1
+    unknown_operators:
+      rectclip: 1
+      rectfill: 1
+  ps2svg/new_tests/07_patterns.ps:
+    direction: ps_to_svg
+    status: ok
+    dsc_comments: {}
+    ps_operators:
+      def: 2
+      exch: 1
+      grestore: 1
+      gsave: 1
+      moveto: 1
+      rectfill: 1
+      setpattern: 1
+      show: 1
+      showpage: 1
+      translate: 1
+    svg_elements:
+      g: 1
+      svg: 1
+      text: 1
+    unknown_operators:
+      rectfill: 1
+  ps2svg/new_tests/08_stroke_composite.ps:
+    direction: ps_to_svg
+    status: ok
+    dsc_comments: {}
+    ps_operators:
+      lineto: 3
+      moveto: 3
+      setdash: 2
+      setlinecap: 1
+      setlinejoin: 1
+      setlinewidth: 1
+      settransfer: 1
+      show: 1
+      showpage: 1
+      stroke: 2
+    svg_elements:
+      g: 1
+      path: 2
+      svg: 1
+      text: 1
+    unknown_operators:
+      settransfer: 1
+  ps2svg/new_tests/09_page_device.ps:
+    direction: ps_to_svg
+    status: ok
+    dsc_comments: {}
+    ps_operators:
+      initgraphics: 1
+      moveto: 3
+      scale: 1
+      setpagedevice: 1
+      show: 3
+      showpage: 1
+      translate: 1
+    svg_elements:
+      g: 1
+      svg: 1
+      text: 3
+    unknown_operators:
+      initgraphics: 1
+      setpagedevice: 1
+  ps2svg/new_tests/10_procedures_dicts.ps:
+    direction: ps_to_svg
+    status: ok
+    dsc_comments: {}
+    ps_operators:
+      "=": 1
+      begin: 1
+      def: 2
+      dict: 1
+      dup: 1
+      end: 1
+      moveto: 1
+      mul: 1
+      mydict: 1
+      show: 1
+      showpage: 1
+      square: 1
+    svg_elements:
+      g: 1
+      svg: 1
+      text: 1
+    unknown_operators:
+      "=": 1
+      mydict: 1
+  ps2svg/new_tests/11_level2_level3.ps:
+    status: error
+    class: Eikogram::Ps::SyntaxError
+    message: unbalanced array_close
+  ps2svg/new_tests/12_full_feature_test.ps:
+    direction: ps_to_svg
+    status: ok
+    dsc_comments: {}
+    ps_operators:
+      clip: 1
+      closepath: 2
+      curveto: 1
+      def: 1
+      exch: 1
+      fill: 1
+      findfont: 1
+      grestore: 2
+      gsave: 2
+      lineto: 3
+      moveto: 3
+      newpath: 2
+      rectfill: 1
+      rotate: 1
+      scale: 1
+      scalefont: 1
+      setfont: 1
+      setgray: 1
+      setpattern: 1
+      show: 2
+      showpage: 1
+      translate: 2
+    svg_elements:
+      clipPath: 1
+      defs: 1
+      g: 2
+      path: 2
+      svg: 1
+      text: 2
+    unknown_operators:
+      rectfill: 1
+  ps2svg/prog.ps:
+    direction: ps_to_svg
+    status: ok
+    dsc_comments:
+      "%%BoundingBox": 1
+    ps_operators:
+      begin: 1
+      closepath: 1
+      def: 5
+      dict: 1
+      end: 1
+      exch: 4
+      fill: 1
+      findfont: 1
+      grestore: 1
+      gsave: 1
+      h: 2
+      highlight: 1
+      lineto: 19
+      moveto: 40
+      neg: 2
+      newpath: 1
+      rlineto: 4
+      scalefont: 1
+      setfont: 1
+      setlinewidth: 1
+      setrgbcolor: 1
+      show: 20
+      stroke: 20
+      w: 2
+      x: 1
+      "y": 1
+    svg_elements:
+      g: 1
+      path: 1
+      svg: 1
+      text: 20
+    unknown_operators:
+      h: 2
+      w: 2
+      x: 1
+      "y": 1
+  round_trip/arc/circle.svg:
+    direction: svg_to_ps
+    status: ok
+    ps_operators:
+      arc: 1
+      fill: 1
+      grestore: 1
+      gsave: 1
+      newpath: 1
+      scale: 1
+      setrgbcolor: 1
+      showpage: 1
+      translate: 1
+    svg_elements:
+      Claricle::Postsvg::Svg::Elements::Circle: 1
+      Claricle::Postsvg::Svg::Elements::Svg: 1
+  round_trip/arc/ellipse.svg:
+    direction: svg_to_ps
+    status: ok
+    ps_operators:
+      arc: 1
+      fill: 1
+      grestore: 1
+      gsave: 1
+      newpath: 1
+      scale: 2
+      setrgbcolor: 1
+      showpage: 1
+      translate: 2
+    svg_elements:
+      Claricle::Postsvg::Svg::Elements::Ellipse: 1
+      Claricle::Postsvg::Svg::Elements::Svg: 1
+  round_trip/arc/path_arc.svg:
+    direction: svg_to_ps
+    status: ok
+    ps_operators:
+      arc: 1
+      concat: 1
+      currentmatrix: 1
+      grestore: 1
+      gsave: 1
+      matrix: 1
+      moveto: 1
+      newpath: 1
+      scale: 2
+      setlinecap: 1
+      setlinejoin: 1
+      setlinewidth: 1
+      setmatrix: 1
+      setrgbcolor: 1
+      showpage: 1
+      stroke: 1
+      translate: 1
+    svg_elements:
+      Claricle::Postsvg::Svg::Elements::Path: 1
+      Claricle::Postsvg::Svg::Elements::Svg: 1
+  round_trip/fill_stroke/fill_stroke.svg:
+    direction: svg_to_ps
+    status: ok
+    ps_operators:
+      closepath: 1
+      fill: 1
+      grestore: 2
+      gsave: 2
+      moveto: 1
+      newpath: 1
+      rlineto: 3
+      scale: 1
+      setlinecap: 1
+      setlinejoin: 1
+      setlinewidth: 1
+      setrgbcolor: 2
+      showpage: 1
+      stroke: 1
+      translate: 1
+    svg_elements:
+      Claricle::Postsvg::Svg::Elements::Rect: 1
+      Claricle::Postsvg::Svg::Elements::Svg: 1
+  round_trip/gradient/linear.svg:
+    direction: svg_to_ps
+    status: ok
+    ps_operators:
+      closepath: 1
+      fill: 1
+      grestore: 1
+      gsave: 1
+      moveto: 1
+      newpath: 1
+      rlineto: 3
+      scale: 1
+      showpage: 1
+      translate: 1
+    svg_elements:
+      Claricle::Postsvg::Svg::Elements::Defs: 1
+      Claricle::Postsvg::Svg::Elements::Rect: 1
+      Claricle::Postsvg::Svg::Elements::Svg: 1
+  round_trip/gradient/radial.svg:
+    direction: svg_to_ps
+    status: ok
+    ps_operators:
+      arc: 1
+      fill: 1
+      grestore: 1
+      gsave: 1
+      newpath: 1
+      scale: 1
+      showpage: 1
+      translate: 1
+    svg_elements:
+      Claricle::Postsvg::Svg::Elements::Circle: 1
+      Claricle::Postsvg::Svg::Elements::Defs: 1
+      Claricle::Postsvg::Svg::Elements::Svg: 1
+  round_trip/line_stroke/line.svg:
+    direction: svg_to_ps
+    status: ok
+    ps_operators:
+      grestore: 1
+      gsave: 1
+      lineto: 1
+      moveto: 1
+      newpath: 1
+      scale: 1
+      setlinecap: 1
+      setlinejoin: 1
+      setlinewidth: 1
+      setrgbcolor: 1
+      showpage: 1
+      stroke: 1
+      translate: 1
+    svg_elements:
+      Claricle::Postsvg::Svg::Elements::Line: 1
+      Claricle::Postsvg::Svg::Elements::Svg: 1
+  round_trip/paint_fill/gray.svg:
+    direction: svg_to_ps
+    status: ok
+    ps_operators:
+      closepath: 1
+      fill: 1
+      grestore: 1
+      gsave: 1
+      moveto: 1
+      newpath: 1
+      rlineto: 3
+      scale: 1
+      setgray: 1
+      showpage: 1
+      translate: 1
+    svg_elements:
+      Claricle::Postsvg::Svg::Elements::Rect: 1
+      Claricle::Postsvg::Svg::Elements::Svg: 1
+  round_trip/paint_fill/rgb.svg:
+    direction: svg_to_ps
+    status: ok
+    ps_operators:
+      arc: 1
+      fill: 1
+      grestore: 1
+      gsave: 1
+      newpath: 1
+      scale: 1
+      setrgbcolor: 1
+      showpage: 1
+      translate: 1
+    svg_elements:
+      Claricle::Postsvg::Svg::Elements::Circle: 1
+      Claricle::Postsvg::Svg::Elements::Svg: 1
+  round_trip/path_commands/horizontal_vertical.svg:
+    direction: svg_to_ps
+    status: ok
+    ps_operators:
+      grestore: 1
+      gsave: 1
+      lineto: 2
+      moveto: 1
+      newpath: 1
+      rlineto: 2
+      scale: 1
+      setlinecap: 1
+      setlinejoin: 1
+      setlinewidth: 1
+      setrgbcolor: 1
+      showpage: 1
+      stroke: 1
+      translate: 1
+    svg_elements:
+      Claricle::Postsvg::Svg::Elements::Path: 1
+      Claricle::Postsvg::Svg::Elements::Svg: 1
+  round_trip/path_commands/quadratic.svg:
+    direction: svg_to_ps
+    status: ok
+    ps_operators:
+      curveto: 6
+      grestore: 2
+      gsave: 2
+      moveto: 2
+      newpath: 2
+      scale: 1
+      setlinecap: 2
+      setlinejoin: 2
+      setlinewidth: 2
+      setrgbcolor: 2
+      showpage: 1
+      stroke: 2
+      translate: 1
+    svg_elements:
+      Claricle::Postsvg::Svg::Elements::Path: 2
+      Claricle::Postsvg::Svg::Elements::Svg: 1
+  round_trip/shapes/path_lines_curves.svg:
+    direction: svg_to_ps
+    status: ok
+    ps_operators:
+      closepath: 1
+      curveto: 2
+      fill: 1
+      grestore: 1
+      gsave: 1
+      lineto: 1
+      moveto: 1
+      newpath: 1
+      scale: 1
+      setrgbcolor: 1
+      showpage: 1
+      translate: 1
+    svg_elements:
+      Claricle::Postsvg::Svg::Elements::Path: 1
+      Claricle::Postsvg::Svg::Elements::Svg: 1
+  round_trip/shapes/polygon.svg:
+    direction: svg_to_ps
+    status: ok
+    ps_operators:
+      closepath: 1
+      fill: 1
+      grestore: 1
+      gsave: 1
+      lineto: 2
+      moveto: 1
+      newpath: 1
+      scale: 1
+      setrgbcolor: 1
+      showpage: 1
+      translate: 1
+    svg_elements:
+      Claricle::Postsvg::Svg::Elements::Polygon: 1
+      Claricle::Postsvg::Svg::Elements::Svg: 1
+  round_trip/shapes/polyline.svg:
+    direction: svg_to_ps
+    status: ok
+    ps_operators:
+      fill: 1
+      grestore: 1
+      gsave: 1
+      lineto: 4
+      moveto: 1
+      newpath: 1
+      scale: 1
+      setrgbcolor: 1
+      showpage: 1
+      translate: 1
+    svg_elements:
+      Claricle::Postsvg::Svg::Elements::Polyline: 1
+      Claricle::Postsvg::Svg::Elements::Svg: 1
+  round_trip/shapes/rect.svg:
+    direction: svg_to_ps
+    status: ok
+    ps_operators:
+      closepath: 1
+      fill: 1
+      grestore: 1
+      gsave: 1
+      moveto: 1
+      newpath: 1
+      rlineto: 3
+      scale: 1
+      setrgbcolor: 1
+      showpage: 1
+      translate: 1
+    svg_elements:
+      Claricle::Postsvg::Svg::Elements::Rect: 1
+      Claricle::Postsvg::Svg::Elements::Svg: 1
+  round_trip/stroke_style/linecap.svg:
+    direction: svg_to_ps
+    status: ok
+    ps_operators:
+      grestore: 1
+      gsave: 1
+      lineto: 1
+      moveto: 1
+      newpath: 1
+      scale: 1
+      setlinecap: 1
+      setlinejoin: 1
+      setlinewidth: 1
+      setrgbcolor: 1
+      showpage: 1
+      stroke: 1
+      translate: 1
+    svg_elements:
+      Claricle::Postsvg::Svg::Elements::Line: 1
+      Claricle::Postsvg::Svg::Elements::Svg: 1
+  round_trip/stroke_style/linejoin.svg:
+    direction: svg_to_ps
+    status: ok
+    ps_operators:
+      grestore: 1
+      gsave: 1
+      lineto: 2
+      moveto: 1
+      newpath: 1
+      scale: 1
+      setlinecap: 1
+      setlinejoin: 1
+      setlinewidth: 1
+      setrgbcolor: 1
+      showpage: 1
+      stroke: 1
+      translate: 1
+    svg_elements:
+      Claricle::Postsvg::Svg::Elements::Polyline: 1
+      Claricle::Postsvg::Svg::Elements::Svg: 1
+  round_trip/text/text.svg:
+    direction: svg_to_ps
+    status: ok
+    ps_operators:
+      findfont: 1
+      grestore: 1
+      gsave: 1
+      moveto: 1
+      scale: 2
+      scalefont: 1
+      setfont: 1
+      setrgbcolor: 1
+      show: 1
+      showpage: 1
+      translate: 2
+    svg_elements:
+      Claricle::Postsvg::Svg::Elements::Svg: 1
+      Claricle::Postsvg::Svg::Elements::Text: 1
+  round_trip/transform/matrix.svg:
+    direction: svg_to_ps
+    status: ok
+    ps_operators:
+      closepath: 1
+      concat: 1
+      fill: 1
+      grestore: 1
+      gsave: 1
+      lineto: 2
+      moveto: 1
+      newpath: 1
+      scale: 1
+      setrgbcolor: 1
+      showpage: 1
+      translate: 1
+    svg_elements:
+      Claricle::Postsvg::Svg::Elements::Polygon: 1
+      Claricle::Postsvg::Svg::Elements::Svg: 1
+  round_trip/transform/nested_groups.svg:
+    direction: svg_to_ps
+    status: ok
+    ps_operators:
+      closepath: 1
+      concat: 2
+      fill: 1
+      grestore: 3
+      gsave: 3
+      moveto: 1
+      newpath: 1
+      rlineto: 3
+      scale: 1
+      setrgbcolor: 1
+      showpage: 1
+      translate: 1
+    svg_elements:
+      Claricle::Postsvg::Svg::Elements::Group: 2
+      Claricle::Postsvg::Svg::Elements::Rect: 1
+      Claricle::Postsvg::Svg::Elements::Svg: 1
+  round_trip/transform/rotate.svg:
+    direction: svg_to_ps
+    status: ok
+    ps_operators:
+      closepath: 1
+      concat: 1
+      fill: 1
+      grestore: 1
+      gsave: 1
+      moveto: 1
+      newpath: 1
+      rlineto: 3
+      scale: 1
+      setrgbcolor: 1
+      showpage: 1
+      translate: 1
+    svg_elements:
+      Claricle::Postsvg::Svg::Elements::Rect: 1
+      Claricle::Postsvg::Svg::Elements::Svg: 1
+  round_trip/transform/translate.svg:
+    direction: svg_to_ps
+    status: ok
+    ps_operators:
+      closepath: 1
+      concat: 1
+      fill: 1
+      grestore: 1
+      gsave: 1
+      moveto: 1
+      newpath: 1
+      rlineto: 3
+      scale: 1
+      setrgbcolor: 1
+      showpage: 1
+      translate: 1
+    svg_elements:
+      Claricle::Postsvg::Svg::Elements::Rect: 1
+      Claricle::Postsvg::Svg::Elements::Svg: 1
+totals:
+  ps_to_svg:
+    dsc_comments:
+      "%%BoundingBox": 5
+    ps_operators:
+      "=": 1
+      DrawSquare: 3
+      J: 1
+      M: 1
+      MyPattern: 1
+      Q: 32
+      S: 30
+      add: 1
+      arc: 8
+      array: 31
+      astore: 31
+      begin: 5
+      bind: 32
+      c: 407
+      cairo_set_page_size: 1
+      clip: 1
+      closepath: 69
+      cm: 31
+      concat: 32
+      currentfile: 2
+      curveto: 410
+      d: 1
+      def: 75
+      dict: 5
+      drawImage: 1
+      dup: 2
+      end: 5
+      eofill: 1
+      evenodd: 1
+      exch: 17
+      f: 1
+      fill: 17
+      filter: 2
+      findfont: 11
+      g: 2
+      grestore: 78
+      gsave: 78
+      h: 57
+      highlight: 2
+      if: 1
+      ifelse: 3
+      image: 2
+      initgraphics: 1
+      j: 1
+      l: 362
+      languagelevel: 1
+      lineto: 472
+      lt: 1
+      m: 83
+      makepattern: 2
+      matrix: 1
+      moveto: 295
+      mul: 1
+      mydict: 1
+      neg: 4
+      newpage: 1
+      newpath: 20
+      pat1: 1
+      pdict: 2
+      pop: 3
+      q: 32
+      rectclip: 2
+      rectfill: 3
+      rg: 1
+      rlineto: 11
+      rotate: 3
+      scale: 8
+      scalefont: 11
+      setcmykcolor: 15
+      setcolorspace: 1
+      setdash: 4
+      setfont: 11
+      setgray: 10
+      setlinecap: 2
+      setlinejoin: 2
+      setlinewidth: 6
+      setmiterlimit: 1
+      setpagedevice: 1
+      setpattern: 4
+      setrgbcolor: 22
+      settransfer: 1
+      shfill: 2
+      show: 119
+      showpage: 13
+      square: 1
+      stringwidth: 1
+      stroke: 116
+      translate: 15
+      w: 6
+      where: 2
+      x: 3
+      "y": 3
+    svg_elements:
+      clipPath: 3
+      defs: 2
+      g: 56
+      linearGradient: 1
+      path: 64
+      radialGradient: 1
+      stop: 4
+      svg: 15
+      text: 119
+    unknown_operators:
+      "=": 1
+      MyPattern: 1
+      array: 31
+      bind: 32
+      currentfile: 2
+      evenodd: 1
+      filter: 2
+      h: 5
+      image: 2
+      initgraphics: 1
+      languagelevel: 1
+      mydict: 1
+      pat1: 1
+      pdict: 2
+      rectclip: 2
+      rectfill: 3
+      setpagedevice: 1
+      settransfer: 1
+      w: 5
+      where: 2
+      x: 3
+      "y": 3
+  svg_to_ps:
+    ps_operators:
+      arc: 5
+      closepath: 10
+      concat: 6
+      currentmatrix: 1
+      curveto: 8
+      fill: 15
+      findfont: 1
+      grestore: 26
+      gsave: 26
+      lineto: 15
+      matrix: 1
+      moveto: 19
+      newpath: 22
+      rlineto: 23
+      scale: 25
+      scalefont: 1
+      setfont: 1
+      setgray: 1
+      setlinecap: 8
+      setlinejoin: 8
+      setlinewidth: 8
+      setmatrix: 1
+      setrgbcolor: 21
+      show: 1
+      showpage: 22
+      stroke: 8
+      translate: 24
+    svg_elements:
+      Claricle::Postsvg::Svg::Elements::Circle: 3
+      Claricle::Postsvg::Svg::Elements::Defs: 2
+      Claricle::Postsvg::Svg::Elements::Ellipse: 1
+      Claricle::Postsvg::Svg::Elements::Group: 2
+      Claricle::Postsvg::Svg::Elements::Line: 2
+      Claricle::Postsvg::Svg::Elements::Path: 5
+      Claricle::Postsvg::Svg::Elements::Polygon: 2
+      Claricle::Postsvg::Svg::Elements::Polyline: 2
+      Claricle::Postsvg::Svg::Elements::Rect: 7
+      Claricle::Postsvg::Svg::Elements::Svg: 22
+      Claricle::Postsvg::Svg::Elements::Text: 1

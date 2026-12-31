@@ -47,6 +47,20 @@ module Claricle
             end
           end
 
+          # The element's +points+ as [x, y] pairs. An odd number of
+          # coordinates cannot form pairs, so it is a typed translation error.
+          def point_pairs(element, name)
+            points = element.points
+            if points.length.odd?
+              raise TranslationError.new(
+                "#{name} points has an odd number of coordinates (#{points.length})",
+                element_name: name,
+              )
+            end
+
+            points.each_slice(2).to_a
+          end
+
           # Convenience for handlers that want to set up colors without
           # emitting a paint terminator (e.g. LineHandler which always
           # strokes).

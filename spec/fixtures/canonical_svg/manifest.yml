@@ -23,11 +23,11 @@ fixtures:
   ps2svg/new_tests/06_color_shading.ps:
     status: ok
     golden: ps2svg/new_tests/06_color_shading.svg.golden
-    sha256: 85d32b6f0d2547b5877e29a5d7b30e09838ed2555905fab45b9787c1b92aa9b3
+    sha256: c84cd98d86328591f59e72c4105d6082a81f9514c9b027dd3e559c48a1faca5d
   ps2svg/new_tests/07_patterns.ps:
     status: ok
     golden: ps2svg/new_tests/07_patterns.svg.golden
-    sha256: 50a733ce938ca1adc531a64aa558c863f51dee94b3700ad7c452bfd319da29b1
+    sha256: 70b907b20a16254d19a033521b5f79cc3260bc27fe4113bc9855ba9ca7eeca0f
   ps2svg/new_tests/08_stroke_composite.ps:
     status: ok
     golden: ps2svg/new_tests/08_stroke_composite.svg.golden
@@ -39,7 +39,7 @@ fixtures:
   ps2svg/new_tests/10_procedures_dicts.ps:
     status: ok
     golden: ps2svg/new_tests/10_procedures_dicts.svg.golden
-    sha256: 5482a537e04797be5da436d7cbcbc2e216186dd41fab392915e59f0aa3b11050
+    sha256: 3782f971f7e4f26b57091f0823517fa2af297c59ed63c5093894c849a0e96ae9
   ps2svg/new_tests/11_level2_level3.ps:
     status: error
     class: Eikogram::Ps::SyntaxError
@@ -47,7 +47,7 @@ fixtures:
   ps2svg/new_tests/12_full_feature_test.ps:
     status: ok
     golden: ps2svg/new_tests/12_full_feature_test.svg.golden
-    sha256: af67f11cf0424b13e8670e329e9978f35424301bd923856dc5a58a3fe2e8cab8
+    sha256: 2a232d5a2b9e6d76d42bddd8fdccdedae3d723fc2ad42d4b49b9a42a2ea6eaca
   round_trip/arc/circle.ps.golden:
     status: ok
     golden: round_trip/arc/circle.svg.golden
