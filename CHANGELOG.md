@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.10
+
+- Verifiable conversion receipts: `Claricle.convert(..., receipt:)` and
+  `claricle convert --receipt FILE` write a deterministic
+  `claricle.receipt` v1 JSON (source/target format, SHA-256 and byte size,
+  lossiness and loss entries, optional caller-supplied `issued_at`, optional
+  Ed25519 signature via OpenSSL). `Claricle::Receipt.verify` and
+  `claricle verify-receipt` check hashes, format and signatures offline
+  (exit 0 valid / 1 mismatch / 2 bad invocation).
+
 ## 0.3.9
 
 - `conform` for EPS and PS through the embedded eikogram-ps lens: profiles
