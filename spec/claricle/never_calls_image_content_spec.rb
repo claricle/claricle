@@ -30,6 +30,7 @@ RSpec.describe "Handlers inspect path-born samples without calling Image#content
     pdf: { "valid.pdf" => "ok", "no_trailer.pdf" => "failed" },
     png: { "valid.png" => "ok", "short_ihdr.png" => "failed" },
     emf: { "valid.emf" => "ok", "truncated_44.emf" => "failed" },
+    cgm: { "valid.cgm" => "ok", "truncated.cgm" => "failed" },
     # zeroed_wrapper.eps: DOS EPS wrapper signature, invalid PostScript
     # range -- refused at the header scan, never reaches the delegate.
     eps: { "basic.eps" => "ok", "zeroed_wrapper.eps" => "failed" },

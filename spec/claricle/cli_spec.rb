@@ -647,12 +647,12 @@ RSpec.describe Claricle::Cli::Runner do
     it "claims conform and convert only where a handler implements them" do
       expected =
         if Claricle::Native.available?
-          "cgm\tconvert\ndib\tconvert\nemf\tinspect, conform, convert\n" \
+          "cgm\tinspect, conform, convert\ndib\tconvert\nemf\tinspect, conform, convert\n" \
             "eps\tinspect, conform, convert\npdf\tinspect, conform, convert\n" \
             "png\tinspect, conform, convert\nps\tinspect, conform, convert\n" \
             "qr\tconvert\nsvg\tinspect, conform, convert\n"
         else
-          "cgm\tconvert\nemf\tinspect, conform, convert\neps\tinspect, conform, convert\n" \
+          "cgm\tinspect, conform, convert\nemf\tinspect, conform, convert\neps\tinspect, conform, convert\n" \
             "pdf\tinspect, conform\npng\tinspect, conform\n" \
             "ps\tinspect, conform, convert\nsvg\tinspect, conform, convert\n"
         end
@@ -662,7 +662,7 @@ RSpec.describe Claricle::Cli::Runner do
     it "emits a fixed row shape under --json" do
       expected =
         if Claricle::Native.available?
-          cgm = %({"format":"cgm","inspect":false,"conform":false,"convert":true,) +
+          cgm = %({"format":"cgm","inspect":true,"conform":true,"convert":true,) +
                 %("convert_to":["pdf","svg","png","emf","ps","eps","dib","qr"]})
           dib = %({"format":"dib","inspect":false,"conform":false,"convert":true,) +
                 %("convert_to":["png","qr"]})
@@ -682,7 +682,7 @@ RSpec.describe Claricle::Cli::Runner do
                 %("convert_to":["eps","ps","emf","cgm","pdf","png","dib","qr"]})
           "[#{[cgm, dib, emf, eps, pdf, png, ps, qr, svg].join(",")}]\n"
         else
-          cgm = %({"format":"cgm","inspect":false,"conform":false,"convert":true,"convert_to":["pdf"]})
+          cgm = %({"format":"cgm","inspect":true,"conform":true,"convert":true,"convert_to":["pdf"]})
           emf = %({"format":"emf","inspect":true,"conform":true,"convert":true,) +
                 %("convert_to":["svg","eps","ps"]})
           eps = %({"format":"eps","inspect":true,"conform":true,"convert":true,) +
