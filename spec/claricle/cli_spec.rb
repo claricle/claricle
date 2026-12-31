@@ -637,25 +637,24 @@ RSpec.describe Claricle::Cli::Runner do
 
     # The command must not advertise an operation a handler has not
     # implemented. Asserting the whole line, because "prints no conform"
-    # would also pass if the command printed nothing at all. emf and svg
-    # claim conform and convert; pdf and png claim conform only (no vectory
-    # class to convert through); eps and ps claim convert only (no
-    # conformance_report override, item 04 gave them a real convert edge).
-    # When the native hub lane is loadable, pdf and png gain convert, and
-    # the hub-only formats (dib, qr) appear with convert only. cgm's
-    # PDF conversion is the gem's own Ruby converter, so it leads cgm's
+    # would also pass if the command printed nothing at all. emf, eps, ps
+    # and svg claim inspect, conform and convert; pdf and png claim
+    # inspect and conform only (no vectory class to convert through),
+    # gaining convert when the native hub lane is loadable and the
+    # hub-only formats (dib, qr) appear with convert only. cgm's PDF
+    # conversion is the gem's own Ruby converter, so it leads cgm's
     # target list.
     it "claims conform and convert only where a handler implements them" do
       expected =
         if Claricle::Native.available?
           "cgm\tconvert\ndib\tconvert\nemf\tinspect, conform, convert\n" \
-            "eps\tinspect, convert\npdf\tinspect, conform, convert\n" \
-            "png\tinspect, conform, convert\nps\tinspect, convert\n" \
+            "eps\tinspect, conform, convert\npdf\tinspect, conform, convert\n" \
+            "png\tinspect, conform, convert\nps\tinspect, conform, convert\n" \
             "qr\tconvert\nsvg\tinspect, conform, convert\n"
         else
-          "cgm\tconvert\nemf\tinspect, conform, convert\neps\tinspect, convert\n" \
+          "cgm\tconvert\nemf\tinspect, conform, convert\neps\tinspect, conform, convert\n" \
             "pdf\tinspect, conform\npng\tinspect, conform\n" \
-            "ps\tinspect, convert\nsvg\tinspect, conform, convert\n"
+            "ps\tinspect, conform, convert\nsvg\tinspect, conform, convert\n"
         end
       expect { described_class.run(["formats"]) }.to output(expected).to_stdout
     end
@@ -669,13 +668,13 @@ RSpec.describe Claricle::Cli::Runner do
                 %("convert_to":["png","qr"]})
           emf = %({"format":"emf","inspect":true,"conform":true,"convert":true,) +
                 %("convert_to":["svg","eps","ps","cgm","pdf","png","dib","qr"]})
-          eps = %({"format":"eps","inspect":true,"conform":false,"convert":true,) +
+          eps = %({"format":"eps","inspect":true,"conform":true,"convert":true,) +
                 %("convert_to":["svg","emf","ps","cgm","pdf","png","dib","qr"]})
           pdf = %({"format":"pdf","inspect":true,"conform":true,"convert":true,) +
                 %("convert_to":["svg","emf","cgm","ps","eps","png","dib","qr"]})
           png = %({"format":"png","inspect":true,"conform":true,"convert":true,) +
                 %("convert_to":["dib","qr"]})
-          ps = %({"format":"ps","inspect":true,"conform":false,"convert":true,) +
+          ps = %({"format":"ps","inspect":true,"conform":true,"convert":true,) +
                %("convert_to":["svg","emf","eps","cgm","pdf","png","dib","qr"]})
           qr = %({"format":"qr","inspect":false,"conform":false,"convert":true,) +
                %("convert_to":["svg","emf","cgm","pdf","ps","eps","png","dib"]})
@@ -686,11 +685,11 @@ RSpec.describe Claricle::Cli::Runner do
           cgm = %({"format":"cgm","inspect":false,"conform":false,"convert":true,"convert_to":["pdf"]})
           emf = %({"format":"emf","inspect":true,"conform":true,"convert":true,) +
                 %("convert_to":["svg","eps","ps"]})
-          eps = %({"format":"eps","inspect":true,"conform":false,"convert":true,) +
+          eps = %({"format":"eps","inspect":true,"conform":true,"convert":true,) +
                 %("convert_to":["svg","emf","ps"]})
           pdf = %({"format":"pdf","inspect":true,"conform":true,"convert":false,"convert_to":[]})
           png = %({"format":"png","inspect":true,"conform":true,"convert":false,"convert_to":[]})
-          ps = %({"format":"ps","inspect":true,"conform":false,"convert":true,) +
+          ps = %({"format":"ps","inspect":true,"conform":true,"convert":true,) +
                %("convert_to":["svg","emf","eps"]})
           svg = %({"format":"svg","inspect":true,"conform":true,"convert":true,) +
                 %("convert_to":["eps","ps","emf"]})
@@ -749,12 +748,12 @@ RSpec.describe Claricle::Cli::Runner do
     writer&.close
   end
 
-  # emf, pdf, png and svg implement conformance_report now; eps and ps
-  # never will (D22), so they carry the exit-3 UnsupportedFormat story on.
-  # Exit 0 and 1 arrive end to end through png, the first handler to
-  # implement it.
+  # emf, eps, pdf, png, ps and svg implement conformance_report now; wmf is
+  # detected with no handler, so it carries the exit-3 UnsupportedFormat
+  # story on. Exit 0 and 1 arrive end to end through png, svg and ps/eps.
   describe "conform" do
     conform_fixtures = File.join(__dir__, "..", "fixtures", "conform")
+    wmf_fixture = File.expand_path("../fixtures/detector/std.wmf", __dir__)
 
     conform_workspace = lambda do |*names, &block|
       Dir.mktmpdir do |dir|
@@ -795,10 +794,10 @@ RSpec.describe Claricle::Cli::Runner do
     # reaches the user through the command's own stderr line, not the
     # runner's exception reporting. Both halves: the code AND what it said.
     it "exits 3 for a format nothing conforms, and says which" do
-      workspace.call(["a.eps", "basic.eps"]) do
-        expect(described_class.run(%w[conform a.eps], output: StringIO.new)).to eq(3)
-        expect { described_class.run(%w[conform a.eps], output: StringIO.new) }
-          .to output(/:eps is not supported for conform/).to_stderr
+      pdf_workspace.call(["a.wmf", wmf_fixture]) do
+        expect(described_class.run(%w[conform a.wmf], output: StringIO.new)).to eq(3)
+        expect { described_class.run(%w[conform a.wmf], output: StringIO.new) }
+          .to output(/:wmf is not supported/).to_stderr
       end
     end
 
@@ -960,11 +959,11 @@ RSpec.describe Claricle::Cli::Runner do
     # `tolerate_closed_output`'s own 0 alive. `--json` always writes, so it
     # reaches the arm where the ordering can actually break.
     it "keeps its status when the output is closed" do
-      workspace.call(["a.eps", "basic.eps"]) do
+      pdf_workspace.call(["a.wmf", wmf_fixture]) do
         json = closed_stdout do
-          described_class.run(%w[conform a.eps --json], output: StringIO.new)
+          described_class.run(%w[conform a.wmf --json], output: StringIO.new)
         end
-        plain = closed_stdout { described_class.run(%w[conform a.eps], output: StringIO.new) }
+        plain = closed_stdout { described_class.run(%w[conform a.wmf], output: StringIO.new) }
 
         expect([json, plain]).to eq([3, 3])
       end
@@ -976,21 +975,21 @@ RSpec.describe Claricle::Cli::Runner do
       # Claricle sees it, so "which form did the user type" is not knowable.
       # One file gets the same array a batch gets.
       it "emits an array for a single file, not a bare object" do
-        workspace.call(["a.eps", "basic.eps"]) do
+        pdf_workspace.call(["a.wmf", wmf_fixture]) do
           json = nil
-          expect { json = described_class.run(%w[conform a.eps --json], output: StringIO.new) }
+          expect { json = described_class.run(%w[conform a.wmf --json], output: StringIO.new) }
             .to output(/\A\[\{/).to_stdout
           expect(json).to eq(3)
         end
       end
 
       it "carries the whole envelope for a single failure" do
-        workspace.call(["a.eps", "basic.eps"]) do
-          rendered = capture_stdout { described_class.run(%w[conform a.eps --json]) }
+        pdf_workspace.call(["a.wmf", wmf_fixture]) do
+          rendered = capture_stdout { described_class.run(%w[conform a.wmf --json]) }
           rows = JSON.parse(rendered)
 
           expect(rows.length).to eq(1)
-          expect(rows.first["path"]).to eq("a.eps")
+          expect(rows.first["path"]).to eq("a.wmf")
           expect(rows.first["status"]).to eq("error")
           expect(rows.first["exit_code"]).to eq(3)
           expect(rows.first["error"]["code"]).to eq("Claricle::UnsupportedFormat")
@@ -1039,11 +1038,11 @@ RSpec.describe Claricle::Cli::Runner do
     # One stderr line per failed file, and nothing on stdout for it: stdout
     # carries verdicts, and a file with no verdict has nothing to say there.
     it "reports a failed file on stderr and not on stdout" do
-      workspace.call(["a.eps", "basic.eps"], ["b.eps", "basic.eps"]) do
-        expect { described_class.run(%w[conform --pattern *.eps], output: StringIO.new) }
+      pdf_workspace.call(["a.wmf", wmf_fixture], ["b.wmf", wmf_fixture]) do
+        expect { described_class.run(%w[conform --pattern *.wmf], output: StringIO.new) }
           .to output("").to_stdout
-        expect { described_class.run(%w[conform --pattern *.eps], output: StringIO.new) }
-          .to output(/claricle: a\.eps: .*\nclaricle: b\.eps: /).to_stderr
+        expect { described_class.run(%w[conform --pattern *.wmf], output: StringIO.new) }
+          .to output(/claricle: a\.wmf: .*\nclaricle: b\.wmf: /).to_stderr
       end
     end
 
