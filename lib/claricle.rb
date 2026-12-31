@@ -12,6 +12,7 @@ require_relative "claricle/lossiness"
 require_relative "claricle/models/conversion"
 require_relative "claricle/models/batch_item"
 require_relative "claricle/models/format_capability"
+require_relative "claricle/models/repair"
 require_relative "claricle/fault"
 require_relative "claricle/batch"
 require_relative "claricle/writer"
@@ -23,6 +24,7 @@ require_relative "claricle/detector"
 require_relative "claricle/image"
 require_relative "claricle/cli"
 require_relative "claricle/convert"
+require_relative "claricle/repair"
 
 module Claricle
   # Per-Ractor state, and the record of which state is shared instead:

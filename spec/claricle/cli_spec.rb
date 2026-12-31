@@ -306,7 +306,7 @@ RSpec.describe Claricle::Cli::Runner do
     # inherited command cannot slip into the public inventory.
     it "exposes exactly the intended commands" do
       expect(Claricle::Cli.all_commands.keys)
-        .to contain_exactly("conform", "convert", "formats", "help", "inspect", "verify-receipt", "version")
+        .to contain_exactly("conform", "convert", "formats", "help", "inspect", "repair", "verify-receipt", "version")
     end
   end
 
@@ -650,11 +650,11 @@ RSpec.describe Claricle::Cli::Runner do
           "cgm\tinspect, conform, convert\ndib\tconvert\nemf\tinspect, conform, convert\n" \
             "eps\tinspect, conform, convert\npdf\tinspect, conform, convert\n" \
             "png\tinspect, conform, convert\nps\tinspect, conform, convert\n" \
-            "qr\tconvert\nsvg\tinspect, conform, convert\n"
+            "qr\tconvert\nsvg\tinspect, conform, convert, repair\n"
         else
           "cgm\tinspect, conform, convert\nemf\tinspect, conform, convert\neps\tinspect, conform, convert\n" \
             "pdf\tinspect, conform\npng\tinspect, conform\n" \
-            "ps\tinspect, conform, convert\nsvg\tinspect, conform, convert\n"
+            "ps\tinspect, conform, convert\nsvg\tinspect, conform, convert, repair\n"
         end
       expect { described_class.run(["formats"]) }.to output(expected).to_stdout
     end
@@ -662,36 +662,36 @@ RSpec.describe Claricle::Cli::Runner do
     it "emits a fixed row shape under --json" do
       expected =
         if Claricle::Native.available?
-          cgm = %({"format":"cgm","inspect":true,"conform":true,"convert":true,) +
+          cgm = %({"format":"cgm","inspect":true,"conform":true,"convert":true,"repair":false,) +
                 %("convert_to":["pdf","svg","png","emf","ps","eps","dib","qr"]})
-          dib = %({"format":"dib","inspect":false,"conform":false,"convert":true,) +
+          dib = %({"format":"dib","inspect":false,"conform":false,"convert":true,"repair":false,) +
                 %("convert_to":["png","qr"]})
-          emf = %({"format":"emf","inspect":true,"conform":true,"convert":true,) +
+          emf = %({"format":"emf","inspect":true,"conform":true,"convert":true,"repair":false,) +
                 %("convert_to":["svg","eps","ps","cgm","pdf","png","dib","qr"]})
-          eps = %({"format":"eps","inspect":true,"conform":true,"convert":true,) +
+          eps = %({"format":"eps","inspect":true,"conform":true,"convert":true,"repair":false,) +
                 %("convert_to":["svg","emf","ps","cgm","pdf","png","dib","qr"]})
-          pdf = %({"format":"pdf","inspect":true,"conform":true,"convert":true,) +
+          pdf = %({"format":"pdf","inspect":true,"conform":true,"convert":true,"repair":false,) +
                 %("convert_to":["svg","emf","cgm","ps","eps","png","dib","qr"]})
-          png = %({"format":"png","inspect":true,"conform":true,"convert":true,) +
+          png = %({"format":"png","inspect":true,"conform":true,"convert":true,"repair":false,) +
                 %("convert_to":["dib","qr"]})
-          ps = %({"format":"ps","inspect":true,"conform":true,"convert":true,) +
+          ps = %({"format":"ps","inspect":true,"conform":true,"convert":true,"repair":false,) +
                %("convert_to":["svg","emf","eps","cgm","pdf","png","dib","qr"]})
-          qr = %({"format":"qr","inspect":false,"conform":false,"convert":true,) +
+          qr = %({"format":"qr","inspect":false,"conform":false,"convert":true,"repair":false,) +
                %("convert_to":["svg","emf","cgm","pdf","ps","eps","png","dib"]})
-          svg = %({"format":"svg","inspect":true,"conform":true,"convert":true,) +
+          svg = %({"format":"svg","inspect":true,"conform":true,"convert":true,"repair":true,) +
                 %("convert_to":["eps","ps","emf","cgm","pdf","png","dib","qr"]})
           "[#{[cgm, dib, emf, eps, pdf, png, ps, qr, svg].join(",")}]\n"
         else
-          cgm = %({"format":"cgm","inspect":true,"conform":true,"convert":true,"convert_to":["pdf"]})
-          emf = %({"format":"emf","inspect":true,"conform":true,"convert":true,) +
+          cgm = %({"format":"cgm","inspect":true,"conform":true,"convert":true,"repair":false,"convert_to":["pdf"]})
+          emf = %({"format":"emf","inspect":true,"conform":true,"convert":true,"repair":false,) +
                 %("convert_to":["svg","eps","ps"]})
-          eps = %({"format":"eps","inspect":true,"conform":true,"convert":true,) +
+          eps = %({"format":"eps","inspect":true,"conform":true,"convert":true,"repair":false,) +
                 %("convert_to":["svg","emf","ps"]})
-          pdf = %({"format":"pdf","inspect":true,"conform":true,"convert":false,"convert_to":[]})
-          png = %({"format":"png","inspect":true,"conform":true,"convert":false,"convert_to":[]})
-          ps = %({"format":"ps","inspect":true,"conform":true,"convert":true,) +
+          pdf = %({"format":"pdf","inspect":true,"conform":true,"convert":false,"repair":false,"convert_to":[]})
+          png = %({"format":"png","inspect":true,"conform":true,"convert":false,"repair":false,"convert_to":[]})
+          ps = %({"format":"ps","inspect":true,"conform":true,"convert":true,"repair":false,) +
                %("convert_to":["svg","emf","eps"]})
-          svg = %({"format":"svg","inspect":true,"conform":true,"convert":true,) +
+          svg = %({"format":"svg","inspect":true,"conform":true,"convert":true,"repair":true,) +
                 %("convert_to":["eps","ps","emf"]})
           "[#{[cgm, emf, eps, pdf, png, ps, svg].join(",")}]\n"
         end

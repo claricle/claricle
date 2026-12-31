@@ -65,7 +65,7 @@ RSpec.describe "Claricle::Registry" do
       expect(registry.capabilities_for(:pdf)).to eq(hub ? %i[inspect conform convert] : %i[inspect conform])
       expect(registry.capabilities_for(:png)).to eq(hub ? %i[inspect conform convert] : %i[inspect conform])
       expect(registry.capabilities_for(:ps)).to eq(%i[inspect conform convert])
-      expect(registry.capabilities_for(:svg)).to eq(%i[inspect conform convert])
+      expect(registry.capabilities_for(:svg)).to eq(%i[inspect conform convert repair])
       %i[dib qr].each do |format|
         expect(registry.capabilities_for(format)).to eq(hub ? %i[convert] : [])
       end
