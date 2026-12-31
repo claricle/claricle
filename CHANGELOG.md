@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.13
+
+- Verifiable receipts on repair: Claricle.repair(receipt:, issued_at:,
+  sign_key:) and claricle repair --receipt/--issued-at/--sign-key write a
+  claricle.receipt v1 beside the repaired output (source/target svg, hashes
+  and sizes, lossiness lossless, optional Ed25519 signature) through the
+  same Writer preflight/atomic publish lifecycle as convert;
+  claricle verify-receipt validates repair receipts.
+
 ## 0.3.12
 
 - WMF handler: Claricle::Handlers::Wmf adds WMF inspection (placeable
