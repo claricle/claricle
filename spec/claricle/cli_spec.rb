@@ -664,7 +664,7 @@ RSpec.describe Claricle::Cli::Runner do
       expected =
         if Claricle::Native.available?
           cgm = %({"format":"cgm","inspect":false,"conform":false,"convert":true,) +
-                %("convert_to":["pdf","svg","png","emf","ps","dib","qr"]})
+                %("convert_to":["pdf","svg","png","emf","ps","eps","dib","qr"]})
           dib = %({"format":"dib","inspect":false,"conform":false,"convert":true,) +
                 %("convert_to":["png","qr"]})
           emf = %({"format":"emf","inspect":true,"conform":true,"convert":true,) +
@@ -672,13 +672,13 @@ RSpec.describe Claricle::Cli::Runner do
           eps = %({"format":"eps","inspect":true,"conform":false,"convert":true,) +
                 %("convert_to":["svg","emf","ps","cgm","pdf","png","dib","qr"]})
           pdf = %({"format":"pdf","inspect":true,"conform":true,"convert":true,) +
-                %("convert_to":["svg","emf","cgm","ps","png","dib","qr"]})
+                %("convert_to":["svg","emf","cgm","ps","eps","png","dib","qr"]})
           png = %({"format":"png","inspect":true,"conform":true,"convert":true,) +
                 %("convert_to":["dib","qr"]})
           ps = %({"format":"ps","inspect":true,"conform":false,"convert":true,) +
                %("convert_to":["svg","emf","eps","cgm","pdf","png","dib","qr"]})
           qr = %({"format":"qr","inspect":false,"conform":false,"convert":true,) +
-               %("convert_to":["svg","emf","cgm","pdf","ps","png","dib"]})
+               %("convert_to":["svg","emf","cgm","pdf","ps","eps","png","dib"]})
           svg = %({"format":"svg","inspect":true,"conform":true,"convert":true,) +
                 %("convert_to":["eps","ps","emf","cgm","pdf","png","dib","qr"]})
           "[#{[cgm, dib, emf, eps, pdf, png, ps, qr, svg].join(",")}]\n"

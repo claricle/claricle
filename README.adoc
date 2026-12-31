@@ -110,8 +110,10 @@ The name reflects what the library is for:
   almost nothing about the file, and calling that conformance would
   mislead. Both raise
   `Claricle::UnsupportedFormat` and the CLI exits 3
-* `convert` to or from PNG and PDF, except CGM to PDF. These raise
-  `Claricle::UnsupportedFormat` and the CLI exits 3
+* `convert` to or from PNG and PDF without the native hub library,
+  except CGM to PDF. That raises `Claricle::UnsupportedFormat` and the
+  CLI exits 3; with the hub library loaded those formats convert as the
+  conversion matrix below lists
 * `inspect` and `conform` for CGM, and clear-text CGM at all. A
   clear-text metafile is not detected
 * WMF beyond detection. `detect` returns `:wmf`, but no handler
@@ -206,6 +208,44 @@ the hub-only formats DIB and QR, and every format's `convert_to`
 includes the hub's matrix targets. The transcript above shows a build
 without that library; the Ruby handlers' own pairs are unchanged either
 way.
+
+=== Conversion matrix
+
+With the native hub library loaded, the conversion surface is symmetric
+wherever the format model supports it:
+
+[cols="1,4"]
+|===
+| Source | Targets
+
+| `svg`, `emf`, `eps`, `ps`, `cgm`, `pdf` | every other vector format, plus `png`, `dib` and `qr`
+| `png` | `dib` and `qr`
+| `dib` | `png` and `qr`
+| `qr` | every vector format, plus `png` and `dib`
+|===
+
+`eps` and `ps` are two spellings of the hub's single PostScript format.
+An `:eps` source reads the hub's `ps` lane, and an `:eps` target runs
+the hub's `ps` projection and then the Ruby PS -> EPS handler, so `cgm`,
+`pdf` and `qr` reach `:eps` exactly as they reach `:ps`. Without the
+native hub library the matrix is the Ruby handlers' own: `svg`, `emf`,
+`eps` and `ps` convert in every direction, and `cgm` converts to `pdf`.
+DIB has no magic signature; it is recognised by its header fields after
+the built-in probes decline.
+
+Two cells are deliberately unsupported rather than silent failures:
+raster-to-vector tracing (`png` or `dib` to a vector format) raises
+`Claricle::UnsupportedFormat`, and same-format conversion is refused
+(`Claricle::UnsupportedFormat` from `Claricle::Image#convert`, and
+`Claricle::InvocationError` from `Claricle.convert`). Inside the hub
+lane, a projection that would lose a feature the target cannot hold
+raises `Claricle::ProjectionError` with its loss entries rather than
+returning a damaged file; direct `qr` -> `ps`/`eps` projection is one
+such case, because the hub's PostScript writer reports rectangle shapes
+as approximated. `qr` -> `svg` -> `ps`/`eps` through the Ruby handler
+still works. QR's canonical bytes are a PNG rendering, so a QR file on
+disk detects as `png` and the `qr` lane is named explicitly with
+`format: :qr`.
 
 === Checking conformance
 
