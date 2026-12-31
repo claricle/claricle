@@ -212,7 +212,7 @@ module Claricle
         # this handler's own code propagates, rather than reading as an
         # ordinary nonconformant file.
         def self.open_document(path)
-          ::Eikogram::Pdf::Document.open(path)
+          ::Eikogram::Pdf::Document.open(path, config: DECODE_CONFIG)
         rescue ::Eikogram::Pdf::Error, NoMethodError, SystemStackError
           nil
         end
@@ -285,10 +285,13 @@ module Claricle
       # An interactive budget, NOT a safe upper bound, and the difference
       # is the whole of the tradeoff.
       #
-      # It bounds TIME, not memory. Measured: a 190 KB file whose object
-      # stream decodes to 200 MB allocated +190.8 MB *inside* a
-      # five-second window and then timed out, so the deadline fired and
-      # the memory was spent anyway.
+      # It bounds TIME only. Measured before the decompression bound
+      # below existed: a 190 KB file whose object stream decodes to 200 MB
+      # allocated +190.8 MB *inside* a five-second window and then timed
+      # out, so the deadline fired and the memory was spent anyway.
+      # `MAX_DECOMPRESSED_BYTES` is what bounds memory; this deadline
+      # still bounds everything else (e.g. a cyclic /Prev that never
+      # returns at all).
       #
       # It is justified by the inputs that are actually slow rather than
       # by any claim about all of them. Measured: a `/Prev` pointing at
@@ -299,30 +302,79 @@ module Claricle
       # is a CLI that never returns.
       DEADLINE_SECONDS = 5
 
+      # The hard ceiling -- in bytes -- on what any single stream may decode
+      # to while a PDF is being inspected or validated. This is the memory
+      # bound, and it is the second half of untrusted-input hardening: the
+      # five-second deadline bounds TIME only.
+      #
+      # Measured against the delegate's unbounded path (eikogram-pdf before
+      # its bounded FlateDecode): a 190 KB file whose object stream inflates
+      # to 200 MB builds that 200 MB string inside the five-second window
+      # and only then times out, so the memory is spent anyway.
+      #
+      # The delegate itself (eikogram-pdf 0.8.18, resolved from the gemspec's
+      # `~> 0.8.0`) bounds FlateDecode already: `Filter::FlateDecode`'s
+      # `zlib_inflate` inflates through `Zlib::Inflate#inflate`'s block form
+      # (16 KiB chunks) and raises `Eikogram::Pdf::FilterError`
+      # ("FlateDecode decoded byte limit exceeded (<n>)") once the output
+      # would pass `filter.max_decoded_bytes`. That limit is a per-Document
+      # configuration whose default is 64 MiB; `DECODE_CONFIG` below pins it
+      # to THIS constant on every Document this handler opens, so the bound
+      # is an explicit Claricle contract rather than a delegate default that
+      # could move.
+      #
+      # 16 MiB is comfortably past what inspection reads -- the
+      # cross-reference stream and the object stream carrying the Catalog
+      # and page tree, which real files keep in the kilobyte range -- and
+      # twelve times under the measured 200 MB hazard. A stream that
+      # inflates past it is reported as `pdf.decompression_bound_exceeded`
+      # (BOUND_CODE) rather than as a generic structural failure, so a
+      # caller can tell "this file tried to exhaust memory" from "this file
+      # is corrupt".
+      MAX_DECOMPRESSED_BYTES = 16 * 1024 * 1024
+
+      # The Document configuration every open in this handler carries.
+      # Passed to `Document.open`/`Document.new` (both accept `config:`),
+      # never mutated in place: `Configuration` deep-merges overrides into
+      # its own copy of the defaults, so one frozen Hash is safe to share.
+      DECODE_CONFIG = Ractor.make_shareable({ "filter.max_decoded_bytes" => MAX_DECOMPRESSED_BYTES }.freeze).freeze
+
+      # The delegate's own wording for "the decoded stream passed the
+      # limit" (eikogram-pdf's `filter/flate_decode.rb`). Matched rather
+      # than treating every `FilterError` as a bound refusal: a stream
+      # that fails to inflate (corrupt zlib) is a `FilterError` too, and
+      # that is a structural fault, not this refusal.
+      DECODE_LIMIT_MARKER = "decoded byte limit exceeded"
+
       HEADER_CODE = "pdf.header_unreadable"
       OPEN_CODE = "pdf.unreadable"
       STRUCTURE_CODE = "pdf.structure_unreadable"
       TIMEOUT_CODE = "pdf.timeout"
+      BOUND_CODE = "pdf.decompression_bound_exceeded"
 
       # One code per cause. The four sibling handlers each ship exactly
       # one, because each has exactly one failure event. This handler has
-      # four a consumer can tell apart: the header never parsed, the file
-      # would not open, the structure would not resolve, and the clock
-      # ran out. Collapsing them reported "PDF structure could not be
-      # read" for files whose structure was never reached.
+      # five a consumer can tell apart: the header never parsed, the file
+      # would not open, the structure would not resolve, the clock ran
+      # out, and a stream decompressed past `MAX_DECOMPRESSED_BYTES`.
+      # Collapsing them reported "PDF structure could not be read" for
+      # files whose structure was never reached -- or, for a decompression
+      # bomb, for a file that was never corrupt at all.
       #
-      # All FOUR are listed here, so a reader scanning this sees every
+      # All FIVE are listed here, so a reader scanning this sees every
       # failure mode. The
       # timeout message interpolates `DEADLINE_SECONDS`, which is defined
       # above, so the number can never drift from the value that produced
       # it -- and there is only ever one deadline, so building the string
-      # per call bought nothing but a method and a branch.
+      # per call bought nothing but a method and a branch. The bound
+      # message interpolates `MAX_DECOMPRESSED_BYTES` for the same reason.
       MESSAGES = Ractor.make_shareable(
         {
           HEADER_CODE => "PDF header is not a valid version declaration",
           OPEN_CODE => "PDF could not be opened",
           STRUCTURE_CODE => "PDF structure could not be read",
-          TIMEOUT_CODE => "PDF could not be read within #{DEADLINE_SECONDS} seconds"
+          TIMEOUT_CODE => "PDF could not be read within #{DEADLINE_SECONDS} seconds",
+          BOUND_CODE => "PDF stream decompressed past the #{MAX_DECOMPRESSED_BYTES}-byte limit"
         }
       )
 
@@ -335,9 +387,9 @@ module Claricle
       # refuse `%PDF-1.7.2` for the same reason.
       VERSION_TOKEN = /\A\d+\.\d+\z/
 
-      private_constant :HEADER_SCAN_BYTES, :MAX_PAGE_COUNT, :DEADLINE_SECONDS,
-                       :HEADER_CODE, :OPEN_CODE, :STRUCTURE_CODE, :TIMEOUT_CODE,
-                       :MESSAGES, :VERSION_TOKEN
+      private_constant :HEADER_SCAN_BYTES, :MAX_PAGE_COUNT, :DEADLINE_SECONDS, :MAX_DECOMPRESSED_BYTES,
+                       :DECODE_CONFIG, :DECODE_LIMIT_MARKER, :HEADER_CODE, :OPEN_CODE, :STRUCTURE_CODE,
+                       :TIMEOUT_CODE, :BOUND_CODE, :MESSAGES, :VERSION_TOKEN
 
       # The file's own bytes decide the version, never the delegate.
       # `Document.open` succeeds on an empty file and the document it
@@ -474,8 +526,28 @@ module Claricle
         # worse.
         def guarded
           yield
+        rescue ::Eikogram::Pdf::FilterError => e
+          # The delegate's bounded inflate refused a stream that grew past
+          # DECODE_CONFIG's limit. Recorded on this handler -- which is
+          # built per call, so the flag cannot outlive one inspection --
+          # and reported as BOUND_CODE by `inspection`; nil keeps the
+          # unchanged "could not resolve" path for every other refusal.
+          @decoded_limit_exceeded = true if decoded_limit_exceeded?(e)
+          nil
         rescue *parse_failures
           nil
+        end
+
+        # The delegate's own "decoded byte limit exceeded" refusal, told
+        # apart from every other FilterError (a corrupt deflate stream is
+        # also a FilterError, and is a structural fault rather than a
+        # memory-bound refusal).
+        def decoded_limit_exceeded?(error)
+          error.message.to_s.include?(DECODE_LIMIT_MARKER)
+        end
+
+        def failure_for(image, code)
+          failed_inspection(image, code: code, message: MESSAGES.fetch(code))
         end
 
         # What proves a document exists at all. A header-only `%PDF-1.4\n`
@@ -788,12 +860,11 @@ module Claricle
       # omitted.
       def inspection(image)
         progress = Progress.new
+        @decoded_limit_exceeded = false
         Compat.require_delegate("eikogram-pdf")
         result = bounded(progress) { run_stages(image, progress) }
-        if progress.code
-          return failed_inspection(image, code: progress.code,
-                                          message: MESSAGES.fetch(progress.code))
-        end
+        return failure_for(image, progress.code) if progress.code
+        return failure_for(image, BOUND_CODE) if @decoded_limit_exceeded
 
         result || readable(image, progress)
       end
@@ -865,14 +936,30 @@ module Claricle
 
         def open_native_document(path, progress)
           opened = false
-          ::Eikogram::Pdf::Document.open(path) do |document|
+          ::Eikogram::Pdf::Document.open(path, config: DECODE_CONFIG) do |document|
             opened = true
             read_document(document, progress)
           end
-        rescue *parse_failures, Errno::EINVAL
+        rescue *open_failures => e
           raise if opened
 
-          progress.code = OPEN_CODE
+          progress.code = open_failure_code(e)
+        end
+
+        # The failures `open` is allowed to turn into a failed inspection:
+        # the delegate's own error hierarchy (FilterError included), the
+        # shape errors pdfrb raises for corrupt files, and EINVAL from a
+        # negative /Prev. A failure outside this list still propagates.
+        def open_failures
+          [::Eikogram::Pdf::FilterError, *parse_failures, Errno::EINVAL]
+        end
+
+        # A decompression-bound refusal is its own cause; every other
+        # open failure is an unreadable file.
+        def open_failure_code(error)
+          return BOUND_CODE if error.is_a?(::Eikogram::Pdf::FilterError) && decoded_limit_exceeded?(error)
+
+          OPEN_CODE
         end
 
         # A fallback rather than the default path: ordinary documents retain
@@ -883,14 +970,20 @@ module Claricle
         def open_cr_document(path, progress)
           opened = false
           File.open(path, "rb") do |file|
-            document = ::Eikogram::Pdf::Document.new(io: UniversalLineReader.new(file))
-            opened = true
+            # `tap` sets `opened` only once construction returned: a raise
+            # inside `cr_document` (e.g. a bound-exceeded xref stream) is
+            # mapped by the rescue, while anything after it propagates.
+            document = cr_document(file).tap { opened = true }
             read_document(document, progress)
           end
-        rescue *parse_failures, Errno::EINVAL
+        rescue *open_failures => e
           raise if opened
 
-          progress.code = OPEN_CODE
+          progress.code = open_failure_code(e)
+        end
+
+        def cr_document(file)
+          ::Eikogram::Pdf::Document.new(io: UniversalLineReader.new(file), config: DECODE_CONFIG)
         end
 
         def cr_terminated_header?(path)
@@ -909,7 +1002,7 @@ module Claricle
       def read_document(document, progress)
         catalog, progress.node = structure_gate(document)
         unless progress.node
-          progress.code = STRUCTURE_CODE
+          progress.code = @decoded_limit_exceeded ? BOUND_CODE : STRUCTURE_CODE
           return
         end
 

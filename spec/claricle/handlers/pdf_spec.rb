@@ -872,9 +872,9 @@ RSpec.describe "Claricle PDF handler" do
     it "takes the block form, so no whole-file buffer is retained" do
       seen = nil
       gave_block = nil
-      allow(Eikogram::Pdf::Document).to receive(:open).and_wrap_original do |original, *args, &block|
+      allow(Eikogram::Pdf::Document).to receive(:open).and_wrap_original do |original, *args, **kwargs, &block|
         gave_block = !block.nil?
-        original.call(*args) { |doc| seen = doc.io and block.call(doc) }
+        original.call(*args, **kwargs) { |doc| seen = doc.io and block.call(doc) }
       end
 
       expect(inspect_pdf(pdf).parse_status).to eq("ok")
@@ -927,8 +927,8 @@ RSpec.describe "Claricle PDF handler" do
     # than silently retiring the generation guard.
     it "leaves /Pages a Reference after a whole inspection" do
       seen = nil
-      allow(Eikogram::Pdf::Document).to receive(:open).and_wrap_original do |original, *args, &block|
-        original.call(*args) do |doc|
+      allow(Eikogram::Pdf::Document).to receive(:open).and_wrap_original do |original, *args, **kwargs, &block|
+        original.call(*args, **kwargs) do |doc|
           block.call(doc)
           seen = doc.object(doc.trailer[:Root]).value[:Pages].class
         end
@@ -1571,7 +1571,8 @@ RSpec.describe "Claricle PDF handler" do
   # and once for `VERSION_TOKEN` when the version comparison landed.
   it "keeps its helpers and its tuning constants private" do
     %i[VersionGate CrDocumentOpening Resolver MetadataGate Progress DEADLINE_SECONDS HEADER_SCAN_BYTES
-       MAX_PAGE_COUNT MESSAGES VERSION_TOKEN HEADER_CODE OPEN_CODE STRUCTURE_CODE TIMEOUT_CODE]
+       MAX_PAGE_COUNT MAX_DECOMPRESSED_BYTES DECODE_CONFIG DECODE_LIMIT_MARKER MESSAGES VERSION_TOKEN
+       HEADER_CODE OPEN_CODE STRUCTURE_CODE TIMEOUT_CODE BOUND_CODE]
       .each { |name| expect(pdf_class.const_get(name, false)).not_to be_nil, name.to_s }
 
     expect(pdf_class.constants(false)).to be_empty
@@ -1776,8 +1777,8 @@ RSpec.describe "Claricle PDF handler" do
   # class, so nothing survives the example.
   def asked_of_delegate
     asked = []
-    allow(Eikogram::Pdf::Document).to receive(:open).and_wrap_original do |original, *args, &block|
-      original.call(*args) { |doc| block.call(recording_objects(doc, asked)) }
+    allow(Eikogram::Pdf::Document).to receive(:open).and_wrap_original do |original, *args, **kwargs, &block|
+      original.call(*args, **kwargs) { |doc| block.call(recording_objects(doc, asked)) }
     end
     asked
   end
