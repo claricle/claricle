@@ -12,8 +12,10 @@ RSpec.describe "Postsvg library layout" do # rubocop:disable RSpec/DescribeClass
   end
 
   it "defines Coverage once, under Claricle::Postsvg" do
-    definitions = Dir.glob("**/coverage.rb", base: lib)
+    definitions = Dir.glob("claricle/postsvg/**/coverage.rb", base: lib)
 
     expect(definitions).to eq(["claricle/postsvg/coverage.rb"])
+    expect(Claricle::Postsvg::Coverage).to be_a(Module)
+    expect(Claricle::Emfsvg::Coverage).not_to equal(Claricle::Postsvg::Coverage)
   end
 end
