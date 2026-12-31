@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.8
+
+- `Claricle.detect` recognises DIB bytes (BITMAPCOREHEADER/BITMAPINFOHEADER
+  V1-V5 and the OS/2 2.x 64-byte header), so the hub-only DIB format works
+  from paths and bytes (`png` <-> `dib`, `dib` -> `qr`).
+- EPS is reachable as a target from the hub lane: `cgm`/`pdf`/`qr` -> `eps`
+  projects to PostScript through the hub and finishes through the Ruby
+  PS -> EPS handler, making the advertised matrix symmetric wherever the hub
+  has a `ps` target.
+- The SVG structural scan classifies BOM-prefixed sources whose declared
+  encoding cannot decode them as `svg.encoding_unusable` on every Ruby
+  version (identical on 3.3-4.1) instead of depending on REXML's error class.
+
 ## 0.3.7
 
 - `Claricle::Postsvg` carries the eikogram-postsvg 0.3.4 feature set: colour
