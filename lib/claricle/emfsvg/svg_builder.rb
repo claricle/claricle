@@ -7,6 +7,11 @@ module Claricle
     #   - self-closing elements use `/>` (no leading space)
     #   - callers control newlines explicitly via `rawln` / `newline`
     class SvgBuilder
+      # Characters XML 1.0 forbids, matched on raw bytes so invalid or binary
+      # strings never raise: C0 controls other than tab/LF/CR, UTF-8 encoded
+      # surrogates (U+D800..U+DFFF), and U+FFFE / U+FFFF.
+      ILLEGAL_XML_BYTES = /[\x00-\x08\x0B\x0C\x0E-\x1F]|\xED[\xA0-\xBF][\x80-\xBF]|\xEF\xBF[\xBE\xBF]/n
+
       def initialize(max_output_bytes: Renderer::MAX_OUTPUT_BYTES)
         @max_output_bytes = max_output_bytes
         @out = (+"").force_encoding("ASCII-8BIT")
@@ -31,6 +36,7 @@ module Claricle
       # Compatibility exception: libemf2svg writes literal ]]> inside CDATA.
       # Split only that delimiter so the XML remains valid and the text survives.
       def cdata(content)
+        content = strip_illegal(content)
         additional_bytes = content.bytesize + 12 # Opening and closing delimiters.
         check_budget(additional_bytes)
         # A block scan counts delimiters without retaining an array of matches.
@@ -104,6 +110,7 @@ module Claricle
       end
 
       def escape_attr(value)
+        value = strip_illegal(value)
         check_escaped_budget(value, attribute: true)
         value.gsub("&", "&amp;")
              .gsub("<", "&lt;")
@@ -112,8 +119,16 @@ module Claricle
       end
 
       def escape_text(value)
+        value = strip_illegal(value)
         check_escaped_budget(value)
         value.gsub("&", "&amp;").gsub("<", "&lt;").gsub(">", "&gt;")
+      end
+
+      def strip_illegal(value)
+        bytes = value.b
+        return value unless bytes.match?(ILLEGAL_XML_BYTES)
+
+        bytes.gsub(ILLEGAL_XML_BYTES, "").force_encoding(value.encoding)
       end
     end
   end

@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" height="528" version="1.1" width="473">
+<g transform="translate(0 0)">
+<path d="M 1 1 L 1 517" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 1 517 L 473 517" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 473 517 L 473 1" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 473 1 L 1 1" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 1 21 L 209 21 L 222 7 L 222 1 L 1 1 L 1 21 Z" fill="#FFFFFF" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<text fill="#000000" font-family="Carlito" font-size="10" font-weight="700" style="white-space:pre" text-anchor="start" x="6" y="13">class Fig: Components of RS using Zonal Identifiers</text>
+<rect fill="#FFFFFF" height="51" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1" width="255" x="104" y="36"/>
+<text fill="#000000" font-family="Calibri" font-size="10" font-weight="400" style="white-space:pre" text-anchor="start" x="209" y="50">«interface»</text>
+<text fill="#000000" font-family="Calibri" font-size="10" font-style="italic" font-weight="700" style="white-space:pre" text-anchor="start" x="183" y="63">RSUsingZonalIdentifiers</text>
+<rect fill="#FFFFFF" height="58" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1" width="179" x="104" y="172"/>
+<text fill="#000000" font-family="Calibri" font-size="10" font-weight="400" style="white-space:pre" text-anchor="start" x="171" y="186">«interface»</text>
+<text fill="#000000" font-family="Calibri" font-size="10" font-style="italic" font-weight="700" style="white-space:pre" text-anchor="start" x="174" y="199">ZoneClass</text>
+<path d="M 104 208 L 283 208" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<text fill="#000000" font-family="Calibri" font-size="10" font-weight="400" style="white-space:pre" text-anchor="start" x="109" y="221">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" font-weight="400" style="white-space:pre" text-anchor="start" x="126" y="221">refinementLevel: Integer</text>
+<rect fill="#FFFFFF" height="84" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1" width="255" x="104" y="315"/>
+<text fill="#000000" font-family="Calibri" font-size="10" font-weight="400" style="white-space:pre" text-anchor="start" x="209" y="329">«interface»</text>
+<text fill="#000000" font-family="Calibri" font-size="10" font-style="italic" font-weight="700" style="white-space:pre" text-anchor="start" x="222" y="342">Zone</text>
+<path d="M 104 351 L 359 351" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<text fill="#000000" font-family="Calibri" font-size="10" font-weight="400" style="white-space:pre" text-anchor="start" x="109" y="364">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" font-weight="400" style="white-space:pre" text-anchor="start" x="126" y="364">/extent: EX_Extent</text>
+<text fill="#000000" font-family="Calibri" font-size="10" font-weight="400" style="white-space:pre" text-anchor="start" x="109" y="377">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" font-weight="400" style="white-space:pre" text-anchor="start" x="126" y="377">identifier: ZonalIdentifier</text>
+<text fill="#000000" font-family="Calibri" font-size="10" font-weight="400" style="white-space:pre" text-anchor="start" x="109" y="390">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" font-weight="400" style="white-space:pre" text-anchor="start" x="126" y="390">representativePosition: DirectPosition [1..4] {ordered}</text>
+<rect fill="#FFFFFF" height="48" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1" width="255" x="104" y="445"/>
+<text fill="#000000" font-family="Calibri" font-size="10" font-weight="400" style="white-space:pre" text-anchor="start" x="207" y="459">«DataType»</text>
+<text fill="#000000" font-family="Calibri" font-size="10" font-style="italic" font-weight="700" style="white-space:pre" text-anchor="start" x="202" y="472">ZonalIdentifier</text>
+<path d="M 181 170 L 181 88" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 186 98 L 181 88 L 176 98 L 181 108 Z" fill="#000000" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 181 170 L 187 155" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 181 170 L 175 155" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 104 176 L 25 176" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 25 176 L 25 224" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 25 224 L 104 224" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 104 224 L 89 230" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 104 224 L 89 218" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 104 176 L 89 170" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 104 176 L 89 182" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 314 313 L 314 88" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 319 98 L 314 88 L 309 98 L 314 108 Z" fill="#FFFFFF" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 314 313 L 320 298" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 314 313 L 308 298" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 179 313 L 179 231" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 184 241 L 179 231 L 174 241 L 179 251 Z" fill="#000000" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 179 313 L 185 298" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 179 313 L 173 298" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 360 384 L 449 384" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 449 384 L 449 335" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 449 335 L 360 335" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 360 335 L 375 329" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 360 335 L 375 341" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 360 384 L 375 390" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 360 384 L 375 378" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="380" y="394">+parentOf</text>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="380" y="407">0..*</text>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="375" y="362">ZoneHierarchy</text>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="380" y="318">+childOf</text>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="380" y="331">0..*</text>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="255" y="306">+comprises</text>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="321" y="293">2..*</text>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="321" y="306">{ordered}</text>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="319" y="200">Comprises</text>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="236" y="103">+incorporatedIn</text>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="326" y="102">1</text>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="27" y="167">+childOf 1</text>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="34" y="202">TypeHierarchy</text>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="36" y="240">+parentOf 1</text>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="143" y="305">+zone</text>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="200" y="294">2..*</text>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="189" y="307">{ordered}</text>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="187" y="270">Comprises</text>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="140" y="245">+class</text>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="191" y="245">1</text>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="123" y="163">+comprises</text>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="190" y="150">1..*</text>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="190" y="163">{ordered}</text>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="191" y="131">Comprises</text>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="101" y="103">+incorporatedIn</text>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="193" y="102">1</text>
+</g>
+</svg>

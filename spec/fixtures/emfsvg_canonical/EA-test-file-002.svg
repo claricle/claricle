@@ -1,0 +1,785 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" height="703" version="1.1" width="680">
+<g transform="translate(0 0)">
+<path d="M 1 1 L 1 692" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 1 692 L 680 692" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 680 692 L 680 1" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 680 1 L 1 1" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 1 21 L 227 21 L 240 7 L 240 1 L 1 1 L 1 21 Z" fill="#FFFFFF" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<text fill="#000000" font-family="Carlito" font-size="10" font-weight="700" style="white-space:pre" text-anchor="start" x="6" y="13">class Fig: Components of Zone Geometry and Topology</text>
+<path d="M 245 608 L 245 649 L 381 649 L 381 620 L 369 608 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 369 608 L 369 620 L 381 620 Z" fill="#DCDCDC" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<text fill="#4E5B68" font-family="Carlito" font-size="10" font-style="italic" style="white-space:pre" text-anchor="start" x="250" y="631">KEY:</text>
+<rect fill="#FFFFFF" height="58" rx="6" ry="6" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="1" width="93" x="386" y="591"/>
+<rect fill="#FFFFFF" height="16" rx="5" ry="5" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1" width="16" x="397" y="622"/>
+<text fill="#003060" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="420" y="632">ISO 19170-1</text>
+<text fill="#003060" font-family="Carlito" font-size="16" font-weight="700" style="white-space:pre" text-anchor="start" x="431" y="611.4"> </text>
+<rect fill="#FFFFFF" height="58" rx="6" ry="6" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="1" width="104" x="276" y="591"/>
+<rect fill="#FFFFFF" height="16" rx="5" ry="5" stroke="#0000CD" stroke-linecap="round" stroke-linejoin="round" stroke-width="1" width="16" x="287" y="622"/>
+<text fill="#003060" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="310" y="632">ISO 19107 Ed 2</text>
+<text fill="#003060" font-family="Carlito" font-size="16" font-weight="700" style="white-space:pre" text-anchor="start" x="327" y="611.4"> </text>
+<rect fill="#BFC0C4" height="74" rx="5" ry="5" stroke="#BFC0C4" stroke-width="1px" width="106" x="198" y="386"/>
+<rect fill="#FDFAF7" height="74" rx="5" ry="5" stroke="#5A5A5A" stroke-linecap="round" stroke-linejoin="round" stroke-width="1" width="106" x="195" y="383"/>
+<rect fill="none" height="74" rx="5" ry="5" stroke="#5A5A5A" stroke-linecap="round" stroke-linejoin="round" stroke-width="1" width="106" x="195" y="383"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<rect fill="none" height="74" stroke="#5A5A5A" stroke-linecap="round" stroke-linejoin="round" stroke-width="1" width="106" x="195" y="383"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="226" y="394">«interface»</text>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" font-style="italic" font-weight="700" style="white-space:pre" text-anchor="start" x="207" y="407">Temporal Geometry</text>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" font-style="italic" font-weight="700" style="white-space:pre" text-anchor="start" x="218" y="420">and Topology::</text>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" font-style="italic" font-weight="700" style="white-space:pre" text-anchor="start" x="210" y="433">TemporalTopology</text>
+<rect fill="#BDBEC3" height="44" rx="5" ry="5" stroke="#BDBEC3" stroke-width="1px" width="106" x="28" y="265"/>
+<rect fill="#FFFFFF" height="44" rx="5" ry="5" stroke="#0000CD" stroke-linecap="round" stroke-linejoin="round" stroke-width="1" width="106" x="25" y="262"/>
+<rect fill="none" height="44" rx="5" ry="5" stroke="#0000CD" stroke-linecap="round" stroke-linejoin="round" stroke-width="1" width="106" x="25" y="262"/>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<rect fill="none" height="44" stroke="#0000CD" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" width="106" x="25" y="262"/>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="56" y="276">«interface»</text>
+<text fill="#000000" font-family="Carlito" font-size="10" font-weight="700" style="white-space:pre" text-anchor="start" x="34" y="289">Geometry::Geometry</text>
+<rect fill="#BFC0C4" height="44" rx="5" ry="5" stroke="#BFC0C4" stroke-width="1px" width="106" x="28" y="386"/>
+<rect fill="#F1ECFA" height="44" rx="5" ry="5" stroke="#0000CD" stroke-linecap="round" stroke-linejoin="round" stroke-width="1" width="106" x="25" y="383"/>
+<rect fill="none" height="44" rx="5" ry="5" stroke="#0000CD" stroke-linecap="round" stroke-linejoin="round" stroke-width="1" width="106" x="25" y="383"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<rect fill="none" height="44" stroke="#0000CD" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" width="106" x="25" y="383"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="56" y="394">«interface»</text>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" font-weight="700" style="white-space:pre" text-anchor="start" x="38" y="407">Topology::Topology</text>
+<rect fill="#BBBDC2" height="86" rx="5" ry="5" stroke="#BBBDC2" stroke-width="1px" width="273" x="29" y="134"/>
+<rect fill="#FDFAF7" height="86" rx="5" ry="5" stroke="#5A5A5A" stroke-linecap="round" stroke-linejoin="round" stroke-width="1" width="273" x="26" y="131"/>
+<rect fill="none" height="86" rx="5" ry="5" stroke="#5A5A5A" stroke-linecap="round" stroke-linejoin="round" stroke-width="1" width="273" x="26" y="131"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<rect fill="none" height="86" stroke="#5A5A5A" stroke-linecap="round" stroke-linejoin="round" stroke-width="1" width="273" x="26" y="131"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="140" y="142">«interface»</text>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" font-style="italic" font-weight="700" style="white-space:pre" text-anchor="start" x="119" y="155">ZoneSimpleGeometry</text>
+<rect fill="#BBBDC2" height="86" rx="5" ry="5" stroke="#BBBDC2" stroke-width="1px" width="224" x="434" y="134"/>
+<rect fill="#FDFAF7" height="86" rx="5" ry="5" stroke="#5A5A5A" stroke-linecap="round" stroke-linejoin="round" stroke-width="1" width="224" x="431" y="131"/>
+<rect fill="none" height="86" rx="5" ry="5" stroke="#5A5A5A" stroke-linecap="round" stroke-linejoin="round" stroke-width="1" width="224" x="431" y="131"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<rect fill="none" height="86" stroke="#5A5A5A" stroke-linecap="round" stroke-linejoin="round" stroke-width="1" width="224" x="431" y="131"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="521" y="142">«interface»</text>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" font-style="italic" font-weight="700" style="white-space:pre" text-anchor="start" x="491" y="155">ZoneCompoundGeometry</text>
+<path d="M 431 164 L 655 164" fill="none" stroke="#5A5A5A" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" font-style="italic" style="white-space:pre" text-anchor="start" x="522" y="177">constraints</text>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="436" y="190">{count(Geometry)=count(TemporalGeometry)=1}</text>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="436" y="203">{self.dimension=dimension(Geometry)+1}</text>
+<rect fill="#B9BBC1" height="34" rx="5" ry="5" stroke="#B9BBC1" stroke-width="1px" width="224" x="255" y="39"/>
+<rect fill="#FDFAF7" height="34" rx="5" ry="5" stroke="#5A5A5A" stroke-linecap="round" stroke-linejoin="round" stroke-width="1" width="224" x="252" y="36"/>
+<rect fill="none" height="34" rx="5" ry="5" stroke="#5A5A5A" stroke-linecap="round" stroke-linejoin="round" stroke-width="1" width="224" x="252" y="36"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<rect fill="none" height="34" stroke="#5A5A5A" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" width="224" x="252" y="36"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="342" y="47">«interface»</text>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" font-style="italic" font-weight="700" style="white-space:pre" text-anchor="start" x="334" y="60">ZoneGeometry</text>
+<rect fill="#BDBEC3" height="74" rx="5" ry="5" stroke="#BDBEC3" stroke-width="1px" width="106" x="199" y="265"/>
+<rect fill="#FDFAF7" height="74" rx="5" ry="5" stroke="#5A5A5A" stroke-linecap="round" stroke-linejoin="round" stroke-width="1" width="106" x="196" y="262"/>
+<rect fill="none" height="74" rx="5" ry="5" stroke="#5A5A5A" stroke-linecap="round" stroke-linejoin="round" stroke-width="1" width="106" x="196" y="262"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<rect fill="none" height="74" stroke="#5A5A5A" stroke-linecap="round" stroke-linejoin="round" stroke-width="1" width="106" x="196" y="262"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="227" y="273">«interface»</text>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" font-style="italic" font-weight="700" style="white-space:pre" text-anchor="start" x="208" y="286">Temporal Geometry</text>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" font-style="italic" font-weight="700" style="white-space:pre" text-anchor="start" x="219" y="299">and Topology::</text>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" font-style="italic" font-weight="700" style="white-space:pre" text-anchor="start" x="209" y="312">TemporalGeometry</text>
+<rect fill="#C0C1C5" height="35" rx="5" ry="5" stroke="#C0C1C5" stroke-width="1px" width="224" x="434" y="471"/>
+<rect fill="#FDFAF7" height="35" rx="5" ry="5" stroke="#5A5A5A" stroke-linecap="round" stroke-linejoin="round" stroke-width="1" width="224" x="431" y="468"/>
+<rect fill="none" height="35" rx="5" ry="5" stroke="#5A5A5A" stroke-linecap="round" stroke-linejoin="round" stroke-width="1" width="224" x="431" y="468"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<rect fill="none" height="35" stroke="#5A5A5A" stroke-linecap="round" stroke-linejoin="round" stroke-width="1" width="224" x="431" y="468"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="521" y="479">«interface»</text>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" font-style="italic" font-weight="700" style="white-space:pre" text-anchor="start" x="493" y="492">ZoneCompoundTopology</text>
+<rect fill="#C0C1C5" height="35" rx="5" ry="5" stroke="#C0C1C5" stroke-width="1px" width="273" x="29" y="470"/>
+<rect fill="#FDFAF7" height="35" rx="5" ry="5" stroke="#5A5A5A" stroke-linecap="round" stroke-linejoin="round" stroke-width="1" width="273" x="26" y="467"/>
+<rect fill="none" height="35" rx="5" ry="5" stroke="#5A5A5A" stroke-linecap="round" stroke-linejoin="round" stroke-width="1" width="273" x="26" y="467"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<rect fill="none" height="35" stroke="#5A5A5A" stroke-linecap="round" stroke-linejoin="round" stroke-width="1" width="273" x="26" y="467"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="140" y="478">«interface»</text>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" font-style="italic" font-weight="700" style="white-space:pre" text-anchor="start" x="121" y="491">ZoneSimpleTopology</text>
+<rect fill="#C2C3C5" height="34" rx="5" ry="5" stroke="#C2C3C5" stroke-width="1px" width="224" x="255" y="562"/>
+<rect fill="#FDFAF7" height="34" rx="5" ry="5" stroke="#5A5A5A" stroke-linecap="round" stroke-linejoin="round" stroke-width="1" width="224" x="252" y="559"/>
+<rect fill="none" height="34" rx="5" ry="5" stroke="#5A5A5A" stroke-linecap="round" stroke-linejoin="round" stroke-width="1" width="224" x="252" y="559"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="5" y="29"/>
+<rect fill="none" height="34" stroke="#5A5A5A" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" width="224" x="252" y="559"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="342" y="570">«interface»</text>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" font-style="italic" font-weight="700" style="white-space:pre" text-anchor="start" x="336" y="583">ZoneTopology</text>
+<path d="M 78 381 L 78 307" fill="none" stroke="#696969" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 164 502 L 164 528" fill="none" stroke="#696969" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 164 528 L 359 528" fill="none" stroke="#696969" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 359 528 L 359 558" fill="none" stroke="#696969" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 353 542 L 365 542 L 359 558 Z" fill="#F7DDB4" stroke="#696969" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 543 467 L 543 217" fill="none" stroke="#696969" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 545 503 L 545 528" fill="none" stroke="#696969" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 545 528 L 359 528" fill="none" stroke="#696969" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 196 293 L 133 287" fill="none" stroke="#696969" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 149 283 L 148 294 L 133 287 Z" fill="#F7DDB4" stroke="#696969" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 246 261 L 246 217" fill="none" stroke="#696969" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 252 233 L 240 233 L 246 217 Z" fill="#F7DDB4" stroke="#696969" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 545 130 L 545 105" fill="none" stroke="#696969" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 545 105 L 358 105" fill="none" stroke="#696969" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 358 105 L 358 70" fill="none" stroke="#696969" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 364 86 L 352 86 L 358 70 Z" fill="#F7DDB4" stroke="#696969" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 300 484 L 431 484" fill="none" stroke="#696969" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 421 489 L 431 484 L 421 479 L 411 484 Z" fill="#F7DDB4" stroke="#696969" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 300 484 L 315 490" fill="none" stroke="#696969" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 300 484 L 315 478" fill="none" stroke="#696969" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 163 130 L 163 105" fill="none" stroke="#696969" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 163 105 L 358 105" fill="none" stroke="#696969" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 82 428 L 82 466" fill="none" stroke="#696969" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 76 450 L 88 450 L 82 466 Z" fill="#F7DDB4" stroke="#696969" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 79 260 L 79 217" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 85 233 L 73 233 L 79 217 Z" fill="#F7DDB4" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 195 414 L 133 408" fill="none" stroke="#696969" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 150 404 L 148 416 L 133 408 Z" fill="#F7DDB4" stroke="#696969" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 248 382 L 248 336" fill="none" stroke="#696969" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 247 457 L 247 466" fill="none" stroke="#696969" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 241 450 L 253 450 L 247 466 Z" fill="#F7DDB4" stroke="#696969" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 300 173 L 431 173" fill="none" stroke="#696969" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 421 178 L 431 173 L 421 168 L 411 173 Z" fill="#F7DDB4" stroke="#696969" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 300 173 L 315 179" fill="none" stroke="#696969" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 300 173 L 315 167" fill="none" stroke="#696969" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="303" y="475">+componentPrimitive</text>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="303" y="498">2</text>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="303" y="511">{ordered}</text>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="423" y="498">1</text>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="494" y="459">+topology</text>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="553" y="459">0..1</text>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="424" y="347">Spatio-Temporal Realisation</text>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="491" y="231">+geometry</text>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="552" y="231">0..1</text>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="303" y="164">+componentPrimitive</text>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="306" y="189">2</text>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="306" y="202">{ordered}</text>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="419" y="190">1</text>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="201" y="374">+topology</text>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="255" y="374">0..1</text>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="262" y="365">Temporal Realization</text>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="200" y="351">+geometry</text>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="253" y="351">0..1</text>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="34" y="321">+location</text>
+<text fill="#3C3C3C" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="90" y="321">0..1</text>
+</g>
+</svg>

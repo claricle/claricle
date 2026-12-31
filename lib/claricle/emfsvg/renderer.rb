@@ -55,13 +55,15 @@ module Claricle
         @dc = DeviceContext.new
         @object_table = ObjectTable.new
         @transform_stack = TransformStack.new
-        BsdRand.reset
+        @clip_id_generator = BsdRand.new
       end
 
       def call
         emit_xml_declaration
+        header_start = @builder.out.bytesize if @options.recorder
         emit_svg_open do
           emit_header_translate_group do
+            record_header_coverage(header_start) if header_start
             visit_records
           end
         end
@@ -176,6 +178,15 @@ module Claricle
         @builder.rawln("</g>")
       end
 
+      # The header is not walked by the visitor: the renderer handles it by
+      # opening the <svg> root and the header translate <g>. Count it as one
+      # handled record whose output is that opening markup.
+      def record_header_coverage(header_start)
+        out = @builder.out
+        output = out.byteslice(header_start, out.bytesize - header_start)
+        @options.recorder.record(@metafile.header.class, handled: true, output: output)
+      end
+
       def visit_records
         records = bounded_records
         path_actions, path_transforms = build_path_analysis(records)
@@ -185,7 +196,8 @@ module Claricle
           frame: Visitors::EmrVisitor::Frame.new(scaling: @scaling, ref_x: @ref_x, ref_y: @ref_y,
                                                  px_per_mm: @px_per_mm),
           path_actions: path_actions,
-          path_transforms: path_transforms
+          path_transforms: path_transforms,
+          clip_id_generator: @clip_id_generator
         )
         records.each_with_index do |record, idx|
           visitor.current_record_idx = idx

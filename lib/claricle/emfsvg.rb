@@ -38,10 +38,28 @@ module Claricle
     autoload :Native, "claricle/emfsvg/native"
     autoload :Runtime, "claricle/emfsvg/runtime"
     autoload :RuntimeSteps, "claricle/emfsvg/runtime_steps"
+    autoload :Coverage, "claricle/emfsvg/coverage"
+    autoload :Canonical, "claricle/emfsvg/canonical"
+    autoload :Visitors, "claricle/emfsvg/visitors"
 
     const_get(:Error)
 
     class << self
+      # The context of the calling Ractor: where CONTEXT state lives. Global
+      # read-only content -- the shipped element and handler tables, the
+      # encoding/colour tables, the record catalogues -- is shared with every
+      # Ractor through Ractor.make_shareable, not stored here. See
+      # {Claricle::Context}.
+      def context
+        Claricle.context
+      end
+
+      # Whether the caller runs in the main Ractor. Ractor.main? arrived in
+      # Ruby 3.4; Ractor.main is the 3.3-compatible spelling.
+      def main_ractor?
+        Ractor.current == Ractor.main
+      end
+
       # Render an Eikogram::Emf::Model::Metafile to an SVG string.
       #
       # Options:
@@ -49,13 +67,15 @@ module Claricle
       #   width:      override viewport width (default: from metafile header)
       #   height:     override viewport height
       #   verbose:    print record-by-record dispatch to STDERR (default: false)
+      #   canonical:  normalize the finished SVG with Canonical.call (default: false)
       #   emf_plus:   attempt to render EMF+ records instead of EMF fallback
       #               (default: false — EMF+ is structured-parsed by emf but
       #               not yet rendered)
       def to_svg(metafile, **options)
-        svg = Renderer.call(metafile, Options.new(**options))
+        requested = Options.new(**options)
+        svg = Renderer.call(metafile, requested)
         warn_skipped_records(metafile)
-        svg
+        requested.canonical ? Canonical.call(svg) : svg
       rescue Eikogram::Emf::Error => e
         reraise_upstream_error(e)
       end

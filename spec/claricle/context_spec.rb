@@ -33,7 +33,7 @@ RSpec.describe "the Context architecture" do
     Claricle::Emfsvg::Svg::Parser.call(source)
     Claricle::Emfsvg::Svg::Elements::Stylable.paints("#123456", nil, nil, nil, nil, nil)
     Claricle::Postsvg::Translation::PsRenderer.register_default_handlers!
-    Claricle::Emfsvg::BsdRand.next
+    Claricle::Emfsvg::BsdRand.new
     Claricle.detect(File.binread(File.expand_path("../fixtures/detector/valid.png", __dir__)))
     # Ruby < 3.4 cannot autoload OR require inside a worker Ractor, so the
     # lazily loaded constants and delegates the hub API reaches are loaded
@@ -122,7 +122,7 @@ RSpec.describe "the Context architecture" do
     end
 
     it "shares the BSD rand sequence and the default handler tables" do
-      expect(Ractor.shareable?(Claricle::Emfsvg::BsdRand.values)).to be(true)
+      expect(Ractor.shareable?(Claricle::Emfsvg::BsdRand::VALUES)).to be(true)
       expect(Ractor.shareable?(Claricle::Emfsvg::Translation::EmfRenderer::DEFAULT_HANDLERS)).to be(true)
       expect(Ractor.shareable?(Claricle::Postsvg::Translation::PsRenderer::DEFAULT_HANDLERS)).to be(true)
     end
@@ -231,20 +231,14 @@ RSpec.describe "the Context architecture" do
   end
 
   describe "context state" do
-    it "keeps the BSD rand cursor per Ractor" do
-      Claricle::Emfsvg::BsdRand.reset
-      Claricle::Emfsvg::BsdRand.next
-      first_two = Claricle::Emfsvg::BsdRand.values.first(2)
+    it "keeps the BSD rand cursor to each generator instance" do
+      first = Claricle::Emfsvg::BsdRand.new
+      second = Claricle::Emfsvg::BsdRand.new
+      first_two = first.values.first(2)
 
-      replayed = ractor_value(Ractor.new do
-        Claricle::Emfsvg::BsdRand.reset
-        [Claricle::Emfsvg::BsdRand.next, Claricle::Emfsvg::BsdRand.next]
-      end)
-
-      # The worker replayed the sequence from its own start; the main Ractor's
-      # cursor is where this Ractor left it.
-      expect(replayed).to eq(first_two)
-      expect(Claricle::Emfsvg::BsdRand.next).to eq(first_two.last)
+      expect(first.next).to eq(first_two.first)
+      expect(second.next).to eq(first_two.first)
+      expect(first.next).to eq(first_two.last)
     end
 
     it "keeps the paint cache per Ractor" do
