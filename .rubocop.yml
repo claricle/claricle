@@ -17,6 +17,7 @@ AllCops:
     - 'spec/claricle/emfsvg/**/*'
     - 'spec/claricle/postsvg_spec.rb'
     - 'spec/claricle/postsvg/**/*'
+    - 'scripts/support/font_qualification.rb'
     - 'spec/support/fuzz/**/*'
     - 'spec/support/round_trip/**/*'
     - 'spec/support/postsvg_fuzz.rb'

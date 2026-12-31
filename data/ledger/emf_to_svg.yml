@@ -1,0 +1,488 @@
+---
+# Keys are class names relative to Eikogram::Emf::Emr::Binary::Records.
+# Scope: the Ruby renderer in lib/eikogram/emfsvg/visitors/emr_visitor.rb.
+# See docs/compatibility_matrix.adoc for the separate byte parity contract.
+# Targets include effects on later drawing records. Lossless refers to the
+# represented drawing operation, with the renderer's shared coordinate mapping.
+AbortPath:
+  target: "path"
+  status: approximated
+  note: "Clears path collection state without removing already emitted path bytes."
+AlphaBlend:
+  target: "image"
+  status: approximated
+  note: "Positions the embedded bitmap from bounds without applying the blend operation."
+AngleArc:
+  target: "path d"
+  status: approximated
+  note: "Converts the angular sweep to an SVG arc."
+Arc:
+  target: "path d"
+  status: approximated
+  note: "Projects the EMF endpoints onto the ellipse and serializes an SVG arc."
+ArcTo:
+  target: "path d"
+  status: approximated
+  note: "Projects the EMF endpoints onto the ellipse and serializes an SVG arc."
+BeginPath:
+  target: "path d"
+  status: lossless
+  note: "Starts collecting path commands."
+BitBlt:
+  target: "image or path"
+  status: approximated
+  note: "Embeds a bitmap or draws a solid brush rectangle for supported operations."
+Chord:
+  target: "path d"
+  status: approximated
+  note: "Projects the EMF endpoints onto the ellipse and serializes an SVG arc."
+CloseFigure:
+  target: "path d"
+  status: lossless
+  note: "Closes the current figure with Z."
+ColorCorrectPalette:
+  target: "none"
+  status: dropped
+  note: "Palette operations have no SVG form in this renderer."
+ColorMatchToTargetW:
+  target: "none"
+  status: dropped
+  note: "The renderer does not apply this color management operation."
+Comment:
+  target: "image href, rect attributes or stroke-width"
+  status: approximated
+  note: |-
+    Reads recognized drawing hints for the next record and omits other comment payloads.
+    EMF+ brush objects inside Comment (see docs/color_policy.adoc):
+    SolidBrush: dropped (no fill or fill-opacity).
+    HatchBrush: dropped (no pattern).
+    LinearGradientBrush: dropped (no linearGradient).
+    PathGradientBrush: dropped (no radialGradient).
+CreateBrushIndirect:
+  target: "fill"
+  status: approximated
+  note: "Registers brush state with limited pattern and hatch handling."
+CreateColorspace:
+  target: "none"
+  status: dropped
+  note: "The renderer does not apply this color management operation."
+CreateColorspaceW:
+  target: "none"
+  status: dropped
+  note: "The renderer does not apply this color management operation."
+CreateDibPatternBrushPt:
+  target: "pattern"
+  status: approximated
+  note: "Registers bitmap brush data as an SVG image pattern."
+CreateFontIndirectW:
+  target: "text style"
+  status: approximated
+  note: "Maps selected logical font fields into SVG text styling."
+CreateMonoBrush:
+  target: "pattern"
+  status: approximated
+  note: "Registers bitmap brush data as an SVG image pattern."
+CreatePalette:
+  target: "none"
+  status: dropped
+  note: "Palette operations have no SVG form in this renderer."
+CreatePen:
+  target: "stroke"
+  status: approximated
+  note: "Maps supported pen widths, colors and styles to stroke attributes."
+DeleteColorspace:
+  target: "none"
+  status: dropped
+  note: "The renderer does not apply this color management operation."
+DeleteObject:
+  target: "none"
+  status: lossless
+  note: "Releases a handle from the object table and has no standalone SVG form."
+DrawEscape:
+  target: "none"
+  status: dropped
+  note: "Device escape commands are ignored."
+Ellipse:
+  target: "ellipse"
+  status: lossless
+  note: "Maps the bounding rectangle to center and radii."
+EndPath:
+  target: "path"
+  status: lossless
+  note: "Finalizes the path using the analyzed drawing action."
+Eof:
+  target: "none"
+  status: dropped
+  note: "End-of-file marker with nothing to draw."
+ExcludeClipRect:
+  target: "clipPath"
+  status: approximated
+  note: "Replaces the clip with the rectangle instead of subtracting it."
+ExtCreatePen:
+  target: "stroke"
+  status: approximated
+  note: "Maps supported pen widths, colors and styles to stroke attributes."
+ExtEscape:
+  target: "none"
+  status: dropped
+  note: "Device escape commands are ignored."
+ExtFloodFill:
+  target: "none"
+  status: dropped
+  note: "The Ruby EMR visitor has no handler for this record."
+ExtSelectClipRgn:
+  target: "clipPath"
+  status: approximated
+  note: "Resets the clip or represents region data by its bounds."
+ExtTextOutA:
+  target: "text"
+  status: approximated
+  note: "Decodes narrow text and maps supported positioning and styling."
+ExtTextOutW:
+  target: "text"
+  status: approximated
+  note: "Decodes Unicode text and maps supported positioning and styling with font-dependent glyph lookup."
+FillPath:
+  target: "path"
+  status: lossless
+  note: "Applies the requested paint operation to the collected path."
+FillRgn:
+  target: "none"
+  status: dropped
+  note: "FLAG_IGNORED in libemf2svg."
+FlattenPath:
+  target: "none"
+  status: dropped
+  note: "The Ruby EMR visitor has no handler for this record."
+ForceUfiMapping:
+  target: "none"
+  status: dropped
+  note: "The font mapper does not use this record."
+FrameRgn:
+  target: "none"
+  status: dropped
+  note: "FLAG_IGNORED in libemf2svg."
+GlsBoundedRecord:
+  target: "none"
+  status: dropped
+  note: "The renderer does not replay OpenGL or pixel format commands."
+GlsRecord:
+  target: "none"
+  status: dropped
+  note: "The renderer does not replay OpenGL or pixel format commands."
+GradientFill:
+  target: "none"
+  status: dropped
+  note: "FLAG_IGNORED in libemf2svg."
+IntersectClipRect:
+  target: "clipPath"
+  status: approximated
+  note: "Replaces the clip with the rectangle instead of intersecting it."
+InvertRgn:
+  target: "none"
+  status: dropped
+  note: "FLAG_IGNORED in libemf2svg."
+LineTo:
+  target: "path d"
+  status: lossless
+  note: "Draws a segment from the current position and advances it."
+MaskBlt:
+  target: "none"
+  status: dropped
+  note: "The Ruby EMR visitor has no handler for this record."
+ModifyWorldTransform:
+  target: "g transform"
+  status: approximated
+  note: "Serializes the composed transform with rounded coefficients and mapped translation."
+MoveToEx:
+  target: "path d"
+  status: lossless
+  note: "Updates the current point and emits a move inside a path."
+NamedEscape:
+  target: "none"
+  status: dropped
+  note: "Device escape commands are ignored."
+OffsetClipRgn:
+  target: "clipPath"
+  status: approximated
+  note: "Translates rectangular clips but re-emits path clips without moving their path data."
+PaintRgn:
+  target: "none"
+  status: dropped
+  note: "FLAG_IGNORED in libemf2svg."
+Pie:
+  target: "path d"
+  status: approximated
+  note: "Projects the EMF endpoints onto the ellipse and serializes an SVG arc."
+PixelFormat:
+  target: "none"
+  status: dropped
+  note: "The renderer does not replay OpenGL or pixel format commands."
+PlgBlt:
+  target: "none"
+  status: dropped
+  note: "The Ruby EMR visitor has no handler for this record."
+PolyBezier:
+  target: "path d"
+  status: lossless
+  note: "Maps control points to cubic curve commands."
+PolyBezier16:
+  target: "path d"
+  status: lossless
+  note: "Maps control points to cubic curve commands."
+PolyBezierTo:
+  target: "path d"
+  status: lossless
+  note: "Maps control points to cubic curve commands."
+PolyBezierTo16:
+  target: "path d"
+  status: lossless
+  note: "Maps control points to cubic curve commands."
+PolyDraw:
+  target: "path d"
+  status: lossless
+  note: "Maps point types to move, line, cubic and close commands."
+PolyDraw16:
+  target: "path d"
+  status: lossless
+  note: "Maps point types to move, line, cubic and close commands."
+PolyPolygon:
+  target: "path d"
+  status: lossless
+  note: "Maps the vertices to closed subpaths."
+PolyPolygon16:
+  target: "path d"
+  status: lossless
+  note: "Maps the vertices to closed subpaths."
+PolyPolyline:
+  target: "path d"
+  status: lossless
+  note: "Maps vertices to line commands in open paths."
+PolyPolyline16:
+  target: "path d"
+  status: lossless
+  note: "Maps vertices to line commands in open paths."
+PolyTextOutA:
+  target: "none"
+  status: dropped
+  note: "The multiple-string text handler does not render any strings."
+PolyTextOutW:
+  target: "none"
+  status: dropped
+  note: "The multiple-string text handler does not render any strings."
+Polygon:
+  target: "path d"
+  status: lossless
+  note: "Maps the vertices to closed subpaths."
+Polygon16:
+  target: "path d"
+  status: lossless
+  note: "Maps the vertices to closed subpaths."
+Polyline:
+  target: "path d"
+  status: lossless
+  note: "Maps vertices to line commands in open paths."
+Polyline16:
+  target: "path d"
+  status: lossless
+  note: "Maps vertices to line commands in open paths."
+PolylineTo:
+  target: "path d"
+  status: lossless
+  note: "Maps vertices to line commands in open paths."
+PolylineTo16:
+  target: "path d"
+  status: lossless
+  note: "Maps vertices to line commands in open paths."
+Raw:
+  target: "none"
+  status: dropped
+  note: "The parser can preserve unknown payloads but the Ruby visitor does not render them."
+RealizePalette:
+  target: "none"
+  status: dropped
+  note: "Palette operations have no SVG form in this renderer."
+Rectangle:
+  target: "rect"
+  status: lossless
+  note: "Maps the bounds to rectangle geometry."
+ResizePalette:
+  target: "none"
+  status: dropped
+  note: "Palette operations have no SVG form in this renderer."
+RestoreDc:
+  target: "SVG drawing attributes"
+  status: approximated
+  note: "Restores the saved drawing context without re-emitting the transform group."
+RoundRect:
+  target: "rect"
+  status: lossless
+  note: "Maps the bounds and corner diameters to rectangle geometry and corner radii."
+SaveDc:
+  target: "none"
+  status: lossless
+  note: "Saves drawing state for later restoration without emitting an element."
+ScaleViewportExtEx:
+  target: "none"
+  status: dropped
+  note: "The handler does not apply the extent scaling."
+ScaleWindowExtEx:
+  target: "none"
+  status: dropped
+  note: "The handler does not apply the extent scaling."
+SelectClipPath:
+  target: "clipPath"
+  status: approximated
+  note: "Uses the last captured path as the replacement clip."
+SelectObject:
+  target: "fill, stroke or text style"
+  status: approximated
+  note: "Selects supported pen, brush and font objects."
+SelectPalette:
+  target: "none"
+  status: dropped
+  note: "Palette operations have no SVG form in this renderer."
+SetArcDirection:
+  target: "path d"
+  status: lossless
+  note: "Sets the sweep direction for later arc geometry."
+SetBkColor:
+  target: "fill"
+  status: lossless
+  note: "Sets the RGB background color for subsequent opaque backgrounds."
+SetBkMode:
+  target: "fill"
+  status: lossless
+  note: "Determines whether subsequent backgrounds are opaque."
+SetBrushOrgEx:
+  target: "none"
+  status: dropped
+  note: "The brush origin is stored but is not applied to SVG fills."
+SetColorAdjustment:
+  target: "none"
+  status: dropped
+  note: "The Ruby EMR visitor has no handler for this record."
+SetColorspace:
+  target: "none"
+  status: dropped
+  note: "The renderer does not apply this color management operation."
+SetDibitsToDevice:
+  target: "none"
+  status: dropped
+  note: "The Ruby EMR visitor has no handler for this record."
+SetIcmMode:
+  target: "none"
+  status: dropped
+  note: "The renderer does not apply this color management operation."
+SetIcmProfileA:
+  target: "none"
+  status: dropped
+  note: "The renderer does not apply this color management operation."
+SetIcmProfileW:
+  target: "none"
+  status: dropped
+  note: "The renderer does not apply this color management operation."
+SetLayout:
+  target: "none"
+  status: dropped
+  note: "Layout flags are stored but are not used to position output."
+SetLinkedUfis:
+  target: "none"
+  status: dropped
+  note: "The font mapper does not use this record."
+SetMapMode:
+  target: "SVG geometry attributes"
+  status: approximated
+  note: "Applies mode-specific scale and axis conventions during coordinate conversion."
+SetMapperFlags:
+  target: "none"
+  status: dropped
+  note: "The font mapper does not use this record."
+SetMetArgn:
+  target: "none"
+  status: dropped
+  note: "The meta-region handler leaves the clip unchanged."
+SetMiterLimit:
+  target: "stroke-miterlimit"
+  status: approximated
+  note: "Applies the limit to supported miter joins with renderer scaling."
+SetPaletteEntries:
+  target: "none"
+  status: dropped
+  note: "Palette operations have no SVG form in this renderer."
+SetPixelV:
+  target: "none"
+  status: dropped
+  note: "FLAG_IGNORED in libemf2svg."
+SetPolyFillMode:
+  target: "none"
+  status: dropped
+  note: "The stored mode is unused by the parity fill emitter."
+SetRop2:
+  target: "none"
+  status: dropped
+  note: "The SVG renderer does not apply binary raster operations."
+SetStretchBltMode:
+  target: "none"
+  status: dropped
+  note: "The stretch mode is stored but does not control SVG image sampling."
+SetTextAlign:
+  target: "text-anchor"
+  status: approximated
+  note: "Maps supported alignment flags to SVG anchoring and positioning."
+SetTextColor:
+  target: "fill"
+  status: lossless
+  note: "Sets the RGB fill for subsequent text."
+SetTextJustification:
+  target: "none"
+  status: dropped
+  note: "The renderer does not apply text justification."
+SetViewportExtEx:
+  target: "SVG geometry attributes"
+  status: approximated
+  note: "Uses the extents as scale ratios in the supported mapping modes."
+SetViewportOrgEx:
+  target: "SVG geometry attributes"
+  status: lossless
+  note: "Applies the origin in isotropic and anisotropic modes."
+SetWindowExtEx:
+  target: "SVG geometry attributes"
+  status: approximated
+  note: "Uses the extents as scale ratios in the supported mapping modes."
+SetWindowOrgEx:
+  target: "SVG geometry attributes"
+  status: lossless
+  note: "Applies the origin in isotropic and anisotropic modes."
+SetWorldTransform:
+  target: "g transform"
+  status: approximated
+  note: "Serializes the composed transform with rounded coefficients and mapped translation."
+SmallTextOut:
+  target: "text"
+  status: approximated
+  note: "Decodes compact text at its mapped destination with SVG font styling."
+StretchBlt:
+  target: "image"
+  status: approximated
+  note: "Embeds supported source bitmap data at mapped destination dimensions."
+StretchDIBits:
+  target: "image"
+  status: approximated
+  note: "Embeds supported source bitmap data at mapped destination dimensions."
+StrokeAndFillPath:
+  target: "path"
+  status: lossless
+  note: "Applies the requested paint operation to the collected path."
+StrokePath:
+  target: "path"
+  status: lossless
+  note: "Applies the requested paint operation to the collected path."
+TransparentBlt:
+  target: "image"
+  status: approximated
+  note: "Places the bitmap using bounds without applying the transparent color key."
+WidenPath:
+  target: "none"
+  status: dropped
+  note: "The Ruby EMR visitor has no handler for this record."

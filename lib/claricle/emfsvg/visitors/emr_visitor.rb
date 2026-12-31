@@ -138,7 +138,8 @@ module Claricle
         end
 
         def initialize(builder, dc, object_table, transform_stack, bounds, fix_y, options,
-                       frame: Frame.new, path_actions: {}, path_transforms: {})
+                       frame: Frame.new, path_actions: {}, path_transforms: {},
+                       clip_id_generator: BsdRand.new)
           @builder = builder
           @dc = dc
           @object_table = object_table
@@ -146,6 +147,7 @@ module Claricle
           @bounds = bounds
           @fix_y = fix_y
           @options = options
+          @clip_id_generator = clip_id_generator
           @scaling = frame.scaling
           @ref_x = frame.ref_x
           @ref_y = frame.ref_y
@@ -166,6 +168,7 @@ module Claricle
           @image_library = {}
           @next_image_id = 1
           @glyph_mapper = GlyphIndexMapper.new(font_provider: @options.font_provider)
+          @recorder = @options.recorder
         end
 
         attr_reader :current_x, :current_y, :open_groups
@@ -183,6 +186,7 @@ module Claricle
           @drawing_hint = pending_hint if pending_hint && pending_hint["record"] == DrawingHint.fingerprint(adapter)
           klass = RecordAccess.wire_class(adapter)
           method_name = HANDLERS[klass]
+          record_start = @builder.out.bytesize if @recorder
           if method_name
             send(method_name, RecordAccess.fields(adapter, klass))
           elsif @options.verbose
@@ -196,6 +200,7 @@ module Claricle
           warn "emfsvg: handler #{method_name} raised #{e.class}: #{e.message}"
         ensure
           @drawing_hint = nil
+          record_coverage(klass, method_name, record_start) if record_start
         end
 
         def flush_open_groups
@@ -1342,6 +1347,16 @@ module Claricle
 
         private
 
+        # Hand the recorder this record's class, whether a handler exists, and
+        # the SVG appended since `record_start`. Only called with a recorder.
+        def record_coverage(klass, method_name, record_start)
+          return if klass.nil?
+
+          out = @builder.out
+          @recorder.record(klass, handled: !method_name.nil?,
+                                  output: out.byteslice(record_start, out.bytesize - record_start))
+        end
+
         def parse_rgn_data_bounds(rgn_data)
           return nil if rgn_data.nil? || rgn_data.bytesize < 32
 
@@ -1378,7 +1393,7 @@ module Claricle
         def emit_clip_def(region)
           return if region.nil? || region.empty?
 
-          clip_id = BsdRand.next
+          clip_id = @clip_id_generator.next
           @builder.raw("<defs><clipPath id=\"clip-#{clip_id}\">")
           @builder.raw("<path d=\"")
           @builder.raw(clip_region_path_d(region))

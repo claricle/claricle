@@ -1,0 +1,147 @@
+= Canonical SVG serialization
+:toc:
+
+The Ruby renderer produces the same SVG bytes for the same EMF bytes,
+rendering options and font inputs. The following rules describe how
+`Claricle::Emfsvg::SvgBuilder`, `Claricle::Emfsvg::FormatHelpers` and the
+record handlers write those bytes.
+
+== Tied to libemf2svg parity
+
+The renderer follows `libemf2svg` byte conventions, including the space in
+`style ="white-space:pre;"`, the literal `translate(0.0000, 0.00 00)` in the
+Y-repair case and a space before `/>` on closed paths. Reformatting the XML
+can break parity even when the picture stays the same.
+
+== Fixed attribute order
+
+Each emitter chooses a fixed order. Optional attributes are omitted in place.
+The renderer does not sort attributes or reformat the finished XML.
+
+[cols="1,3"]
+|===
+| Element | Order
+
+| `<svg>`
+| `version`, `xmlns`, `xmlns:xlink`, `width`, `height`, then `xmlns:svg` only when the `svg` namespace option is set.
+
+| `<g>` (header)
+| `transform="translate(TX, TY)"`.
+
+| `<path>` (Polygon, Polygon16)
+| `clip-path` (when a clip is set), `d` ending in `Z`, stroke attributes, fill attributes, then the `fill="none"` and `stroke="none"` fallbacks, closed with `/>`.
+
+| `<path>` (Pie, Chord)
+| Same order as Polygon, but closed with ` />` (a space before the slash, as `endFormDraw` writes).
+
+| `<path>` (Polyline, Polyline16, PolylineTo, PolyBezier, PolyBezierTo, LineTo, Arc, ArcTo, AngleArc)
+| `clip-path` (when a clip is set), `d` without `Z`, stroke attributes, `fill="none"`, then `stroke="none"` only when no stroke was set. Every record here except Polyline and Polyline16 writes an extra space before `fill="none"`.
+
+| `<path>` (PolyPolygon, PolyPolygon16)
+| `clip-path` (when a clip is set), `d`, fill attributes, stroke attributes, then the fallbacks. Fill comes before stroke here, unlike Polygon.
+
+| `<path>` (PolyPolyline, PolyPolyline16)
+| `clip-path` (when a clip is set), `d`, stroke attributes, then an unconditional `fill="none"`. There is no `stroke="none"` fallback.
+
+| `<path>` (BeginPath ... EndPath, FillPath, StrokePath, StrokeAndFillPath)
+| `d` only, with no `clip-path`; then fill attributes (FillPath), stroke attributes (StrokePath), or fill then stroke (StrokeAndFillPath); then the fallbacks.
+
+| `<path>` (BitBlt with no source bitmap and a solid brush)
+| `style="fill:#rrggbb"`, then `d`. There is no `clip-path`, stroke or fallback attribute.
+
+| `<rect>`
+| `x`, `y`, `width`, `height`, then `rx` and `ry` for rounded corners, fill, stroke, `clip-path`, then the fallbacks.
+
+| `<ellipse>`
+| `cx`, `cy`, `rx`, `ry`, fill, stroke, `clip-path`, then the fallbacks.
+
+| Stroke attributes
+| `stroke`, `stroke-width`, `stroke-dasharray`, `stroke-linecap`, `stroke-linejoin`, `stroke-miterlimit`. A null pen with a non-null brush writes `stroke-width` before `stroke`.
+
+| `<text>`
+| `clip-path`, `font-family`, `fill`, `transform`, `font-style`, `style`, `text-decoration`, `font-weight`, `text-anchor`, `x`, `y`, `font-size`.
+
+| `<clipPath>`
+| `id="clip-N"`, containing one `<path d="...Z" />`.
+
+| `<image>` and `<pattern>` (brush patterns)
+| `id`, `x`, `y`, `width`, `height`, then `xlink:href` or `patternUnits`, with `preserveAspectRatio` last on the image.
+
+| `<use>` inside a brush pattern
+| `id`, `xlink:href`.
+
+| `<image>` (stretched bitmap)
+| `width`, `height`, `x`, `y`, `clip-path`, `xlink:href`.
+
+| `<image>` (bitmap emitted by `SvgBuilder#tag`)
+| `x`, `y`, `width`, `height`, `xlink:href`, `preserveAspectRatio`.
+|===
+
+`SvgBuilder#tag` writes attributes in the insertion order of the hash it is
+given and skips `nil` values. The builder strips XML 1.0 forbidden characters
+from attribute values, text and CDATA before escaping or splitting. Attributes
+escape `&`, `<`, `>` and `"`. Text escapes `&`, `<` and `>`. CDATA splits
+each `]]>` across adjacent sections. Raw fragments are appended verbatim.
+There is no automatic indentation or line wrapping.
+
+== Numeric format
+
+`FormatHelpers.fmt` uses the C `printf("%.4f")` convention for coordinates
+and dimensions. It writes four decimal places and rounds ties to even using
+the stored IEEE-754 value.
+
+* `459.04375` is stored as `459.04374999...`, so it prints `459.0437`, not `459.0438`.
+* A fast path covers values clearly away from a rounding tie. Ties, zero and very large values take the exact `BigDecimal` path. Both paths give the same bytes.
+* Negative values keep their sign. Integer division in the visitor uses `c_int_div`, which truncates toward zero as C does.
+
+=== Non-finite numbers are rejected
+
+`NaN` and infinities never reach the output. The exact path raises
+`Claricle::Emfsvg::RenderError` ("SVG number must be finite") instead of
+writing `NaN` or `Infinity`.
+
+== Identifiers
+
+=== Clip IDs
+
+Clip path IDs come from `BsdRand`, which replays BSD libc `rand()` with seed 1
+from a precomputed table (16807, 282475249, 1622650073, ...). Each conversion
+owns its own `BsdRand` instance, so the sequence starts at the first value for
+every conversion and concurrent conversions never share a cursor. The same
+input therefore always receives the same `clip-N` IDs.
+
+=== Image IDs
+
+Each conversion numbers brush images in first-use order starting at 1
+(`img-1`, `img-2`, ...). Identical DIBs share an ID. The image uses `img-N`,
+the pattern uses `img-N-ref` and its `<use>` element uses `img-N-ign`.
+
+== No time, host or path data
+
+The renderer adds no timestamp, generator comment, host name, user name or
+absolute file path. It embeds bitmap data as base64 data URLs. Text supplied
+by the document may itself contain dates or paths.
+
+== How determinism is checked
+
+Set `EMF_FIXTURE_ROOT` to the checkout pinned by the parity manifest; without
+it the corpus check fails. `EMFSVG_FONT_CONTRACT` is optional here: when it is
+set, the corpus is rendered with the qualified fonts, as CI does. See
+link:../spec/fixtures/README.adoc[fixture setup] for both inputs.
+For every corpus fixture, `spec/canonical_serialization_spec.rb` checks that
+
+* converting twice gives byte-identical SVG,
+* the SVG has no numeric date (`2026-12-28`, `2026/12/28`, with or without a time), clock time or month-name date, and
+* the SVG has no POSIX path (any `/` outside markup), Windows drive path (either slash), UNC path or `file:` URL.
+
+The renderer writes `/` only in tag delimiters, the SVG and XLink namespace
+URLs and base64 image data, so those are blanked first. `<text>` content is
+blanked too, because it is the document's own text. Only the base64 alphabet
+after a `data:image/png`, `jpeg` or `jpg` prefix is blanked, so anything else
+in the attribute is still scanned. The same patterns also run over the
+committed golden SVGs, so the scan works without the corpus.
+
+It also checks that SVG to EMF serializes twice to identical bytes for every
+SVG in `spec/fixtures/emfsvg_golden/`.
+
+`spec/golden_spec.rb` checks the bytes against the committed baselines.

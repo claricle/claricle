@@ -1,0 +1,75 @@
+= Colour mapping from EMF to SVG
+
+== Current Ruby renderer
+
+The renderer treats ordinary GDI `COLORREF` values as sRGB. It reads the
+bytes in red, green, blue, reserved order (`0x00BBGGRR`) and writes
+`#RRGGBB` for SVG fills, strokes and text. For example, `0x00563412`
+becomes `#123456`. The high byte is reserved. The renderer discards it
+and emits opaque paint. It applies no ICC profile or device colour
+conversion. Bitmap alpha is a separate concern.
+
+EMF+ brush objects travel inside `EMR_COMMENT`. The visitor reads drawing
+hints from some comments but drops all four EMF+ brushes below, even with
+`emf_plus: true`. The `Comment` entry in the
+link:../data/ledger/emf_to_svg.yml[EMF to SVG ledger] records these losses.
+The separate GDI `GradientFill` record is also dropped.
+
+== Target EMF+ fills
+
+Read EMF+ ARGB as straight `0xAARRGGBB`. Keep the sRGB channels at their
+original values and divide the alpha byte by 255. For example,
+`0x80123456` gives `fill="#123456"` and `fill-opacity` of about 0.502.
+Zero means transparent and 255 means opaque. Apply alpha once to each
+paint so a fill cannot dim the shape's stroke.
+
+[cols="2,1,4",options="header"]
+|===
+|Brush |Target fidelity |SVG mapping
+
+|SolidBrush
+|Lossless
+|Set `fill` and `fill-opacity` directly on the shape. An inline solid
+colour in a fill record follows the same rule.
+
+|HatchBrush
+|Approximated
+|Reference a repeating `<pattern>` with `patternUnits="userSpaceOnUse"`.
+Anchor the tile at the rendering origin. Paint the background rectangle
+first, then the foreground hatch marks, each with its own `fill-opacity`.
+Device pixel spacing and edge coverage can vary with SVG scaling.
+
+|LinearGradientBrush
+|Approximated
+|Reference a `<linearGradient>` with `gradientUnits="userSpaceOnUse"`.
+Use the brush rectangle's left and right edge midpoints and apply the
+brush matrix through `gradientTransform`. Preserve preset stop positions
+and colours. Sample blend curves into extra stops when necessary.
+
+|PathGradientBrush
+|Approximated
+|Use a `<radialGradient>` in user space for a circular or elliptical
+boundary with a uniform surround colour. Map the centre colour to the
+focus and the surround colour to the rim. For an arbitrary path or
+multiple surround colours, clip the radial approximation to the path
+and use the first surround colour. This loses variation along the rim.
+|===
+
+== Gradient stops, gamma and wrapping
+
+Write each stop's RGB as `stop-color` and its alpha fraction as
+`stop-opacity`. Keep the shape's `fill-opacity` at unity. Set
+`color-interpolation="sRGB"` on the gradient for ordinary interpolation.
+When the brush's gamma correction flag is set, use `color-interpolation="linearRGB"`
+to interpolate in linear light. Keep the stop colours encoded as sRGB
+in both cases. This approximates GDI+ gamma correction, which can differ
+from SVG in rounding and transfer function. For an opaque black-to-white
+ramp the expected midpoint is about `#808080` in sRGB and `#bcbcbc` in
+linear light.
+
+Map `WrapModeClamp` to `spreadMethod="pad"` and `WrapModeTile` to
+`spreadMethod="repeat"`. For a horizontal ramp, use `reflect` for
+`TileFlipX` and `TileFlipXY`, and `repeat` for `TileFlipY`. Apply this
+rule in brush space before the transform. SVG extends a gradient along
+one parameter, so independent two-axis flips of a path gradient can
+only be approximated.

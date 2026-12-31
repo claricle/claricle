@@ -1,0 +1,279 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" height="893" version="1.1" width="628">
+<g transform="translate(-13 -13)">
+<g transform="matrix(0.0625 0 0 0.0625 0 0)">
+<path d="M 240 240 L 240 14464 L 6304 14464 L 6304 240 L 240 240 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="1px"/>
+</g>
+<g transform="matrix(1 0 0 1 0 0)"/>
+<g transform="matrix(0.0625 0 0 0.0625 0 0)">
+<path d="M 240 14464 L 6304 14464 L 6304 240 L 240 240 Z" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/>
+</g>
+<g transform="matrix(1 0 0 1 0 0)">
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="174" y="30">«FeatureType»</text>
+<text fill="#000000" font-family="Calibri" font-size="10" font-weight="700" style="white-space:pre" text-anchor="start" x="185" y="43">Veglenke</text>
+</g>
+<g transform="matrix(0.0625 0 0 0.0625 0 0)">
+<path d="M 240 832 L 6288 832" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/>
+</g>
+<g transform="matrix(1 0 0 1 0 0)">
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="20" y="65">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="37" y="65">veglenkeid: Integer</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="20" y="78">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="37" y="78">kjoreretning: Kjoreretning</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="20" y="91">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="37" y="91">feltoversikt: CharacterString [0..1]</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="27" y="108">«Klassifisering»</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="20" y="121">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="37" y="121">typeveg: TypeVeg</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="20" y="134">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="37" y="134">funksjonellvegklasse: Vegklasse</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="20" y="147">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="37" y="147">motorvegtype: Motorvegtype [0..1]</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="20" y="160">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="37" y="160">klasselandbruksveg: Landbruksvegklasse [0..1]</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="20" y="173">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="37" y="173">serviceveg: JaNei</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="20" y="186">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="37" y="186">beredskapsveg: JaNei</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="27" y="203">«Fartsgrense»</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="20" y="216">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="37" y="216">fartsgrense: FartsgrenseVerdi [0..1]</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="20" y="229">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="37" y="229">fartsgrensevariabel: FartsgrenseVerdi [0..1]</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="20" y="242">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="37" y="242">fartsgrensevariabel_type: TypeFartsgrenseVariabel [0..1]</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="20" y="255">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="37" y="255">fartsgrensevariabel_ukedag: UkedagFartsgrenseVariabel [0..1]</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="20" y="268">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="37" y="268">fartsgrensevariabel_datofra: CharacterString [0..1]</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="20" y="281">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="37" y="281">fartsgrensevariabel_datotil: CharacterString [0..1]</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="20" y="294">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="37" y="294">fartsgrensevariabel_klokkesletttil: CharacterString [0..1]</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="20" y="307">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="37" y="307">fartsgrensevariabel_klokkeslettfra: CharacterString [0..1]</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="27" y="324">«Begrensninger»</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="20" y="337">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="37" y="337">skiltahoyde: Real [0..1]</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="20" y="350">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="37" y="350">trafikkreguleringer: TypeTrafikkregulering [0..1]</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="20" y="363">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="37" y="363">trafikkreguleringer_merknad: CharacterString [0..1]</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="20" y="376">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="37" y="376">gagatereguleringer_varetransporthverdagulordagperiode1frakl: CharacterString [0..1]</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="20" y="389">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="37" y="389">gagatereguleringer_varetransporthverdagulordagperiode1tilkl: CharacterString [0..1]</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="20" y="402">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="37" y="402">gagatereguleringer_varetransporthverdagulordagperiode2frakl: CharacterString [0..1]</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="20" y="415">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="37" y="415">gagatereguleringer_varetransporthverdagulordagperiode2tilkl: CharacterString [0..1]</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="20" y="428">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="37" y="428">gagatereguleringer_varetransportlordagperiode1frakl: CharacterString [0..1]</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="20" y="441">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="37" y="441">gagatereguleringer_varetransportlordagperiode1tilkl: CharacterString [0..1]</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="20" y="454">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="37" y="454">gagatereguleringer_varetransportlordagperiode2frakl: CharacterString [0..1]</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="20" y="467">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="37" y="467">gagatereguleringer_varetransportlordagperiode2tilkl: CharacterString [0..1]</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="20" y="480">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="37" y="480">gagatereguleringer_varetransportlordagfra: CharacterString [0..1]</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="20" y="493">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="37" y="493">gagatereguleringer_kjoringtileiendommenetillatt: JaNei [0..1]</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="20" y="506">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="37" y="506">gagatereguleringer_varetransportlordagtil: CharacterString [0..1]</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="20" y="519">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="37" y="519">bruksklasse_spesialtransport_bruksklassehelår: BruksklasseHelar [0..1]</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="20" y="532">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="37" y="532">bruksklasse_spesialtransport_bruksklassevinter: BruksklasseVinter [0..1]</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="20" y="545">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="37" y="545">bruksklasse_spesialtransport_maksvogntoglengde: MaksVogntoglengde [0..1]</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="20" y="558">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="37" y="558">bruksklasse_spesialtransport_veggruppe: Veggruppe [0..1]</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="20" y="571">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="37" y="571">bruksklasse_spesialtransport_merknad: CharacterString [0..1]</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="27" y="588">«Beredskap»</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="20" y="601">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="37" y="601">vinterstengt_fradato: CharacterString [0..1]</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="20" y="614">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="37" y="614">vinterstengt_tildato: CharacterString [0..1]</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="20" y="627">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="37" y="627">nattestengt_fradato: CharacterString [0..1]</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="20" y="640">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="37" y="640">nattestengt_tildato: CharacterString [0..1]</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="27" y="657">«Stedfesting»</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="20" y="670">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="37" y="670">kommunenummer: Kommunenummer</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="20" y="683">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="37" y="683">adressekode: Integer [0..1]</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="20" y="696">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="37" y="696">adressenavn: CharacterString [0..1]</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="20" y="709">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="37" y="709">vegsystemreferanse: CharacterString [0..1]</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="20" y="722">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="37" y="722">vegsystemreferanse_fra_meter: Integer [0..1]</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="20" y="735">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="37" y="735">vegsystemreferanse_til_meter: Integer [0..1]</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="20" y="748">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="37" y="748">metrert_lengde: Real [0..1]</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="20" y="761">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="37" y="761">geometrilengde: Real</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="20" y="774">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="37" y="774">veglenkesekvensid: Integer</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="20" y="787">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="37" y="787">fra_posisjon: Real</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="20" y="800">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="37" y="800">til_posisjon: Real</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="20" y="813">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="37" y="813">superstedfesting_veglenkesekvensid: Integer [0..1]</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="20" y="826">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="37" y="826">superstedfesting_fra_posisjon: Real [0..1]</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="20" y="839">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="37" y="839">superstedfesting_til_posisjon: Real [0..1]</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="20" y="852">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="37" y="852">fra_node: Integer</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="20" y="865">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="37" y="865">til_node: Integer</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="20" y="878">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="37" y="878">medium: Medium [0..1]</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="20" y="891">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="37" y="891">senterlinje: Kurve</text>
+</g>
+<g transform="matrix(0.0625 0 0 0.0625 0 0)">
+<path d="M 7184 240 L 7184 1664 L 9168 1664 L 9168 240 L 7184 240 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="1px"/>
+</g>
+<g transform="matrix(1 0 0 1 0 0)"/>
+<g transform="matrix(0.0625 0 0 0.0625 0 0)">
+<path d="M 7184 1664 L 9168 1664 L 9168 240 L 7184 240 Z" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/>
+</g>
+<g transform="matrix(1 0 0 1 0 0)">
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="489" y="30">«CodeList»</text>
+<text fill="#000000" font-family="Calibri" font-size="10" font-weight="700" style="white-space:pre" text-anchor="start" x="485" y="43">Kjoreretning</text>
+</g>
+<g transform="matrix(0.0625 0 0 0.0625 0 0)">
+<path d="M 7184 832 L 9152 832" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/>
+</g>
+<g transform="matrix(1 0 0 1 0 0)">
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="454" y="65">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="471" y="65">Med</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="454" y="78">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="471" y="78">Mot</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="454" y="91">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="471" y="91">Begge</text>
+</g>
+<g transform="matrix(0.0625 0 0 0.0625 0 0)">
+<path d="M 7120 9808 L 7120 10736 L 10224 10736 L 10224 9808 L 7120 9808 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="1px"/>
+</g>
+<g transform="matrix(1 0 0 1 0 0)"/>
+<g transform="matrix(0.0625 0 0 0.0625 0 0)">
+<path d="M 7120 10736 L 10224 10736 L 10224 9808 L 7120 9808 Z" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/>
+</g>
+<g transform="matrix(1 0 0 1 0 0)">
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="520" y="628">«CodeList»</text>
+<text fill="#000000" font-family="Calibri" font-size="10" font-weight="700" style="white-space:pre" text-anchor="start" x="504" y="641">Kommunenummer</text>
+</g>
+<g transform="matrix(0.0625 0 0 0.0625 0 0)">
+<path d="M 7120 3904 L 7120 6768 L 10224 6768 L 10224 3904 L 7120 3904 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="1px"/>
+</g>
+<g transform="matrix(1 0 0 1 0 0)"/>
+<g transform="matrix(0.0625 0 0 0.0625 0 0)">
+<path d="M 7120 6768 L 10224 6768 L 10224 3904 L 7120 3904 Z" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/>
+</g>
+<g transform="matrix(1 0 0 1 0 0)">
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="511" y="259">«FeatureType»</text>
+<text fill="#000000" font-family="Calibri" font-size="10" font-weight="700" style="white-space:pre" text-anchor="start" x="506" y="272">Svingerestriksjon</text>
+</g>
+<g transform="matrix(0.0625 0 0 0.0625 0 0)">
+<path d="M 7120 4496 L 10208 4496" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/>
+</g>
+<g transform="matrix(1 0 0 1 0 0)">
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="450" y="294">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="467" y="294">merknad: CharacterString [0..1]</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="457" y="311">«Stedfesting»</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="450" y="324">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="467" y="324">fra_veglenkeid: Integer</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="450" y="337">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="467" y="337">til_veglenkeid: Integer</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="450" y="350">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="467" y="350">fra_veglenkesekvensid: Integer</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="450" y="363">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="467" y="363">fra_posisjon: Real</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="450" y="376">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="467" y="376">til_veglenkesekvensid: Integer</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="450" y="389">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="467" y="389">til_posisjon: Real</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="450" y="402">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="467" y="402">posisjon: Punkt</text>
+</g>
+<g transform="matrix(0.0625 0 0 0.0625 0 0)">
+<path d="M 7104 7056 L 7104 9520 L 10224 9520 L 10224 7056 L 7104 7056 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="1px"/>
+</g>
+<g transform="matrix(1 0 0 1 0 0)"/>
+<g transform="matrix(0.0625 0 0 0.0625 0 0)">
+<path d="M 7104 9520 L 10224 9520 L 10224 7056 L 7104 7056 Z" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/>
+</g>
+<g transform="matrix(1 0 0 1 0 0)">
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="511" y="456">«FeatureType»</text>
+<text fill="#000000" font-family="Calibri" font-size="10" font-weight="700" style="white-space:pre" text-anchor="start" x="516" y="469">Vegsperring</text>
+</g>
+<g transform="matrix(0.0625 0 0 0.0625 0 0)">
+<path d="M 7104 7648 L 10208 7648" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/>
+</g>
+<g transform="matrix(1 0 0 1 0 0)">
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="449" y="491">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="466" y="491">type: TypeVegsperring</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="449" y="504">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="466" y="504">funksjon: FunksjonVegsperring [0..1]</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="449" y="517">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="466" y="517">gjeldertidsrom: CharacterString [0..1]</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="449" y="530">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="466" y="530">merknad: CharacterString [0..1]</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="456" y="547">«Stedfesting»</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="449" y="560">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="466" y="560">veglenkeid_1: Integer</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="449" y="573">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="466" y="573">veglenkeid_2: Integer [0..1]</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="449" y="586">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="466" y="586">posisjon: Punkt</text>
+</g>
+<g transform="matrix(0.0625 0 0 0.0625 0 0)">
+<path d="M 7120 11232 L 7120 14448 L 10224 14448 L 10224 11232 L 7120 11232 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="1px"/>
+</g>
+<g transform="matrix(1 0 0 1 0 0)"/>
+<g transform="matrix(0.0625 0 0 0.0625 0 0)">
+<path d="M 7120 14448 L 10224 14448 L 10224 11232 L 7120 11232 Z" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/>
+</g>
+<g transform="matrix(1 0 0 1 0 0)">
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="520" y="717">«CodeList»</text>
+<text fill="#000000" font-family="Calibri" font-size="10" font-weight="700" style="white-space:pre" text-anchor="start" x="525" y="730">Medium</text>
+</g>
+<g transform="matrix(0.0625 0 0 0.0625 0 0)">
+<path d="M 7120 11824 L 10208 11824" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/>
+</g>
+<g transform="matrix(1 0 0 1 0 0)">
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="450" y="752">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="467" y="752">Alltid i vann = V</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="450" y="765">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="467" y="765">I bygning/bygningsmessig anlegg = B</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="450" y="778">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="467" y="778">I luft = L</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="450" y="791">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="467" y="791">På isbre = I</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="450" y="804">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="467" y="804">På sjøbunnen = S</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="450" y="817">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="467" y="817">På terrenget/på bakkenivå = T</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="450" y="830">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="467" y="830">På vannoverflaten = O</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="450" y="843">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="467" y="843">Tidvis under vann = D</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="450" y="856">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="467" y="856">Under isbre = J</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="450" y="869">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="467" y="869">Under sjøbunnen = W</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="450" y="882">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="467" y="882">Under terrenget = U</text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="450" y="895">+ </text>
+<text fill="#000000" font-family="Calibri" font-size="10" style="white-space:pre" text-anchor="start" x="467" y="895">Ukjent = X</text>
+</g>
+</g>
+</svg>

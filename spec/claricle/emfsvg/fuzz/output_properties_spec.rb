@@ -39,8 +39,8 @@ RSpec.describe "Bounded SVG output properties" do
     document
   end
 
-  def expect_text(bytes, text, namespace:, label:)
-    outcome = bounded_outcome(label) { Claricle::Emfsvg.from_bytes(bytes, namespace: namespace) }
+  def expect_text(bytes, text, namespace:, label:, canonical: false)
+    outcome = bounded_outcome(label) { Claricle::Emfsvg.from_bytes(bytes, namespace: namespace, canonical: canonical) }
     document = expect_svg(outcome, label)
     node = REXML::XPath.first(document, "//s:text", "s" => "http://www.w3.org/2000/svg")
     expect(node).not_to be_nil, label
@@ -55,11 +55,13 @@ RSpec.describe "Bounded SVG output properties" do
     end
   end
 
-  it "preserves generated text and namespaces through the public byte conversion" do
-    iterations.times do |index|
-      bytes, text, kind, namespace = inputs.next_case
-      label = "seed=#{seed} case=#{index} kind=#{kind} namespace=#{namespace.inspect} text=#{text.inspect}"
-      aggregate_failures(label) { expect_text(bytes, text, namespace: namespace, label: label) }
+  [false, true].each do |canonical|
+    it "preserves generated text and namespaces through the public byte conversion with canonical=#{canonical}" do
+      iterations.times do |index|
+        bytes, text, kind, namespace = inputs.next_case
+        label = "seed=#{seed} case=#{index} kind=#{kind} namespace=#{namespace.inspect} text=#{text.inspect}"
+        aggregate_failures(label) { expect_text(bytes, text, namespace: namespace, label: label, canonical: canonical) }
+      end
     end
   end
 

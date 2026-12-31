@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" height="418" version="1.1" width="294">
+<g transform="translate(0 0)">
+<path d="M 1 1 L 1 407" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 1 407 L 294 407" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 294 407 L 294 1" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 294 1 L 1 1" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 1 21 L 131 21 L 144 7 L 144 1 L 1 1 L 1 21 Z" fill="#FFFFFF" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<text fill="#000000" font-family="Carlito" font-size="10" font-weight="700" style="white-space:pre" text-anchor="start" x="6" y="13">class Fig: Context for LocationS</text>
+<rect fill="#FFFFFF" height="51" stroke="#EA8066" stroke-linecap="round" stroke-linejoin="round" stroke-width="1" width="186" x="83" y="36"/>
+<text fill="#000000" font-family="Calibri" font-size="10" font-style="italic" font-weight="400" style="white-space:pre" text-anchor="start" x="216" y="47">RegisterItem</text>
+<text fill="#000000" font-family="Calibri" font-size="10" font-weight="400" style="white-space:pre" text-anchor="start" x="154" y="66">«interface»</text>
+<text fill="#000000" font-family="Calibri" font-size="10" font-weight="700" style="white-space:pre" text-anchor="start" x="118" y="79">ISO 19112 Edition 2::Location</text>
+<rect fill="#FFFFFF" height="92" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1" width="186" x="83" y="178"/>
+<text fill="#000000" font-family="Calibri" font-size="10" font-style="italic" font-weight="400" style="white-space:pre" text-anchor="start" x="213" y="189">ZonePrimitive</text>
+<text fill="#000000" font-family="Calibri" font-size="10" font-weight="400" style="white-space:pre" text-anchor="start" x="154" y="208">«interface»</text>
+<text fill="#000000" font-family="Calibri" font-size="10" font-style="italic" font-weight="700" style="white-space:pre" text-anchor="start" x="157" y="221">LocationS</text>
+<path d="M 83 230 L 269 230" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<text fill="#000000" font-family="Calibri" font-size="10" font-style="italic" font-weight="400" style="white-space:pre" text-anchor="start" x="155" y="243">constraints</text>
+<text fill="#000000" font-family="Calibri" font-size="10" font-weight="400" style="white-space:pre" text-anchor="start" x="88" y="256">{self.dimension &gt; 0}</text>
+<rect fill="#FFFFFF" height="58" rx="6" ry="6" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="1" width="93" x="175" y="306"/>
+<rect fill="#FFFFFF" height="16" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1" width="16" x="186" y="337"/>
+<text fill="#003060" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="209" y="347">ISO 19170-1</text>
+<text fill="#003060" font-family="Carlito" font-size="16" font-weight="700" style="white-space:pre" text-anchor="start" x="220" y="326.4"> </text>
+<path d="M 35 324 L 35 364 L 175 364 L 175 336 L 163 324 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 163 324 L 163 336 L 175 336 Z" fill="#DCDCDC" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="40" y="347">KEY:</text>
+<rect fill="#FFFFFF" height="58" rx="6" ry="6" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="1" width="99" x="75" y="306"/>
+<rect fill="#FFFFFF" height="16" stroke="#EB8066" stroke-linecap="round" stroke-linejoin="round" stroke-width="1" width="16" x="86" y="337"/>
+<text fill="#003060" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="109" y="347">19112 Ed 2</text>
+<text fill="#003060" font-family="Carlito" font-size="16" font-weight="700" style="white-space:pre" text-anchor="start" x="117" y="326.4"> </text>
+<path d="M 83 61 L 28 61" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 28 61 L 28 137" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 28 137 L 127 137" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 127 137 L 127 87" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 127 87 L 133 102" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 127 87 L 121 102" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 83 61 L 68 55" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 83 61 L 68 67" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 176 176 L 176 88" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 182 104 L 170 104 L 176 88 Z" fill="#FFFFFF" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 83 227 L 25 227" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 25 227 L 25 305" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 25 305 L 125 305" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 125 305 L 125 270" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 125 270 L 131 285" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 125 270 L 119 285" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 83 227 L 68 221" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<path d="M 83 227 L 68 233" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="23" y="53">+childOf 0..*</text>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="37" y="132">LocationHierarchy</text>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="54" y="99">+parentOf 0..*</text>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="25" y="214">+childOf 0..*</text>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="33" y="300">LocationHierarchy</text>
+<text fill="#000000" font-family="Carlito" font-size="10" style="white-space:pre" text-anchor="start" x="56" y="280">+parentOf 0..*</text>
+</g>
+</svg>
