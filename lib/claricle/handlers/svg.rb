@@ -427,6 +427,14 @@ module Claricle
         MAX_SCAN_BYTES = 64 * 1024 * 1024
         TOO_LARGE_CODE = "svg.too_large_to_scan"
         TOO_LARGE_MESSAGE = "SVG source exceeds the #{MAX_SCAN_BYTES}-byte scan limit".freeze
+        # Byte-order marks REXML switches encoding on, checked longest-first so
+        # the UTF-32LE BOM is not read as a UTF-16LE BOM followed by NULs.
+        BOM_ENCODINGS = [
+          ["\x00\x00\xFE\xFF".b, Encoding::UTF_32BE],
+          ["\xFF\xFE\x00\x00".b, Encoding::UTF_32LE],
+          ["\xFE\xFF".b, Encoding::UTF_16BE],
+          ["\xFF\xFE".b, Encoding::UTF_16LE]
+        ].freeze
 
         class << self
           # `tagged(source)` (the caller's own reader) runs OUTSIDE
@@ -449,10 +457,7 @@ module Claricle
             return [issue(TOO_LARGE_CODE, TOO_LARGE_MESSAGE)] if text == :too_large
             return [issue(ENCODING_UNUSABLE_CODE, UNDECODABLE_MESSAGE)] if undecodable_bom?(text)
 
-            roots = count_roots(text)
-            return [] unless roots > 1
-
-            [issue(MULTIPLE_ROOTS_CODE, "document has #{roots} root elements")]
+            scan_roots(text)
           rescue REXML::ParseException => e
             [parse_failure(e)]
           # Its own clause, sitting between the ParseException rescue
@@ -471,6 +476,13 @@ module Claricle
             [issue(ENCODING_UNUSABLE_CODE, UNDECODABLE_MESSAGE)]
           rescue ArgumentError => e
             [issue(ENCODING_UNUSABLE_CODE, e.message)]
+          end
+
+          def scan_roots(text)
+            roots = count_roots(text)
+            return [] unless roots > 1
+
+            [issue(MULTIPLE_ROOTS_CODE, "document has #{roots} root elements")]
           end
 
           # Tag, never transcode: REXML still finds a BOM or a
@@ -567,15 +579,7 @@ module Claricle
           # not decodable text, not a well-formedness finding.
           def undecodable_bom?(text)
             bytes = text.b
-            encoding = if bytes.start_with?("\x00\x00\xFE\xFF".b)
-                         Encoding::UTF_32BE
-                       elsif bytes.start_with?("\xFF\xFE\x00\x00".b)
-                         Encoding::UTF_32LE
-                       elsif bytes.start_with?("\xFE\xFF".b)
-                         Encoding::UTF_16BE
-                       elsif bytes.start_with?("\xFF\xFE".b)
-                         Encoding::UTF_16LE
-                       end
+            encoding = BOM_ENCODINGS.find { |bom, _| bytes.start_with?(bom) }&.last
             return false unless encoding
 
             !bytes.dup.force_encoding(encoding).valid_encoding?
