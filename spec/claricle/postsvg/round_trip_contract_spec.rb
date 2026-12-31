@@ -57,7 +57,7 @@ RSpec.describe "model-level round-trip contract" do # rubocop:disable RSpec/Desc
       svg = File.read(File.join(root, entry.fetch("file")))
       native_parser = lambda do |source|
         native = RoundTrip::NativeParser.call(source)
-        ruby = Eikogram::Postscript::Source.parse(source)
+        ruby = Eikogram::Ps::Source.parse(source)
         expect(RoundTrip::Normalizer.call(native)).to eq(RoundTrip::Normalizer.call(ruby))
         native
       end

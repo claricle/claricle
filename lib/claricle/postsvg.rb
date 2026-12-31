@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require "eikogram-postscript"
+require "eikogram-ps"
 require "parslet"
 require "thor"
 require "leptris"
@@ -17,30 +17,30 @@ module Claricle
     autoload :VERSION, "claricle/postsvg/version"
 
     # ============================================================
-    # Posts created and managed by the +eikogram-postscript+ gem.
+    # Posts created and managed by the +eikogram-ps+ gem.
     # ============================================================
     #
-    # `eikogram-postscript` owns PS source parsing, the typed PS domain model,
-    # and the PS source serializer. The `Postscript` namespace is the
+    # `eikogram-ps` owns PS source parsing, the typed PS domain model,
+    # and the PS source serializer. The `Eikogram::Ps` namespace is the
     # canonical location; the aliases below keep existing user code
     # working during the transition (deprecated, will be removed at
     # postsvg 1.0).
     #
-    # If you maintain postsvg, prefer `Eikogram::Postscript::*` in new code.
+    # If you maintain postsvg, prefer `Eikogram::Ps::*` in new code.
 
-    Source       = Eikogram::Postscript::Source
-    Model        = Eikogram::Postscript::Model
-    Serializer   = Eikogram::Postscript::Serializer
-    Matrix       = Eikogram::Postscript::Matrix
-    Color        = Eikogram::Postscript::Color
-    FormatNumber = Eikogram::Postscript::FormatNumber
+    Source       = Eikogram::Ps::Source
+    Model        = Eikogram::Ps::Model
+    Serializer   = Eikogram::Ps::Serializer
+    Matrix       = Eikogram::Ps::Matrix
+    Color        = Eikogram::Ps::Color
+    FormatNumber = Eikogram::Ps::FormatNumber
 
     # ============================================================
     # Errors.
     # ============================================================
     #
     # `postsvg/errors` owns the whole hierarchy and is the ONLY file that
-    # declares a Claricle::Postsvg error: the PS-side names alias their +eikogram-postscript+
+    # declares a Claricle::Postsvg error: the PS-side names alias their +eikogram-ps+
     # owners (whose superclass is fixed there), and the SVG-side classes are
     # defined in that file. Declaring any of them in a second place is what
     # made `Claricle::Postsvg::Error` unloadable (`TypeError: superclass mismatch`).
@@ -93,12 +93,12 @@ module Claricle
     #   require "claricle/postsvg/colors"
 
     # The %%Creator every PS/EPS this gem writes carries. The serializer's
-    # own default names its version ("Eikogram::Postscript 0.2.2"), so the
-    # same SVG gave different bytes whenever eikogram-postscript moved; the
+    # own default names its version ("Eikogram::Ps 0.2.2"), so the
+    # same SVG gave different bytes whenever eikogram-ps moved; the
     # name alone keeps the output canonical. The header carries no
     # %%CreationDate at all, so SOURCE_DATE_EPOCH has nothing to set.
     # A caller's own +creator:+ still wins.
-    CREATOR = "Eikogram::Postscript"
+    CREATOR = "Eikogram::Ps"
 
     class << self
       # PS/EPS source -> SVG string. With +strict: true+ the conversion
@@ -113,7 +113,7 @@ module Claricle
       # conversion recorded. +strict:+ is accepted and ignored here: the
       # ledger is returned for the caller to inspect.
       def to_svg_with_ledger(source, **options)
-        program = Eikogram::Postscript::Source.parse(source)
+        program = Eikogram::Ps::Source.parse(source)
         Renderer.call_with_ledger(program, Options.new(**conversion_options(options)))
       end
 

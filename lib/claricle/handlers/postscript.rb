@@ -18,7 +18,7 @@ module Claricle
     # spec says a token may look like; neither decides where a header
     # starts or stops.
     module DscNumbers
-      # `Postscript.parse` is far looser than this: its
+      # `Eikogram::Ps.parse` is far looser than this: its
       # box grammar accepts `e`, `.`, `+`, `1e` and `1..2`, then `to_f`
       # turns them into finite numbers -- so `%%HiResBoundingBox: e e e e`
       # arrives as four zeroes and beats a valid coarse box, reporting a
@@ -1175,11 +1175,11 @@ module Claricle
       private
 
       def read_header(source)
-        Compat.require_delegate("eikogram-postscript")
+        Compat.require_delegate("eikogram-ps")
 
         begin
-          ::Eikogram::Postscript.parse(PostscriptInspection.filtered(source, FIELD_COMMENTS)).header
-        rescue ::Eikogram::Postscript::ParseError
+          ::Eikogram::Ps.parse(PostscriptInspection.filtered(source, FIELD_COMMENTS)).header
+        rescue ::Eikogram::Ps::ParseError
           nil
         end
       end

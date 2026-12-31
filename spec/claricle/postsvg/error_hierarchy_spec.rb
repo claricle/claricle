@@ -6,21 +6,21 @@ require "open3"
 RSpec.describe Claricle::Postsvg::Error do
   # Errors raised inside the postscript gem. The `Claricle::Postsvg::*` names must
   # stay the very same classes: a Claricle::Postsvg-owned class could never be an
-  # ancestor of `Eikogram::Postscript::ParseError`, so `rescue Claricle::Postsvg::ParseError`
+  # ancestor of `Eikogram::Ps::ParseError`, so `rescue Claricle::Postsvg::ParseError`
   # would stop matching what conversion actually raises.
   let(:postscript_errors) do
     {
-      ParseError: Eikogram::Postscript::ParseError,
-      LexError: Eikogram::Postscript::LexError,
-      SyntaxError: Eikogram::Postscript::SyntaxError,
-      RenderError: Eikogram::Postscript::RenderError,
-      StackUnderflowError: Eikogram::Postscript::StackUnderflowError,
-      UndefinedOperatorError: Eikogram::Postscript::UndefinedOperatorError,
-      RecursionLimitError: Eikogram::Postscript::RecursionLimitError,
-      SizeLimitError: Eikogram::Postscript::SizeLimitError,
-      SerializeError: Eikogram::Postscript::SerializeError,
-      ExitSignal: Eikogram::Postscript::ExitSignal,
-      QuitSignal: Eikogram::Postscript::QuitSignal,
+      ParseError: Eikogram::Ps::ParseError,
+      LexError: Eikogram::Ps::LexError,
+      SyntaxError: Eikogram::Ps::SyntaxError,
+      RenderError: Eikogram::Ps::RenderError,
+      StackUnderflowError: Eikogram::Ps::StackUnderflowError,
+      UndefinedOperatorError: Eikogram::Ps::UndefinedOperatorError,
+      RecursionLimitError: Eikogram::Ps::RecursionLimitError,
+      SizeLimitError: Eikogram::Ps::SizeLimitError,
+      SerializeError: Eikogram::Ps::SerializeError,
+      ExitSignal: Eikogram::Ps::ExitSignal,
+      QuitSignal: Eikogram::Ps::QuitSignal,
     }
   end
 

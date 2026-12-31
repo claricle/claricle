@@ -19,7 +19,7 @@ RSpec.describe "PostScript conversion deadline" do
     image = Claricle::Image.from_content(content, format: :ps)
 
     expect { Timeout.timeout(1) { image.convert(to: :svg) } }
-      .to raise_error(Claricle::ConversionError, /Eikogram::Postscript::(Lex|Syntax)Error/)
+      .to raise_error(Claricle::ConversionError, /Eikogram::Ps::(Lex|Syntax)Error/)
   end
 
   it "turns a delegate call that outlasts the deadline into a conversion error" do

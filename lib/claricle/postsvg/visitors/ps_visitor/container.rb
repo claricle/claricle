@@ -117,7 +117,7 @@ module Claricle
                 descend_into_procedure(body)
               end
             end
-          rescue Eikogram::Postscript::ExitSignal
+          rescue Eikogram::Ps::ExitSignal
             nil
           end
 

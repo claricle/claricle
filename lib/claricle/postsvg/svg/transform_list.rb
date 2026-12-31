@@ -4,7 +4,7 @@ module Claricle
   module Postsvg
     module Svg
       # Parsed SVG transform attribute. Produces a list of
-      # Eikogram::Postscript::Matrix instances that, multiplied in order, give the
+      # Eikogram::Ps::Matrix instances that, multiplied in order, give the
       # composite CTM for the element.
       class TransformList
         attr_reader :matrices

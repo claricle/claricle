@@ -266,13 +266,13 @@ RSpec.describe "Claricle::Registry" do
     it "loads the PostScript delegate only when an inspection needs it" do
       ok, output, stderr = run.call(<<~RUBY)
         require "claricle"
-        before = Eikogram.const_defined?(:Postscript, false)
+        before = Eikogram.const_defined?(:Ps, false)
         source = ["%!PS-Adobe-3.0", "%%BoundingBox: 0 0 100 50",
                   "%%EndComments"].join("\\n") + "\\n"
         image = Claricle::Image.from_content(source, format: :ps)
-        after_image = Eikogram.const_defined?(:Postscript, false)
+        after_image = Eikogram.const_defined?(:Ps, false)
         width = image.inspection.width
-        after_inspection = Eikogram.const_defined?(:Postscript, false)
+        after_inspection = Eikogram.const_defined?(:Ps, false)
         print [before, after_image, after_inspection, width].inspect
       RUBY
 

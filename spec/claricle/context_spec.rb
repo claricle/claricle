@@ -270,11 +270,11 @@ RSpec.describe "the Context architecture" do
 
   describe "a conversion inside a worker Ractor" do
     # Numeric colours only: a colour keyword resolves through
-    # Eikogram::Postscript::Color::NAMED_COLORS, a mutable constant in the
-    # eikogram-postscript gem, and a worker Ractor raises
+    # Eikogram::Ps::Color::NAMED_COLORS, a mutable constant in the
+    # eikogram-ps gem, and a worker Ractor raises
     # Ractor::IsolationError there before any claricle-owned state is
     # reached. Writing the program out is blocked the same way, by a Proc the
-    # eikogram-postscript serializer defines in the main Ractor. Both are
+    # eikogram-ps serializer defines in the main Ractor. Both are
     # reported upstream; what runs here is everything this gem owns -- the
     # parse, the element table, the paint cache, the handler registry and the
     # whole SVG -> PostScript translation.

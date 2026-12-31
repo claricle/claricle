@@ -11,7 +11,7 @@ RSpec.describe "PS to SVG loss recording" do # rubocop:disable RSpec/DescribeCla
       mystery (A) true charpath (B) [1 2] xyshow (C) stringwidth
     PS
   end
-  let(:program) { Eikogram::Postscript::Source.parse(source) }
+  let(:program) { Eikogram::Ps::Source.parse(source) }
   let(:file_scope) { { "location" => "file" } }
   let(:expected_entries) do
     [
@@ -91,7 +91,7 @@ RSpec.describe "PS to SVG loss recording" do # rubocop:disable RSpec/DescribeCla
   end
 
   it "records only executed losses and retains repeated occurrences" do
-    conditional = Eikogram::Postscript::Source.parse(
+    conditional = Eikogram::Ps::Source.parse(
       "%!PS-Adobe-3.0\n%%BoundingBox: 0 0 10 10\n" \
       "false { ignored } if 2 { mystery } repeat",
     )
@@ -116,7 +116,7 @@ RSpec.describe "PS to SVG loss recording" do # rubocop:disable RSpec/DescribeCla
   end
 
   it "returns an empty ledger for supported drawing operations" do
-    drawing = Eikogram::Postscript::Source.parse("newpath 0 0 moveto 10 10 lineto stroke")
+    drawing = Eikogram::Ps::Source.parse("newpath 0 0 moveto 10 10 lineto stroke")
     options = Claricle::Postsvg::Options.new(page_size: [50, 60])
     svg, ledger = Claricle::Postsvg::Renderer.call_with_ledger(drawing, options)
 
@@ -126,21 +126,21 @@ RSpec.describe "PS to SVG loss recording" do # rubocop:disable RSpec/DescribeCla
   end
 
   it "approximates the page size when the program states no bounding box" do
-    drawing = Eikogram::Postscript::Source.parse("newpath 0 0 moveto 10 10 lineto stroke")
+    drawing = Eikogram::Ps::Source.parse("newpath 0 0 moveto 10 10 lineto stroke")
 
     expect(features_of(Claricle::Postsvg::Renderer.call_with_ledger(drawing)[1]))
       .to eq([["bounding box", :approximated]])
   end
 
   it "records no loss for a caller-configured page size" do
-    drawing = Eikogram::Postscript::Source.parse("newpath 0 0 moveto 10 10 lineto stroke")
+    drawing = Eikogram::Ps::Source.parse("newpath 0 0 moveto 10 10 lineto stroke")
 
     expect(Claricle::Postsvg::Renderer.call_with_ledger(drawing, Claricle::Postsvg::Options.new(page_size: [50, 60]))[1])
       .to be_empty
   end
 
   it "records in-place mutation as dropped" do
-    mutation = Eikogram::Postscript::Source.parse(
+    mutation = Eikogram::Ps::Source.parse(
       "%!PS-Adobe-3.0\n%%BoundingBox: 0 0 10 10\n" \
       "<< /a 1 >> /a 2 put (abc) 1 (x) putinterval",
     )
@@ -150,7 +150,7 @@ RSpec.describe "PS to SVG loss recording" do # rubocop:disable RSpec/DescribeCla
   end
 
   it "records every page after the first as dropped" do
-    paged = Eikogram::Postscript::Source.parse(
+    paged = Eikogram::Ps::Source.parse(
       "%!PS-Adobe-3.0\n%%BoundingBox: 0 0 10 10\n" \
       "showpage showpage showpage",
     )
@@ -160,7 +160,7 @@ RSpec.describe "PS to SVG loss recording" do # rubocop:disable RSpec/DescribeCla
   end
 
   it "records an operand that stays unknown at translation time" do
-    underflow = Eikogram::Postscript::Source.parse(
+    underflow = Eikogram::Ps::Source.parse(
       "%!PS-Adobe-3.0\n%%BoundingBox: 0 0 10 10\n" \
       "5 add 0 0 moveto 10 10 lineto stroke",
     )

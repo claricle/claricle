@@ -1217,8 +1217,8 @@ RSpec.describe "Claricle metafile handler" do
     def content_marker_for(target)
       {
         svg: '<svg xmlns="http://www.w3.org/2000/svg" ',
-        eps: "%!PS-Adobe-3.0 EPSF-3.0\n%%Creator: Eikogram::Postscript",
-        ps: "%!PS-Adobe-3.0\n%%Creator: Eikogram::Postscript\n"
+        eps: "%!PS-Adobe-3.0 EPSF-3.0\n%%Creator: Eikogram::Ps",
+        ps: "%!PS-Adobe-3.0\n%%Creator: Eikogram::Ps\n"
       }.fetch(target)
     end
 

@@ -596,7 +596,7 @@ module Claricle
       # NOT an exhaustive list of what the delegate chain can raise --
       # measured otherwise. Originally listed as four explicit classes,
       # matching the house convention (`PARSE_FAILURES` below,
-      # postscript.rb's `Postscript::ParseError` rescue, png.rb's
+      # postscript.rb's `Eikogram::Ps::ParseError` rescue, png.rb's
       # `Eikopixel::Png::Error` rescue). A fuzz of the real fixture found
       # three real, reachable exceptions outside that list: `IndexError`
       # from `emfsvg`'s object table on a corrupted CreatePen record,

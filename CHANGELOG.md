@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Depend on `eikogram-ps` (renamed from `eikogram-postscript`): the
+  PostScript model namespace is now `Eikogram::Ps` and the require path is
+  `eikogram/ps`.
+
 ## 0.3.5
 
 - `conform` for SVG runs through the embedded eikogram-svg lens

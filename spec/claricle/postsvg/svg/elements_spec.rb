@@ -14,7 +14,7 @@ RSpec.describe "Svg::Element subclasses" do
     expect(rect).to be_a(Claricle::Postsvg::Svg::Elements::Rect)
     expect(rect.x).to eq(10.0)
     expect(rect.width).to eq(80.0)
-    expect(rect.fill.value).to eq(Eikogram::Postscript::Color.parse("#aabbcc"))
+    expect(rect.fill.value).to eq(Eikogram::Ps::Color.parse("#aabbcc"))
   end
 
   it "Circle exposes cx/cy/r" do
