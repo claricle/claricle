@@ -431,6 +431,7 @@ RSpec.describe "the documentation" do
         },
         Postsvg: nil,
         ProjectionError: {},
+        Receipt: { Verification: {} },
         UnknownFormat: {},
         UnsupportedFormat: {},
         UnsupportedProfile: {},
@@ -469,6 +470,7 @@ RSpec.describe "the documentation" do
              "`Claricle.formats`, " \
              "`Claricle::Context`, `Claricle::Image`, " \
              "`Claricle::BatchResult`, " \
+             "`Claricle::Receipt` (with its `Receipt::Verification` result), " \
              "`Claricle::Cli` (including `Cli::Runner` and " \
              "`Runner::Status`), `Claricle::Backends` (the conversion glue), " \
              "the absorbed transformer namespaces `Claricle::Emfsvg` and " \

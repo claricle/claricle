@@ -116,10 +116,11 @@ module Claricle
     option :output, type: :string, desc: "Destination file, or - for stdout"
     option :json, type: :boolean, default: false, desc: "Emit JSON"
     option :force, type: :boolean, default: false, desc: "Overwrite an existing destination"
+    option :receipt, type: :string, desc: "Write a verifiable conversion receipt to FILE"
+    option :issued_at, type: :string, desc: "Record this ISO 8601 timestamp in the receipt"
+    option :sign_key, type: :string, desc: "Sign the receipt with this Ed25519 private key file"
     def convert(*files)
-      refuse_stdout_json_conflict
-      result = Claricle.convert_batch(*files, pattern: options[:pattern], to: options[:to],
-                                              output: options[:output], force: options[:force])
+      result = Claricle.convert_batch(*files, **convert_batch_options)
       # Bytes for `--output -` are written to stdout as a side effect INSIDE
       # `Claricle.convert_batch`, above -- unlike every other command, whose
       # write happens afterward, guarded by `tolerate_closed_output` below.
@@ -536,6 +537,73 @@ module Claricle
       return lines.each { |line| warn line } if options[:output] == Writer::STDOUT_DESTINATION
 
       puts lines.join("\n") unless lines.empty?
+    end
+  end
+
+  # The receipt commands and their helpers, reopened after the main Cli body
+  # so the class keeps its shape. Thor registers `verify-receipt` when the
+  # `desc`/`def` pair below is evaluated, exactly as in the main body.
+  class Cli < Thor
+    desc "verify-receipt RECEIPT", "Verify a converted output against a conversion receipt"
+    option :output, type: :string, desc: "The converted output file to check"
+    option :verify_key, type: :string, desc: "Verify the receipt's Ed25519 signature with this public key file"
+    # Named with an underscore so Thor's method-name rules can reach it; the
+    # command is re-keyed to `verify-receipt` below, like `inspect`.
+    def verify_receipt(receipt)
+      tolerate_closed_output { verify_receipt_files(receipt) }
+    end
+    commands["verify-receipt"] = commands.delete("verify_receipt")
+
+    # The command exists under the dashed spelling only. Thor's lookup
+    # translates dashes to underscores before matching, so a dashed key is
+    # unreachable through `normalize_command_name` unless that translation
+    # is undone for keys that carry a dash.
+    def self.normalize_command_name(meth)
+      name = super
+      return name if commands.key?(name) || meth.nil? || meth.to_s.include?("_")
+
+      canonical = name.tr("_", "-")
+      commands.key?(canonical) ? canonical : name
+    end
+
+    private
+
+    # Reads the receipt and output files, prints the verdict and returns
+    # the process status: 0 valid, 1 mismatch, 2 bad invocation (the
+    # invocation errors raise before this returns).
+    def verify_receipt_files(receipt)
+      output = options[:output]
+      raise InvocationError, "verify-receipt needs --output FILE" if output.nil? || output.empty?
+
+      verify_key = options[:verify_key] && File.read(options[:verify_key])
+      result = Receipt.verify(File.read(receipt), File.binread(output), verify_key: verify_key)
+      write_verification(output, result)
+      Runner::Status.new(result.valid? ? 0 : 1)
+    end
+
+    # One verdict line on stdout, one `claricle:` line per failure on
+    # stderr -- the same split `conform` uses.
+    def write_verification(output, result)
+      puts "#{Presenter.visible(output)}: #{result.valid? ? "valid" : "invalid"}"
+      result.errors.each do |error|
+        warn "claricle: #{Presenter.visible(output)}: #{Presenter.visible(error)}"
+      end
+    end
+
+    def convert_batch_options
+      refuse_stdout_json_conflict
+      { pattern: options[:pattern], to: options[:to], output: options[:output],
+        force: options[:force], receipt: options[:receipt],
+        issued_at: options[:issued_at], sign_key: sign_key_material }
+    end
+
+    # The key is read as PEM material and handed to the receipt signer; a
+    # missing key file is an ordinary ENOENT (exit 2) before any conversion.
+    def sign_key_material
+      return nil unless options[:sign_key]
+      raise InvocationError, "--sign-key needs --receipt" unless options[:receipt]
+
+      File.read(options[:sign_key])
     end
   end
 end

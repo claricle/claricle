@@ -130,6 +130,7 @@ The name reflects what the library is for:
 | `claricle inspect FILE` | Report a file's format and metadata
 | `claricle conform FILE...` | Check files against their format's conformance rules
 | `claricle convert SOURCE...` | Convert files to another format
+| `claricle verify-receipt RECEIPT --output FILE` | Verify a converted output against a conversion receipt
 | `claricle formats` | List the formats Claricle handles, and what it can do with each
 | `claricle version` | Print the version
 |===
@@ -355,6 +356,95 @@ A metafile with no picture raises `Claricle::Cgmpdf::Error`, a
 at the fitted coordinate precision or cannot fit the page within the
 PDF page size and matrix scale limits.
 
+=== Verifiable conversion receipts
+
+A conversion can leave behind a receipt: a deterministic JSON record of
+what went in, what came out, how lossy the conversion was, and which
+version of Claricle produced it. Nothing in the deterministic fields
+reads the clock -- a timestamp appears only when the caller supplies
+one -- so the same input and options produce byte-identical receipts.
+
+[source,sh]
+----
+$ claricle convert diagram.emf --to svg --receipt diagram.receipt.json
+diagram.emf -> svg: ./diagram.svg (unknown)
+
+$ claricle verify-receipt diagram.receipt.json --output diagram.svg
+diagram.svg: valid
+----
+
+The receipt is canonical JSON: keys in a fixed schema order, UTF-8, and
+no floating-point values. Its shape is:
+
+[source,json]
+----
+{
+  "schema": "claricle.receipt",
+  "schema_version": 1,
+  "tool": {"name": "claricle", "version": "0.3.9"},
+  "source": {"format": "emf", "sha256": "...", "byte_size": 364, "path": "diagram.emf"},
+  "target": {"format": "svg", "sha256": "...", "byte_size": 446},
+  "lossiness": "unknown",
+  "loss": []
+}
+----
+
+`source.path` is the source file's basename only, and is omitted when
+the caller did not give one. `source.sha256`, `source.byte_size`,
+`target.sha256` and `target.byte_size` are always present. `loss` is
+always a list, in `Models::Conversion#loss` order, each entry carrying
+its `code` and its optional `detail`. `issued_at` appears only when
+`--issued-at` (or `issued_at:`) supplies an ISO 8601 timestamp with a
+UTC offset; a bare local timestamp is refused. `signature` appears only
+on a signed receipt.
+
+`claricle verify-receipt RECEIPT --output FILE` checks the receipt's
+schema and version, recomputes the output's SHA-256 digest and byte
+size, and confirms that the output bytes detect as the target format
+(QR's canonical bytes are a PNG and are accepted as such). It exits 0
+when everything matches, 1 when anything does not -- including
+malformed receipt JSON -- and 2 for a bad invocation such as a missing
+`--output FILE` or a missing file. Failures are printed on stderr, one
+`claricle:` line per reason.
+
+The same receipt is available from Ruby. `receipt: true` writes
+`<output>.receipt.json` beside the output; a String or Pathname writes
+to that path. The receipt joins the same preflight and overwrite rules
+as the output, and is written only after the conversion succeeds, so a
+failing conversion leaves neither output nor receipt behind.
+
+[source,ruby]
+----
+conversion = Claricle.convert("diagram.emf", to: :svg, receipt: "diagram.receipt.json")
+conversion = Claricle.convert("diagram.emf", to: :svg, receipt: true)  # diagram.svg.receipt.json
+
+result = Claricle::Receipt.verify(File.read("diagram.receipt.json"), File.binread("diagram.svg"))
+result.valid?  # => true
+result.errors  # => []
+
+receipt = Claricle::Receipt.build(
+  source_format: :emf, source_bytes: File.binread("diagram.emf"),
+  target_format: :svg, target_bytes: File.binread("diagram.svg"),
+  lossiness: "unknown", source_path: "diagram.emf"
+)
+receipt.to_json  # canonical JSON; byte-identical for the same inputs
+----
+
+`Claricle::Receipt.verify` answers a `Claricle::Receipt::Verification`
+with `valid?`, `errors` (a frozen list of reasons) and the parsed
+`receipt` (nil when the JSON or schema did not validate).
+
+A receipt can be signed with Ed25519, using the OpenSSL that ships with
+Ruby -- no gem dependency is added, and unsigned receipts never load
+it. `receipt.sign(key)` (or `--sign-key KEYFILE` on `convert`) adds a
+`signature` object (`alg` `ed25519` with the base64 signature value over
+the canonical bytes of the unsigned receipt). Signing is deterministic:
+the same key and receipt produce the same signature bytes.
+`Claricle::Receipt.verify(..., verify_key: key)` (or `--verify-key
+KEYFILE` on `verify-receipt`) checks it; a signed receipt without a
+verification key, or a verification key against an unsigned receipt, is
+a failure.
+
 === Version
 
 [source,sh]
@@ -381,7 +471,8 @@ A command may also exit with a status of its own choosing. A status in
 because a process status has to be a byte. The codes above are the ones
 this library assigns.
 
-Exit code 1 means a nonconformant file. 0 and 1 are reachable end to
+Exit code 1 means a nonconformant file, or a converted output that does
+not match its conversion receipt. 0 and 1 are reachable end to
 end for every format with a conformance handler -- PNG, SVG, EMF and
 PDF; EPS and PS answer 3.
 
@@ -411,6 +502,14 @@ preflighted for collisions and overwrites before anything is converted,
 and an existing destination needs `--force` to be replaced. `--output
 -` writes only the converted bytes to stdout, with no trailing newline;
 everything else -- the summary, warnings, error text -- goes to stderr.
+
+`--receipt FILE` also writes a verifiable conversion receipt for that
+single source; `--issued-at TIME` records an ISO 8601 timestamp with a
+UTC offset in it, and `--sign-key KEYFILE` signs it with an Ed25519
+private key. `claricle verify-receipt RECEIPT --output FILE` checks a
+converted output against its receipt and exits 0 when it matches, 1
+when it does not, and 2 for a bad invocation (see "Verifiable
+conversion receipts" below).
 
 == Usage
 
@@ -496,7 +595,13 @@ conversion.loss  # nil for this Ruby handler conversion
 
 Claricle.convert("diagram.emf", output: "out/copy.svg", force: true)
 Claricle.convert("diagram.emf", to: :svg, output: "-")  # bytes to stdout
+Claricle.convert("diagram.emf", to: :svg, receipt: true)  # also diagram.svg.receipt.json
 ----
+
+`receipt:` writes a verifiable conversion receipt beside the output
+(`true`) or to a named path; `issued_at:` and `sign_key:` set its
+timestamp and Ed25519 signature. See "Verifiable conversion receipts"
+below.
 
 For native conversions, `conversion.loss` lists the hub's entries in order,
 each with a `code` and `detail`. An empty list means nothing was lost.
@@ -542,6 +647,7 @@ lib/claricle/
   handlers/postscript.rb # EPS and PS DSC header metadata
   handlers/svg.rb      # SVG root metadata
   models/              # Location, Issue, Report, Inspection, Conversion, BatchItem
+  receipt.rb           # Receipt: deterministic conversion receipts and verification
   batch.rb             # one file set, one envelope per file
   fault.rb             # an exception's exit code and renderable message
   errors.rb            # Error, UnknownFormat, UnsupportedFormat, ...
@@ -561,6 +667,7 @@ The public surface is `Claricle.detect`, `Claricle.conform?`,
 `Claricle::Context`,
 `Claricle::Image`,
 `Claricle::BatchResult`,
+`Claricle::Receipt` (with its `Receipt::Verification` result),
 `Claricle::Cli` (including `Cli::Runner` and `Runner::Status`),
 `Claricle::Backends` (the conversion glue), the absorbed transformer
 namespaces `Claricle::Emfsvg` and `Claricle::Postsvg`,
