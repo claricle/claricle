@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.12
+
+- WMF handler: Claricle::Handlers::Wmf adds WMF inspection (placeable
+  bounds, header metadata, record-type inventory, parse_status) backed by
+  the eikogram-emf WMF parser, and converts WMF to the other formats
+  through the native hub lane (WMF -> SVG/EMF/CGM/PDF/PS/PNG/DIB/QR) when
+  the claricle-ffi native library is built from claricle 0.4.5 or later
+  (eikogram-svg 0.14.10+); no WMF conform lens.
+
 ## 0.3.11
 
 - Deterministic validation repair for agent-generated SVG:
