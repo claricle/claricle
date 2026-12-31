@@ -136,9 +136,9 @@ The name reflects what the library is for:
 
 | `claricle inspect FILE` | Report a file's format and metadata
 | `claricle conform FILE...` | Check files against their format's conformance rules
-| `claricle repair INPUT --output FILE` | Validate and deterministically repair a file
+| `claricle repair INPUT --output FILE` | Validate and deterministically repair a file, optionally writing a receipt
 | `claricle convert SOURCE...` | Convert files to another format
-| `claricle verify-receipt RECEIPT --output FILE` | Verify a converted output against a conversion receipt
+| `claricle verify-receipt RECEIPT --output FILE` | Verify an output against a conversion or repair receipt
 | `claricle formats` | List the formats Claricle handles, and what it can do with each
 | `claricle version` | Print the version
 |===
@@ -347,8 +347,22 @@ remediation applies, the document is re-serialized XML, so lexical
 formatting (for example `<rect/>` versus `<rect></rect>`) may change, and
 every removed attribute or content is listed in the applied fix details.
 
+`--receipt FILE` writes a verifiable receipt for the repaired output,
+`--issued-at TIME` records an ISO 8601 timestamp with a UTC offset in it,
+and `--sign-key KEYFILE` signs it with an Ed25519 private key -- the same
+options and rules as `convert`. The receipt joins the output's preflight and
+write lifecycle: it is written only when the repaired bytes are actually
+written, so an input that still has errors leaves neither output nor receipt
+behind. An existing receipt is refused without `--force` and replaced with
+it. `--output -` requires an explicit `--receipt FILE`; the implicit
+`<output>.receipt.json` name cannot be derived from `-`. The receipt uses
+the `claricle.receipt` v1 schema with `svg` as both source and target
+format, `lossless` as the lossiness verdict, and an empty `loss` list.
+`claricle verify-receipt RECEIPT --output FILE` verifies a repair receipt
+against the repaired output exactly as it does a conversion receipt.
+
 Without `output:` the Ruby call writes nothing and returns the result with
-its candidate `output` bytes.
+its candidate `output` bytes. A receipt requires `output:`.
 
 The same operation is available from Ruby:
 
@@ -361,6 +375,10 @@ result.issues  # => []
 result.output  # repaired bytes
 
 result = Claricle.repair("diagram.svg", profile: :lucid_fix)
+
+result = Claricle.repair("diagram.svg", output: "diagram.fixed.svg",
+                         receipt: "diagram.receipt.json")
+result = Claricle.repair("diagram.svg", output: "diagram.fixed.svg", receipt: true)
 ----
 
 Safe deterministic SVG repairs are:
@@ -449,11 +467,11 @@ A metafile with no picture raises `Claricle::Cgmpdf::Error`, a
 at the fitted coordinate precision or cannot fit the page within the
 PDF page size and matrix scale limits.
 
-=== Verifiable conversion receipts
+=== Verifiable receipts
 
-A conversion can leave behind a receipt: a deterministic JSON record of
-what went in, what came out, how lossy the conversion was, and which
-version of Claricle produced it. Nothing in the deterministic fields
+A conversion or repair can leave behind a receipt: a deterministic JSON
+record of what went in, what came out, how lossy the operation was, and
+which version of Claricle produced it. Nothing in the deterministic fields
 reads the clock -- a timestamp appears only when the caller supplies
 one -- so the same input and options produce byte-identical receipts.
 
@@ -500,16 +518,32 @@ malformed receipt JSON -- and 2 for a bad invocation such as a missing
 `--output FILE` or a missing file. Failures are printed on stderr, one
 `claricle:` line per reason.
 
-The same receipt is available from Ruby. `receipt: true` writes
-`<output>.receipt.json` beside the output; a String or Pathname writes
-to that path. The receipt joins the same preflight and overwrite rules
-as the output, and is written only after the conversion succeeds, so a
-failing conversion leaves neither output nor receipt behind.
+A repair can carry the same receipt. `claricle repair INPUT --output FILE
+--receipt FILE` records the original input as `source` and the repaired
+output as `target`; both formats are `svg`, `lossiness` is `lossless`, and
+`loss` is an empty list. The receipt joins the repaired output's Writer
+preflight and write lifecycle, so a repair that still has errors leaves
+neither output nor receipt behind, and an existing receipt is refused
+without `--force`. `--issued-at` and `--sign-key` behave as they do for
+`convert`, and `verify-receipt` verifies a repair receipt against the
+repaired output.
+
+The same receipt is available from Ruby for `Claricle.convert` and
+`Claricle.repair`. `receipt: true` writes `<output>.receipt.json` beside
+the output; a String or Pathname writes to that path. The receipt joins
+the same preflight and overwrite rules as the output, and is written only
+after the operation succeeds, so a failing conversion or a repair with
+remaining errors leaves neither output nor receipt behind.
 
 [source,ruby]
 ----
 conversion = Claricle.convert("diagram.emf", to: :svg, receipt: "diagram.receipt.json")
 conversion = Claricle.convert("diagram.emf", to: :svg, receipt: true)  # diagram.svg.receipt.json
+
+result = Claricle.repair("diagram.svg", output: "diagram.fixed.svg",
+                         receipt: "diagram.receipt.json")
+result = Claricle.repair("diagram.svg", output: "diagram.fixed.svg", receipt: true)
+# => diagram.fixed.svg.receipt.json
 
 result = Claricle::Receipt.verify(File.read("diagram.receipt.json"), File.binread("diagram.svg"))
 result.valid?  # => true
@@ -529,7 +563,8 @@ with `valid?`, `errors` (a frozen list of reasons) and the parsed
 
 A receipt can be signed with Ed25519, using the OpenSSL that ships with
 Ruby -- no gem dependency is added, and unsigned receipts never load
-it. `receipt.sign(key)` (or `--sign-key KEYFILE` on `convert`) adds a
+it. `receipt.sign(key)` (or `--sign-key KEYFILE` on `convert` or
+`repair`) adds a
 `signature` object (`alg` `ed25519` with the base64 signature value over
 the canonical bytes of the unsigned receipt). Signing is deterministic:
 the same key and receipt produce the same signature bytes.
@@ -565,7 +600,7 @@ because a process status has to be a byte. The codes above are the ones
 this library assigns.
 
 Exit code 1 means a nonconformant file, a repair with remaining errors, or
-a converted output that does not match its conversion receipt. 0 and 1 are
+an output that does not match its conversion or repair receipt. 0 and 1 are
 reachable end to end for every format with a conformance handler -- PNG,
 SVG, EMF and PDF; EPS and PS answer 3.
 
@@ -599,10 +634,12 @@ everything else -- the summary, warnings, error text -- goes to stderr.
 `--receipt FILE` also writes a verifiable conversion receipt for that
 single source; `--issued-at TIME` records an ISO 8601 timestamp with a
 UTC offset in it, and `--sign-key KEYFILE` signs it with an Ed25519
-private key. `claricle verify-receipt RECEIPT --output FILE` checks a
-converted output against its receipt and exits 0 when it matches, 1
-when it does not, and 2 for a bad invocation (see "Verifiable
-conversion receipts" below).
+private key. `claricle repair` accepts the same `--receipt FILE`,
+`--issued-at TIME` and `--sign-key KEYFILE` options for its repaired
+output. `claricle verify-receipt RECEIPT --output FILE` checks a
+converted or repaired output against its receipt and exits 0 when it
+matches, 1 when it does not, and 2 for a bad invocation (see
+"Verifiable receipts" below).
 
 == Usage
 
@@ -691,10 +728,10 @@ Claricle.convert("diagram.emf", to: :svg, output: "-")  # bytes to stdout
 Claricle.convert("diagram.emf", to: :svg, receipt: true)  # also diagram.svg.receipt.json
 ----
 
-`receipt:` writes a verifiable conversion receipt beside the output
-(`true`) or to a named path; `issued_at:` and `sign_key:` set its
-timestamp and Ed25519 signature. See "Verifiable conversion receipts"
-below.
+`receipt:` writes a verifiable receipt beside the output (`true`) or to
+a named path; `issued_at:` and `sign_key:` set its timestamp and Ed25519
+signature. The same options work on `Claricle.repair` when an `output:`
+is given. See "Verifiable receipts" below.
 
 For native conversions, `conversion.loss` lists the hub's entries in order,
 each with a `code` and `detail`. An empty list means nothing was lost.
@@ -740,10 +777,10 @@ lib/claricle/
   handlers/postscript.rb # EPS and PS DSC header metadata
   handlers/svg.rb      # SVG root metadata
   handlers/wmf.rb      # WMF header metadata; hub conversion
-  repair.rb            # Claricle.repair: deterministic repair and write lifecycle
+  repair.rb            # Claricle.repair: deterministic repair, receipts, write lifecycle
   svg_repair.rb        # SVG well-formedness pre-pass + safe remediation runner
   models/              # Location, Issue, Report, Inspection, Conversion, BatchItem, RepairFix, RepairResult
-  receipt.rb           # Receipt: deterministic conversion receipts and verification
+  receipt.rb           # Receipt: deterministic conversion and repair receipts
   batch.rb             # one file set, one envelope per file
   fault.rb             # an exception's exit code and renderable message
   errors.rb            # Error, UnknownFormat, UnsupportedFormat, ...

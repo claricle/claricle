@@ -651,6 +651,9 @@ module Claricle
                      desc: "Repair and validate against a named profile the format defines"
     option :json, type: :boolean, default: false, desc: "Emit JSON"
     option :force, type: :boolean, default: false, desc: "Overwrite an existing destination"
+    option :receipt, type: :string, desc: "Write a verifiable repair receipt to FILE"
+    option :issued_at, type: :string, desc: "Record this ISO 8601 timestamp in the receipt"
+    option :sign_key, type: :string, desc: "Sign the receipt with this Ed25519 private key file"
     def repair(input)
       raise InvocationError, "repair needs --output FILE" if options[:output].nil? || options[:output].empty?
 
@@ -668,7 +671,9 @@ module Claricle
     # consumer is the same success every other command reports for a broken
     # pipe. Any other EPIPE propagates and stays exit 4.
     def repair_result(input)
-      Claricle.repair(input, output: options[:output], profile: options[:profile], force: options[:force])
+      Claricle.repair(input, output: options[:output], profile: options[:profile],
+                             force: options[:force], receipt: options[:receipt],
+                             issued_at: options[:issued_at], sign_key: sign_key_material)
     rescue Errno::EPIPE
       raise unless options[:output] == Writer::STDOUT_DESTINATION
 
