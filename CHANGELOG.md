@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.11
+
+- Deterministic validation repair for agent-generated SVG:
+  `Claricle.repair` / `Image#repair` and `claricle repair INPUT --output
+  FILE [--profile] [--json] [--force]` apply safe, re-validated fixes
+  (illegal XML characters, XML declaration position, missing root
+  namespace, allowlisted SVG profile remediations) and report applied fixes
+  and remaining issues (`Models::RepairResult`); non-SVG formats raise
+  `UnsupportedFormat`. Conformance issues carry remediation hints
+  (`Models::Issue#remediation`).
+
 ## 0.3.10
 
 - Verifiable conversion receipts: `Claricle.convert(..., receipt:)` and
