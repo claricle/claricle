@@ -447,6 +447,7 @@ module Claricle
           # check, which would coexist with the root count.
           def do_scan(text)
             return [issue(TOO_LARGE_CODE, TOO_LARGE_MESSAGE)] if text == :too_large
+            return [issue(ENCODING_UNUSABLE_CODE, UNDECODABLE_MESSAGE)] if undecodable_bom?(text)
 
             roots = count_roots(text)
             return [] unless roots > 1
@@ -556,6 +557,30 @@ module Claricle
           # ArgumentError and two -- a run of NULs, and every byte value
           # 0-255 in order -- decode cleanly enough to fail as markup
           # instead. Both outcomes refuse the file.
+          # REXML reads a UTF-16/UTF-32 BOM lazily, and how a byte sequence
+          # truncated mid-character surfaces depends on the Ruby/REXML
+          # release: Ruby 4.0 raises an EncodingError while Ruby 4.1's
+          # REXML reports the same bytes as an ordinary malformed document
+          # ("No root element"). Classify the undecodable BOM shapes here,
+          # before REXML sees them, so the verdict is the same on every
+          # Ruby: a source whose BOM-declared encoding cannot decode it is
+          # not decodable text, not a well-formedness finding.
+          def undecodable_bom?(text)
+            bytes = text.b
+            encoding = if bytes.start_with?("\x00\x00\xFE\xFF".b)
+                         Encoding::UTF_32BE
+                       elsif bytes.start_with?("\xFF\xFE\x00\x00".b)
+                         Encoding::UTF_32LE
+                       elsif bytes.start_with?("\xFE\xFF".b)
+                         Encoding::UTF_16BE
+                       elsif bytes.start_with?("\xFF\xFE".b)
+                         Encoding::UTF_16LE
+                       end
+            return false unless encoding
+
+            !bytes.dup.force_encoding(encoding).valid_encoding?
+          end
+
           def parse_failure(error)
             return issue(ENCODING_UNUSABLE_CODE, UNDECODABLE_MESSAGE) if undecodable?(error)
 
