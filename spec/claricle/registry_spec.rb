@@ -52,19 +52,19 @@ RSpec.describe "Claricle::Registry" do
       expect(registry.handler_for(:svg)).to be(handlers.const_get(:Svg))
     end
 
-    # Derived, so it cannot advertise an operation still on Base. emf, pdf
-    # and png all implement conform (item 03); emf, eps, ps and svg all now
-    # have a real convert edge (item 04); pdf and png gain the native hub
-    # convert lane when the hub library is loadable, and the hub-only formats
-    # (dib, qr) convert only then; cgm always converts to pdf in Ruby -- these rows are what prove this is
-    # not just "always [:inspect]".
+    # Derived, so it cannot advertise an operation still on Base. emf, pdf,
+    # png, svg, eps and ps all implement conform; emf, eps, ps and svg all
+    # now have a real convert edge (item 04); pdf and png gain the native
+    # hub convert lane when the hub library is loadable, and the hub-only
+    # formats (dib, qr) convert only then; cgm always converts to pdf in
+    # Ruby -- these rows are what prove this is not just "always [:inspect]".
     it "reports only the capabilities each handler has implemented" do
       expect(registry.capabilities_for(:cgm)).to eq(%i[convert])
       expect(registry.capabilities_for(:emf)).to eq(%i[inspect conform convert])
-      expect(registry.capabilities_for(:eps)).to eq(%i[inspect convert])
+      expect(registry.capabilities_for(:eps)).to eq(%i[inspect conform convert])
       expect(registry.capabilities_for(:pdf)).to eq(hub ? %i[inspect conform convert] : %i[inspect conform])
       expect(registry.capabilities_for(:png)).to eq(hub ? %i[inspect conform convert] : %i[inspect conform])
-      expect(registry.capabilities_for(:ps)).to eq(%i[inspect convert])
+      expect(registry.capabilities_for(:ps)).to eq(%i[inspect conform convert])
       expect(registry.capabilities_for(:svg)).to eq(%i[inspect conform convert])
       %i[dib qr].each do |format|
         expect(registry.capabilities_for(format)).to eq(hub ? %i[convert] : [])

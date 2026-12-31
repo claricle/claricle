@@ -4,6 +4,7 @@ require_relative "../compat"
 require "timeout"
 
 require_relative "base"
+require_relative "postscript_profiles"
 require_relative "../conversion_engine"
 require_relative "../detector"
 require_relative "../models/inspection"
@@ -1079,6 +1080,11 @@ module Claricle
     # so one class reports both correctly.
     class Postscript < Base
       formats :eps, :ps
+      # The PostScript lens's three language-level profiles. Unlike SVG, a
+      # plain `conform` does not force the first one: the lens resolves the
+      # target from the document's %%LanguageLevel header (Level 3 when
+      # absent), and a named profile pins a level.
+      profiles(*PostscriptProfiles.profiles)
       # The full cross-format matrix -- one class owns both :eps and :ps, so
       # this declares every OTHER format either can reach; PostscriptConvert.run
       # refuses same-format explicitly, and Registry#convert_targets_for
@@ -1186,6 +1192,16 @@ module Claricle
         return unreadable(image) unless header
 
         readable(image, header, source, trailer_boxes)
+      end
+
+      # The whole-program conformance lens runs only here (D16): `inspect`
+      # stays scoped to the DSC header. The delegate is loaded lazily, like
+      # the other delegates, so `claricle formats` and `inspect` pay nothing
+      # for it.
+      def conformance_report(image, profile: nil)
+        Compat.require_delegate("eikogram-ps")
+
+        PostscriptProfiles.report(image, profile: profile)
       end
 
       # The target guard, the delegate call and the `Models::Conversion`

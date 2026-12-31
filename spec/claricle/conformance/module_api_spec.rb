@@ -9,6 +9,7 @@ RSpec.describe "Claricle conformance API" do
   png = File.join(fixtures, "valid.png")
   eps = File.join(fixtures, "basic.eps")
   ps = File.join(fixtures, "plain.ps")
+  wmf = File.expand_path("../../fixtures/detector/std.wmf", __dir__)
   pdf = PdfBuilder.path(name: "module-api-valid")
 
   # A real tree with real bytes, so detection is the real detector and the
@@ -35,14 +36,18 @@ RSpec.describe "Claricle conformance API" do
     end
 
     # A predicate answers about conformance and raises about everything
-    # else. EPS and PS never conform (D22), so they stay the permanent
-    # exit-3 story here -- and neither may quietly become false.
-    it "raises rather than answering false when EPS or PS is unsupported" do
+    # else. WMF is detected but has no handler, so it carries the exit-3
+    # UnsupportedFormat story here.
+    it "raises rather than answering false for a format no handler conforms" do
+      workspace(["a.wmf", wmf]) do
+        expect { Claricle.conform?("a.wmf") }
+          .to raise_error(Claricle::UnsupportedFormat, /:wmf is not supported/)
+      end
+    end
+
+    it "answers true for real conformant EPS and PS through the positional call" do
       workspace(["a.eps", eps], ["a.ps", ps]) do
-        expect { Claricle.conform?("a.eps") }
-          .to raise_error(Claricle::UnsupportedFormat, /:eps is not supported for conform/)
-        expect { Claricle.conform?("a.ps") }
-          .to raise_error(Claricle::UnsupportedFormat, /:ps is not supported for conform/)
+        expect([Claricle.conform?("a.eps"), Claricle.conform?("a.ps")]).to eq([true, true])
       end
     end
 
@@ -81,7 +86,7 @@ RSpec.describe "Claricle conformance API" do
     # Mixed with a real success on purpose: a.pdf now conforms, so this
     # proves the raise survives even when it is not the only outcome.
     it "raises out of the batch shape too" do
-      workspace(["a.pdf", pdf], ["b.eps", eps]) do
+      workspace(["a.pdf", pdf], ["b.wmf", wmf]) do
         expect { Claricle.conform?(pattern: "*") }
           .to raise_error(Claricle::UnsupportedFormat)
       end
@@ -91,14 +96,14 @@ RSpec.describe "Claricle conformance API" do
     # made rather than fallen into. Asserted twice: the same input must fail
     # the same way every time.
     it "fails the same way every time when two files fail equally" do
-      workspace(["a.eps", eps], ["b.eps", eps]) do
+      workspace(["a.wmf", wmf], ["b.wmf", wmf]) do
         messages = Array.new(2) do
-          Claricle.conform?(pattern: "*.eps")
+          Claricle.conform?(pattern: "*.wmf")
         rescue Claricle::UnsupportedFormat => e
           e.message
         end
 
-        expect(messages).to eq(["format :eps is not supported for conform"] * 2)
+        expect(messages).to eq(["format :wmf is not supported"] * 2)
       end
     end
 
@@ -157,8 +162,8 @@ RSpec.describe "Claricle conformance API" do
 
   describe ".conformance_report" do
     it "raises for a format no handler conforms" do
-      expect { Claricle.conformance_report(eps) }
-        .to raise_error(Claricle::UnsupportedFormat, /:eps is not supported for conform/)
+      expect { Claricle.conformance_report(wmf) }
+        .to raise_error(Claricle::UnsupportedFormat, /:wmf is not supported/)
     end
 
     # A real Report from a real handler, through the literal-path route --
@@ -285,14 +290,14 @@ RSpec.describe "Claricle conformance API" do
   end
 
   describe ".conformance_batch" do
-    # pdf now conforms (status "ok", exit 0) and eps still cannot (status
-    # "error", exit 3) -- the aggregate is unaffected, since 3 was already
-    # the max, but the per-item shape below is what actually changed.
+    # pdf conforms (status "ok", exit 0) and wmf has no handler (status
+    # "error", exit 3) -- the aggregate is the error's, and the per-item
+    # shape below is what actually changed.
     it "returns one ordered envelope per file, with the aggregate code" do
-      workspace(["a.pdf", pdf], ["b.eps", eps]) do
+      workspace(["a.pdf", pdf], ["b.wmf", wmf]) do
         result = Claricle.conformance_batch(pattern: "*")
 
-        expect(result.items.map(&:path)).to eq(%w[a.pdf b.eps])
+        expect(result.items.map(&:path)).to eq(%w[a.pdf b.wmf])
         expect(result.items.map(&:status)).to eq(%w[ok error])
         expect(result.items.map(&:exit_code)).to eq([0, 3])
         expect(result.exit_code).to eq(3)
@@ -303,10 +308,10 @@ RSpec.describe "Claricle conformance API" do
     # though the first one succeeded. Asserted on the paths, so dropping
     # either outcome would not pass.
     it "collects every outcome rather than stopping at the first one" do
-      workspace(["a.pdf", pdf], ["b.eps", eps]) do
-        result = Claricle.conformance_batch("a.pdf", "b.eps")
+      workspace(["a.pdf", pdf], ["b.wmf", wmf]) do
+        result = Claricle.conformance_batch("a.pdf", "b.wmf")
 
-        expect(result.items.map(&:path)).to eq(%w[a.pdf b.eps])
+        expect(result.items.map(&:path)).to eq(%w[a.pdf b.wmf])
         expect(result.items.map { |item| item.error&.code }).to eq([nil, "Claricle::UnsupportedFormat"])
       end
     end
