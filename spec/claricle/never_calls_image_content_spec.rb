@@ -35,7 +35,8 @@ RSpec.describe "Handlers inspect path-born samples without calling Image#content
     # range -- refused at the header scan, never reaches the delegate.
     eps: { "basic.eps" => "ok", "zeroed_wrapper.eps" => "failed" },
     ps: { "bare.ps" => "ok" },
-    svg: { "valid.svg" => "ok" }
+    svg: { "valid.svg" => "ok" },
+    wmf: { "placeable.wmf" => "ok", "missing_eof.wmf" => "failed" }
   }.freeze
 
   # Both directions: a format added to the registry with no sample here

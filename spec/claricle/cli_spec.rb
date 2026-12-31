@@ -577,12 +577,14 @@ RSpec.describe Claricle::Cli::Runner do
     end
 
     # Detected but unhandled is a different answer from unrecognised, and
-    # both are exit 3 -- so assert the message, not just the code.
-    it "exits 3 for a detected format with no handler" do
+    # both are exit 3 -- so assert the message, not just the code. DIB is
+    # detected by its handler's probe but has no inspection (it is a
+    # convert-only hub format).
+    it "exits 3 for a detected format whose handler does not implement inspect" do
       stream = StringIO.new
-      wmf = File.join(__dir__, "..", "fixtures", "detector", "std.wmf")
+      dib = File.join(__dir__, "..", "fixtures", "convert", "one_pixel.dib")
 
-      expect(described_class.run(["inspect", wmf], output: stream)).to eq(3)
+      expect(described_class.run(["inspect", dib], output: stream)).to eq(3)
       expect(stream.string).to match(/not supported/)
     end
   end
@@ -650,16 +652,20 @@ RSpec.describe Claricle::Cli::Runner do
           "cgm\tinspect, conform, convert\ndib\tconvert\nemf\tinspect, conform, convert\n" \
             "eps\tinspect, conform, convert\npdf\tinspect, conform, convert\n" \
             "png\tinspect, conform, convert\nps\tinspect, conform, convert\n" \
-            "qr\tconvert\nsvg\tinspect, conform, convert, repair\n"
+            "qr\tconvert\nsvg\tinspect, conform, convert, repair\n" \
+            "wmf\tinspect, convert\n"
         else
           "cgm\tinspect, conform, convert\nemf\tinspect, conform, convert\neps\tinspect, conform, convert\n" \
             "pdf\tinspect, conform\npng\tinspect, conform\n" \
-            "ps\tinspect, conform, convert\nsvg\tinspect, conform, convert, repair\n"
+            "ps\tinspect, conform, convert\nsvg\tinspect, conform, convert, repair\n" \
+            "wmf\tinspect\n"
         end
       expect { described_class.run(["formats"]) }.to output(expected).to_stdout
     end
 
     it "emits a fixed row shape under --json" do
+      registry = Claricle.const_get(:Registry)
+      wmf_targets = JSON.generate(registry.convert_targets_for(:wmf).map(&:to_s))
       expected =
         if Claricle::Native.available?
           cgm = %({"format":"cgm","inspect":true,"conform":true,"convert":true,"repair":false,) +
@@ -680,7 +686,9 @@ RSpec.describe Claricle::Cli::Runner do
                %("convert_to":["svg","emf","cgm","pdf","ps","eps","png","dib"]})
           svg = %({"format":"svg","inspect":true,"conform":true,"convert":true,"repair":true,) +
                 %("convert_to":["eps","ps","emf","cgm","pdf","png","dib","qr"]})
-          "[#{[cgm, dib, emf, eps, pdf, png, ps, qr, svg].join(",")}]\n"
+          wmf_prefix = %({"format":"wmf","inspect":true,"conform":false,"convert":true,"repair":false,)
+          wmf = %(#{wmf_prefix}"convert_to":#{wmf_targets}})
+          "[#{[cgm, dib, emf, eps, pdf, png, ps, qr, svg, wmf].join(",")}]\n"
         else
           cgm = %({"format":"cgm","inspect":true,"conform":true,"convert":true,"repair":false,"convert_to":["pdf"]})
           emf = %({"format":"emf","inspect":true,"conform":true,"convert":true,"repair":false,) +
@@ -693,7 +701,8 @@ RSpec.describe Claricle::Cli::Runner do
                %("convert_to":["svg","emf","eps"]})
           svg = %({"format":"svg","inspect":true,"conform":true,"convert":true,"repair":true,) +
                 %("convert_to":["eps","ps","emf"]})
-          "[#{[cgm, emf, eps, pdf, png, ps, svg].join(",")}]\n"
+          wmf = %({"format":"wmf","inspect":true,"conform":false,"convert":false,"repair":false,"convert_to":[]})
+          "[#{[cgm, emf, eps, pdf, png, ps, svg, wmf].join(",")}]\n"
         end
 
       expect { described_class.run(["formats", "--json"]) }.to output(expected).to_stdout
@@ -748,8 +757,8 @@ RSpec.describe Claricle::Cli::Runner do
     writer&.close
   end
 
-  # emf, eps, pdf, png, ps and svg implement conformance_report now; wmf is
-  # detected with no handler, so it carries the exit-3 UnsupportedFormat
+  # emf, eps, pdf, png, ps, cgm and svg implement conformance_report now;
+  # wmf has no conformance lens, so it carries the exit-3 UnsupportedFormat
   # story on. Exit 0 and 1 arrive end to end through png, svg and ps/eps.
   describe "conform" do
     conform_fixtures = File.join(__dir__, "..", "fixtures", "conform")

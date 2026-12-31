@@ -25,17 +25,25 @@ RSpec.describe "Claricle bidirectional conversion matrix" do
     cgm: read_fixture.call("sample.cgm"),
     png: File.binread(File.expand_path("../fixtures/detector/valid.png", __dir__)),
     dib: read_fixture.call("one_pixel.dib"),
-    qr: read_fixture.call("qr.png")
+    qr: read_fixture.call("qr.png"),
+    wmf: File.binread(File.expand_path("../fixtures/inspect/placeable.wmf", __dir__))
   }
 
-  all_formats = %i[cgm dib emf eps pdf png ps qr svg]
+  all_formats = %i[cgm dib emf eps pdf png ps qr svg wmf]
   raster = %i[png dib]
   vectors = %i[svg emf eps ps cgm pdf]
+
+  # WMF is a source-only hub format: its targets come from the loaded
+  # library's matrix, which a library predating WMF leaves empty.
+  wmf_targets = (Claricle::Native.matrix&.fetch(:wmf, []) || []).flat_map do |target|
+    target == :ps ? %i[ps eps] : [target]
+  end.uniq - [:wmf]
 
   # The documented Rust hub matrix expressed in the gem's vocabulary: the
   # hub's single `ps` format is the gem's :ps and :eps spellings. Vector
   # formats are mutually convertible, vectors rasterize to PNG/DIB, PNG and
   # DIB convert to each other and QR, and QR converts with every format.
+  # WMF is source-only, so it converts out and never appears as a target.
   documented_matrix = {
     svg: %i[emf eps ps cgm pdf png dib qr],
     emf: %i[svg eps ps cgm pdf png dib qr],
@@ -45,7 +53,8 @@ RSpec.describe "Claricle bidirectional conversion matrix" do
     pdf: %i[svg emf eps ps cgm png dib qr],
     png: %i[dib qr],
     dib: %i[png qr],
-    qr: %i[svg emf eps ps cgm pdf png dib]
+    qr: %i[svg emf eps ps cgm pdf png dib],
+    wmf: wmf_targets
   }
 
   # Without the native hub lane only the Ruby handler declarations exist.
@@ -58,7 +67,8 @@ RSpec.describe "Claricle bidirectional conversion matrix" do
     pdf: [],
     png: [],
     dib: [],
-    qr: []
+    qr: [],
+    wmf: []
   }
 
   let(:bytes) { fixture_bytes }
@@ -103,12 +113,12 @@ RSpec.describe "Claricle bidirectional conversion matrix" do
 
   describe "the advertised matrix" do
     it "lists the formats available with or without the native hub" do
-      expected = hub ? all_formats : %i[cgm emf eps pdf png ps svg]
+      expected = hub ? all_formats : %i[cgm emf eps pdf png ps svg wmf]
       expect(Claricle.formats).to eq(expected.sort)
     end
 
     it "advertises exactly the documented targets for every format" do
-      formats = hub ? all_formats : %i[cgm emf eps pdf png ps svg]
+      formats = hub ? all_formats : %i[cgm emf eps pdf png ps svg wmf]
       expected = hub ? documented_matrix : ruby_matrix
 
       formats.each do |format|
@@ -131,7 +141,7 @@ RSpec.describe "Claricle bidirectional conversion matrix" do
     end
 
     it "gives every advertised pair a handler, inbound or hub route" do
-      formats = hub ? all_formats : %i[cgm emf eps pdf png ps svg]
+      formats = hub ? all_formats : %i[cgm emf eps pdf png ps svg wmf]
       formats.each do |from|
         registry.convert_targets_for(from).each do |to|
           routed =
@@ -360,7 +370,7 @@ RSpec.describe "Claricle bidirectional conversion matrix" do
     end
 
     it "raises InvocationError for same-format Claricle.convert on a file" do
-      detected = %i[svg emf eps ps pdf cgm png]
+      detected = %i[svg emf eps ps pdf cgm png wmf]
       detected << :dib if hub
 
       Dir.mktmpdir do |dir|

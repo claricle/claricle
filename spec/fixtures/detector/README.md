@@ -38,9 +38,8 @@ That is sufficient here, because the metafile probe matches a signature
 at a fixed offset and never parses a record. It is **not** sufficient for
 `TODO.plan/02-inspect.md`, which reads real records — those metafiles
 need repairing or replacing first, and verifying by parsing rather than
-by sniffing. The `emf` gem ships no `.emf` or `.wmf` corpus of its own
-and has no WMF parser at all, so that work cannot be done from this
-gem's dependencies as they stand.
+by sniffing. The `emf` gem ships no `.emf` or `.wmf` corpus of its own;
+the parsable WMF inspection fixtures live under `spec/fixtures/inspect/`.
 
 ## Why both WMF variants
 

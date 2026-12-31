@@ -137,11 +137,11 @@ RSpec.describe "the documentation" do
       # negated sentence ("does not raise `Claricle::UnknownFormat`")
       # would still satisfy an unanchored version of these regexes.
       expect(readme).to match(/no known signature raise `Claricle::UnknownFormat`/)
-      expect(readme).to match(/recognised but unhandled raises\s+`Claricle::UnsupportedFormat`/)
+      expect(readme).to match(/recognised but unsupported for the requested operation\s+raises\s+`Claricle::UnsupportedFormat`/)
       expect { Claricle.detect("not an image") }.to raise_error(Claricle::UnknownFormat)
-      # A format with no handler -- png has one now, so it would prove
-      # the opposite.
-      expect { Claricle::Image.from_content(wmf).inspection }
+      # WMF has a handler and inspects; conform is the operation its
+      # handler does not implement.
+      expect { Claricle::Image.from_content(wmf).conformance_report }
         .to raise_error(Claricle::UnsupportedFormat)
     end
   end

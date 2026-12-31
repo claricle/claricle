@@ -36,8 +36,8 @@ RSpec.describe "Claricle conformance API" do
     end
 
     # A predicate answers about conformance and raises about everything
-    # else. WMF is detected but has no handler, so it carries the exit-3
-    # UnsupportedFormat story here.
+    # else. WMF has a handler but no conformance lens, so it carries the
+    # exit-3 UnsupportedFormat story here.
     it "raises rather than answering false for a format no handler conforms" do
       workspace(["a.wmf", wmf]) do
         expect { Claricle.conform?("a.wmf") }
@@ -103,7 +103,7 @@ RSpec.describe "Claricle conformance API" do
           e.message
         end
 
-        expect(messages).to eq(["format :wmf is not supported"] * 2)
+        expect(messages).to eq(["format :wmf is not supported for conform"] * 2)
       end
     end
 
@@ -290,9 +290,9 @@ RSpec.describe "Claricle conformance API" do
   end
 
   describe ".conformance_batch" do
-    # pdf conforms (status "ok", exit 0) and wmf has no handler (status
-    # "error", exit 3) -- the aggregate is the error's, and the per-item
-    # shape below is what actually changed.
+    # pdf conforms (status "ok", exit 0) and wmf has no conformance lens
+    # (status "error", exit 3) -- the aggregate is the error's, and the
+    # per-item shape below is what actually changed.
     it "returns one ordered envelope per file, with the aggregate code" do
       workspace(["a.pdf", pdf], ["b.wmf", wmf]) do
         result = Claricle.conformance_batch(pattern: "*")

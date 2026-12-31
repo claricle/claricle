@@ -11,8 +11,8 @@ detects a file's format from its bytes and gives one object and one set
 of models to work with, wrapping specialist tools behind a single API.
 
 Detection, inspection, conformance checking and conversion ship today
-across PNG, SVG, EMF, EPS, PS, PDF and CGM, and deterministic repair ships
-for SVG. Not every format supports every operation -- `claricle formats`
+across PNG, SVG, EMF, WMF, EPS, PS, PDF and CGM, and deterministic repair
+ships for SVG. Not every format supports every operation -- `claricle formats`
 lists which, and "What does not work yet" below says why.
 
 [NOTE]
@@ -21,8 +21,7 @@ Version 0.1.0 was a name reservation. Its `validate`, `convert` and
 `compress` commands printed "coming soon" and did nothing; they have
 been removed rather than left in place. Its metadata also advertised
 image compression, which was never implemented -- compression is not in
-v1's scope. Rendering, editing and WMF conversion are likewise outside
-v1.
+v1's scope. Rendering and editing are likewise outside v1.
 ====
 
 == Etymology & Symbolism
@@ -87,6 +86,10 @@ The name reflects what the library is for:
   from the first picture's VDC extent plus metadata (encoding, version,
   element and picture counts, picture names, fonts); a failed parse is
   reported as `cgm.parse_error`
+* `inspect` for WMF -- the placeable header's bounds (reported as
+  dimensions), inch, type, Windows version and header size, plus the
+  record count and record-type inventory; a failed parse is reported as
+  `wmf.parse_error`
 * `conform` for PNG, SVG, EMF, PDF, CGM (WebCGM 2.1), EPS and PS -- a yes/no
   verdict plus typed issues, exit 1 for a nonconformant file
 * `repair` for SVG -- validates, applies only safe deterministic remediations
@@ -97,6 +100,9 @@ The name reflects what the library is for:
   lossiness" below)
 * `convert` from CGM (binary or clear-text) to PDF -- the first picture's
   geometry, paint and text on one page (see "Converting CGM to PDF" below)
+* `convert` from WMF through the native hub lane when the loaded hub
+  library carries the WMF source format -- WMF is source-only: to SVG,
+  EMF, CGM, PDF, PS, PNG, DIB or QR
 * `formats`, listing each format and what Claricle can do with it
 * `Claricle::Image`, built from a path or from bytes
 * A unified issue and report model, serialising to and from JSON
@@ -104,8 +110,6 @@ The name reflects what the library is for:
 
 == What does not work yet
 
-* `inspect` for WMF -- every other format has a handler, so WMF is the
-  one that still raises `Claricle::UnsupportedFormat`
 * `repair` for PDF and every format other than SVG -- no deterministic
   rewrite exists in the delegates, so `Claricle.repair` raises
   `Claricle::UnsupportedFormat` naming `:repair` and the CLI exits 3
@@ -117,13 +121,10 @@ The name reflects what the library is for:
   in a long-lived server process. Run it on files you trust, or in a
   separate process you can cap and kill
 * `convert` to or from PNG and PDF without the native hub library,
-  except CGM to PDF. That raises `Claricle::UnsupportedFormat` and the
+  except CGM to PDF, and `convert` from WMF without a hub library built
+  with WMF support. Those raise `Claricle::UnsupportedFormat` and the
   CLI exits 3; with the hub library loaded those formats convert as the
   conversion matrix below lists
-* WMF beyond detection. `detect` returns `:wmf`, but no handler
-  registers it, so every operation on a WMF raises
-  `UnsupportedFormat`. That is deliberate: the upstream parser this
-  library would use reports "WMF parser not yet implemented"
 
 == Command Line Interface
 
@@ -199,9 +200,10 @@ pdf	inspect, conform
 png	inspect, conform
 ps	inspect, conform, convert
 svg	inspect, conform, convert, repair
+wmf	inspect
 
 $ claricle formats --json
-[{"format":"cgm","inspect":true,"conform":true,"convert":true,"repair":false,"convert_to":["pdf"]},{"format":"emf","inspect":true,"conform":true,"convert":true,"repair":false,"convert_to":["svg","eps","ps"]},{"format":"eps","inspect":true,"conform":true,"convert":true,"repair":false,"convert_to":["svg","emf","ps"]},{"format":"pdf","inspect":true,"conform":true,"convert":false,"repair":false,"convert_to":[]},{"format":"png","inspect":true,"conform":true,"convert":false,"repair":false,"convert_to":[]},{"format":"ps","inspect":true,"conform":true,"convert":true,"repair":false,"convert_to":["svg","emf","eps"]},{"format":"svg","inspect":true,"conform":true,"convert":true,"repair":true,"convert_to":["eps","ps","emf"]}]
+[{"format":"cgm","inspect":true,"conform":true,"convert":true,"repair":false,"convert_to":["pdf"]},{"format":"emf","inspect":true,"conform":true,"convert":true,"repair":false,"convert_to":["svg","eps","ps"]},{"format":"eps","inspect":true,"conform":true,"convert":true,"repair":false,"convert_to":["svg","emf","ps"]},{"format":"pdf","inspect":true,"conform":true,"convert":false,"repair":false,"convert_to":[]},{"format":"png","inspect":true,"conform":true,"convert":false,"repair":false,"convert_to":[]},{"format":"ps","inspect":true,"conform":true,"convert":true,"repair":false,"convert_to":["svg","emf","eps"]},{"format":"svg","inspect":true,"conform":true,"convert":true,"repair":true,"convert_to":["eps","ps","emf"]},{"format":"wmf","inspect":true,"conform":false,"convert":false,"repair":false,"convert_to":[]}]
 ----
 
 This is a derived fact, not a hand-maintained value -- `formats` reads
@@ -211,9 +213,12 @@ so it cannot advertise an operation that does not run.
 When the `eikogram-svg` gem ships a claricle-ffi library with the hub
 conversion family (`Claricle::Native.available?`), `formats` also lists
 the hub-only formats DIB and QR, and every format's `convert_to`
-includes the hub's matrix targets. The transcript above shows a build
-without that library; the Ruby handlers' own pairs are unchanged either
-way.
+includes the hub's matrix targets. WMF is listed either way because its
+`inspect` is a Ruby handler; its `convert_to` targets come from a hub
+library built with WMF support, and an older library with no WMF source
+in its matrix raises `Claricle::UnsupportedFormat` on conversion. The
+transcript above shows a build without that library; the Ruby handlers'
+own pairs are unchanged either way.
 
 === Conversion matrix
 
@@ -228,6 +233,7 @@ wherever the format model supports it:
 | `png` | `dib` and `qr`
 | `dib` | `png` and `qr`
 | `qr` | every vector format, plus `png` and `dib`
+| `wmf` | every vector format, plus `png`, `dib` and `qr` (source-only: nothing converts to `wmf`)
 |===
 
 `eps` and `ps` are two spellings of the hub's single PostScript format.
@@ -238,6 +244,11 @@ native hub library the matrix is the Ruby handlers' own: `svg`, `emf`,
 `eps` and `ps` convert in every direction, and `cgm` converts to `pdf`.
 DIB has no magic signature; it is recognised by its header fields after
 the built-in probes decline.
+
+WMF is a source-only hub format: a hub library built with WMF support
+(claricle 0.4.5) exposes the targets above, while an older library
+leaves `wmf` inspectable with no convert targets and `convert` raises
+`Claricle::UnsupportedFormat`. Nothing converts to `wmf`.
 
 Two cells are deliberately unsupported rather than silent failures:
 raster-to-vector tracing (`png` or `dib` to a vector format) raises
@@ -639,9 +650,9 @@ bare `<svg>` with no `xmlns` is not detected, because SVG requires that
 declaration and the probe will not guess at one.
 
 Bytes matching no known signature raise `Claricle::UnknownFormat`. A
-format that is recognised but unhandled raises
-`Claricle::UnsupportedFormat` -- two different answers to two different
-questions.
+format that is recognised but unsupported for the requested operation
+raises `Claricle::UnsupportedFormat` -- two different answers to two
+different questions.
 
 Hand a delegate a real path, whichever way the image was built:
 
@@ -728,6 +739,7 @@ lib/claricle/
   handlers/png.rb      # PNG metadata
   handlers/postscript.rb # EPS and PS DSC header metadata
   handlers/svg.rb      # SVG root metadata
+  handlers/wmf.rb      # WMF header metadata; hub conversion
   repair.rb            # Claricle.repair: deterministic repair and write lifecycle
   svg_repair.rb        # SVG well-formedness pre-pass + safe remediation runner
   models/              # Location, Issue, Report, Inspection, Conversion, BatchItem, RepairFix, RepairResult
