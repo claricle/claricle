@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.6
 
 - Depend on `eikogram-ps` (renamed from `eikogram-postscript`): the
   PostScript model namespace is now `Eikogram::Ps` and the require path is
