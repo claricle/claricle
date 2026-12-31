@@ -40,7 +40,8 @@ The name reflects what the library is for:
 
 == What works today
 
-* Format detection for PNG, SVG, EMF, WMF, EPS, PS, PDF and binary CGM
+* Format detection for PNG, SVG, EMF, WMF, EPS, PS, PDF and binary or
+  clear-text CGM
 * `inspect` for EMF -- dimensions, DPI and header metadata
 * `inspect` for PNG -- dimensions, colour space, bit depth and DPI
 * `inspect` for SVG -- dimensions from the root, absolute units
@@ -82,13 +83,17 @@ The name reflects what the library is for:
   inspecting as `ok` with the count omitted. An earlier expiry with no
   failure cause already established reports `parse_status: "failed"` with
   code `pdf.timeout`; an established failure keeps its own code
-* `conform` for PNG, SVG, EMF and PDF -- a yes/no verdict plus typed
-  issues, exit 1 for a nonconformant file
+* `inspect` for CGM (binary and ISO/IEC 8632-4 clear-text) -- dimensions
+  from the first picture's VDC extent plus metadata (encoding, version,
+  element and picture counts, picture names, fonts); a failed parse is
+  reported as `cgm.parse_error`
+* `conform` for PNG, SVG, EMF, PDF, CGM (WebCGM 2.1), EPS and PS -- a yes/no
+  verdict plus typed issues, exit 1 for a nonconformant file
 * `convert` between SVG, EMF, EPS and PS, in every direction, each
   conversion labelled `lossless`, `lossy` or `unknown` (see "Conversion
   lossiness" below)
-* `convert` from binary CGM to PDF -- the first picture's geometry, paint
-  and text on one page (see "Converting CGM to PDF" below)
+* `convert` from CGM (binary or clear-text) to PDF -- the first picture's
+  geometry, paint and text on one page (see "Converting CGM to PDF" below)
 * `formats`, listing each format and what Claricle can do with it
 * `Claricle::Image`, built from a path or from bytes
 * A unified issue and report model, serialising to and from JSON
@@ -109,8 +114,6 @@ The name reflects what the library is for:
   except CGM to PDF. That raises `Claricle::UnsupportedFormat` and the
   CLI exits 3; with the hub library loaded those formats convert as the
   conversion matrix below lists
-* `inspect` and `conform` for CGM, and clear-text CGM at all. A
-  clear-text metafile is not detected
 * WMF beyond detection. `detect` returns `:wmf`, but no handler
   registers it, so every operation on a WMF raises
   `UnsupportedFormat`. That is deliberate: the upstream parser this
@@ -181,7 +184,7 @@ exit: 2
 [source,sh]
 ----
 $ claricle formats
-cgm	convert
+cgm	inspect, conform, convert
 emf	inspect, conform, convert
 eps	inspect, conform, convert
 pdf	inspect, conform
@@ -190,7 +193,7 @@ ps	inspect, conform, convert
 svg	inspect, conform, convert
 
 $ claricle formats --json
-[{"format":"cgm","inspect":false,"conform":false,"convert":true,"convert_to":["pdf"]},{"format":"emf","inspect":true,"conform":true,"convert":true,"convert_to":["svg","eps","ps"]},{"format":"eps","inspect":true,"conform":true,"convert":true,"convert_to":["svg","emf","ps"]},{"format":"pdf","inspect":true,"conform":true,"convert":false,"convert_to":[]},{"format":"png","inspect":true,"conform":true,"convert":false,"convert_to":[]},{"format":"ps","inspect":true,"conform":true,"convert":true,"convert_to":["svg","emf","eps"]},{"format":"svg","inspect":true,"conform":true,"convert":true,"convert_to":["eps","ps","emf"]}]
+[{"format":"cgm","inspect":true,"conform":true,"convert":true,"convert_to":["pdf"]},{"format":"emf","inspect":true,"conform":true,"convert":true,"convert_to":["svg","eps","ps"]},{"format":"eps","inspect":true,"conform":true,"convert":true,"convert_to":["svg","emf","ps"]},{"format":"pdf","inspect":true,"conform":true,"convert":false,"convert_to":[]},{"format":"png","inspect":true,"conform":true,"convert":false,"convert_to":[]},{"format":"ps","inspect":true,"conform":true,"convert":true,"convert_to":["svg","emf","eps"]},{"format":"svg","inspect":true,"conform":true,"convert":true,"convert_to":["eps","ps","emf"]}]
 ----
 
 This is a derived fact, not a hand-maintained value -- `formats` reads
@@ -531,7 +534,7 @@ lib/claricle/
   registry.rb          # frozen format -> handler map
   writer.rb            # preflights and writes conversion output
   handlers/base.rb     # what a handler subclasses
-  handlers/cgm.rb      # binary CGM detection, convert to PDF
+  handlers/cgm.rb      # binary/clear-text CGM detection, inspect, WebCGM conform, convert to PDF
   cgmpdf.rb, cgmpdf/   # CGM -> PDF: the first picture onto one page
   handlers/metafile.rb # EMF header metadata
   handlers/pdf.rb      # PDF version and declared page count
