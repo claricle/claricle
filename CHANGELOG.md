@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.3.9
+
+- `conform` for EPS and PS through the embedded eikogram-ps lens: profiles
+  `postscript-level-1` to `postscript-level-3` (level from `%%LanguageLevel`
+  when no profile is named), diagnostics mapped to Claricle issues, DOS
+  binary-preview EPS validated by its declared PostScript section.
+- CGM in the hub: ISO/IEC 8632-4 clear-text CGM is detected as `:cgm`;
+  `inspect` reports dimensions and metadata for binary and clear-text CGM;
+  `conform` runs the WebCGM 2.1 lens (`webcgm.*` codes); clear-text CGM
+  converts through its binary encoding.
+- PDF inspect and conform bound decompression to 16 MiB per stream
+  (`filter.max_decoded_bytes`): a stream that decodes past the cap is
+  reported as `pdf.decompression_bound_exceeded` instead of allocating
+  unbounded memory inside the 5 s deadline.
+
 ## 0.3.8
 
 - `Claricle.detect` recognises DIB bytes (BITMAPCOREHEADER/BITMAPINFOHEADER
