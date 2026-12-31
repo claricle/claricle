@@ -235,6 +235,15 @@ module Claricle
       handler.conformance_report(self, **options)
     end
 
+    # Validates and deterministically repairs the image with its handler's
+    # repair operation. Formats without a deterministic repair raise
+    # UnsupportedFormat naming :repair. The returned result's `output` is
+    # the candidate bytes; call Claricle.repair to write them.
+    def repair(profile: nil)
+      profile, = ConformanceOptions.normalize(profile, nil, format: format)
+      handler.repair(self, profile: profile)
+    end
+
     # A target the source's handler does not list may still be one whose
     # own handler declared it accepts this format (`Base.convert_from`).
     #

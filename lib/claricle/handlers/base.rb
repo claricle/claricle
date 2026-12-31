@@ -19,7 +19,8 @@ module Claricle
       OPERATIONS = {
         inspect: :inspection,
         conform: :conformance_report,
-        convert: :convert
+        convert: :convert,
+        repair: :repair
       }.freeze
       private_constant :OPERATIONS
 
@@ -142,6 +143,10 @@ module Claricle
 
       def convert(image, to:)
         raise UnsupportedFormat.new(image.format, :convert, target: to)
+      end
+
+      def repair(image, profile: nil) # rubocop:disable Lint/UnusedMethodArgument
+        raise UnsupportedFormat.new(image.format, :repair)
       end
 
       private

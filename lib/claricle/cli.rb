@@ -16,9 +16,7 @@ module Claricle
     remove_command :tree, undefine: true if method_defined?(:tree)
 
     desc "version", "Display Claricle version"
-    def version
-      tolerate_closed_output { puts "Claricle version #{Claricle::VERSION}" }
-    end
+    def version = tolerate_closed_output { puts "Claricle version #{Claricle::VERSION}" }
 
     # Thor supplies this command. The rescue is WIDE on purpose: it covers
     # text generation as well as the write, so an `Errno::EPIPE` raised
@@ -204,10 +202,12 @@ module Claricle
       end
 
       def issues(item)
-        item.result.issues.map do |issue|
-          ["  #{visible(issue.severity)}", code(issue.code),
-           visible(issue.message), location(issue.location)].compact.join(" ")
-        end
+        item.result.issues.map { |issue| issue_line(issue) }
+      end
+
+      def issue_line(issue)
+        ["  #{visible(issue.severity)}", code(issue.code),
+         visible(issue.message), location(issue.location)].compact.join(" ")
       end
 
       # Absent, not `[]`: Issue#code is optional, and an empty bracket
@@ -242,13 +242,15 @@ module Claricle
           inspectable: capabilities.include?(:inspect),
           conform: capabilities.include?(:conform),
           convert: capabilities.include?(:convert),
+          repair: capabilities.include?(:repair),
           convert_to: Registry.convert_targets_for(format).map(&:to_s)
         )
       end
 
       def format_table(rows)
         rows.map do |row|
-          operations = { inspect: row.inspectable, conform: row.conform, convert: row.convert }
+          operations = { inspect: row.inspectable, conform: row.conform, convert: row.convert,
+                         repair: row.repair }
           "#{row.format}\t#{operations.select { |_, supported| supported }.keys.join(", ")}"
         end.join("\n")
       end
@@ -319,6 +321,39 @@ module Claricle
     end
 
     private_constant :Presenter
+
+    # Repair's per-file rendering, kept outside Presenter's own module body
+    # so its line count stays in bounds. Reuses Presenter's escaping and
+    # issue-line rules rather than keeping copies.
+    module RepairPresenter
+      module_function
+
+      def repair(result)
+        [summary(result),
+         *result.fixes.map { |fix| "  fixed #{Presenter.code(fix.code)} #{Presenter.visible(fix.message)}" },
+         *result.issues.map { |issue| Presenter.issue_line(issue) }]
+      end
+
+      def summary(result)
+        counts = "(#{tally(result.fixes.size, "fix", "fixes")}, " \
+                 "#{tally(result.issues.size, "issue", "issues")})"
+        prefix = Presenter.visible(result.source_path)
+        prefix += " -> #{Presenter.visible(result.output_path)}" if result.output_path
+        "#{prefix}: #{status(result)} #{counts}"
+      end
+
+      def status(result)
+        return "not repaired" if result.valid == "no"
+        return "repaired" if result.changed
+
+        "already conformant"
+      end
+
+      def tally(count, singular, plural)
+        count == 1 ? "1 #{singular}" : "#{count} #{plural}"
+      end
+    end
+    private_constant :RepairPresenter
 
     # Turns an exception into a process status. `run` returns an Integer
     # for everything it maps, and never exits -- only exe/claricle exits,
@@ -604,6 +639,49 @@ module Claricle
       raise InvocationError, "--sign-key needs --receipt" unless options[:receipt]
 
       File.read(options[:sign_key])
+    end
+  end
+
+  # The repair command, reopened after the other readers for the same reason
+  # verify-receipt is: the main Cli body stays within its size limit.
+  class Cli < Thor
+    desc "repair INPUT", "Validate and deterministically repair a file"
+    option :output, type: :string, desc: "Destination file for the repaired bytes, or - for stdout"
+    option :profile, type: :string,
+                     desc: "Repair and validate against a named profile the format defines"
+    option :json, type: :boolean, default: false, desc: "Emit JSON"
+    option :force, type: :boolean, default: false, desc: "Overwrite an existing destination"
+    def repair(input)
+      raise InvocationError, "repair needs --output FILE" if options[:output].nil? || options[:output].empty?
+
+      refuse_stdout_json_conflict
+      result = repair_result(input)
+      return Runner::Status.new(0) if result.nil?
+
+      tolerate_closed_output { write_repair(result) }
+      Runner::Status.new(result.valid == "no" ? 1 : 0)
+    end
+
+    private
+
+    # `--output -` writes bytes to stdout inside Claricle.repair; a closed
+    # consumer is the same success every other command reports for a broken
+    # pipe. Any other EPIPE propagates and stays exit 4.
+    def repair_result(input)
+      Claricle.repair(input, output: options[:output], profile: options[:profile], force: options[:force])
+    rescue Errno::EPIPE
+      raise unless options[:output] == Writer::STDOUT_DESTINATION
+
+      nil
+    end
+
+    def write_repair(result)
+      return puts(result.to_json) if options[:json]
+
+      lines = RepairPresenter.repair(result)
+      return lines.each { |line| warn line } if options[:output] == Writer::STDOUT_DESTINATION
+
+      puts lines.join("\n") unless lines.empty?
     end
   end
 end

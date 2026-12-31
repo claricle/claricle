@@ -156,6 +156,20 @@ RSpec.describe "the documentation" do
       expect(transcript("claricle formats --json")).to eq(run_cli("formats", "--json").first)
     end
 
+    it "shows the repair summary the CLI prints" do
+      Dir.mktmpdir do |dir|
+        File.write(File.join(dir, "diagram.svg"),
+                   %(<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64">) +
+                   %(<rect width="64" height="64"/></svg>))
+        Dir.chdir(dir) do
+          lines, code = run_cli("repair", "diagram.svg", "--output", "diagram.fixed.svg")
+          shown = transcript("claricle repair diagram.svg --output diagram.fixed.svg")
+          expect(shown).to eq(lines)
+          expect(code).to eq(0)
+        end
+      end
+    end
+
     it "shows the conversion summary the CLI prints, lossiness included" do
       fixtures = File.join(root, "spec/fixtures/convert")
 
@@ -416,6 +430,8 @@ RSpec.describe "the documentation" do
           Inspection: { PARSE_STATUSES: nil },
           Issue: { SEVERITIES: nil },
           Location: {},
+          RepairFix: {},
+          RepairResult: {},
           Report: {}
         },
         Native: {
@@ -443,7 +459,7 @@ RSpec.describe "the documentation" do
       # contain_exactly keeps it.
       expect(Claricle.methods(false))
         .to contain_exactly(:conform?, :conformance_batch, :conformance_report, :context,
-                            :convert, :convert_batch, :detect, :formats)
+                            :convert, :convert_batch, :detect, :formats, :repair)
     end
 
     # The tree above is what the code exposes; this is what the README
@@ -466,8 +482,8 @@ RSpec.describe "the documentation" do
       # the same.
       claims("The public surface is `Claricle.detect`, `Claricle.conform?`, " \
              "`Claricle.conformance_report`, `Claricle.conformance_batch`, " \
-             "`Claricle.convert`, `Claricle.convert_batch`, `Claricle.context`, " \
-             "`Claricle.formats`, " \
+             "`Claricle.convert`, `Claricle.convert_batch`, `Claricle.repair`, " \
+             "`Claricle.context`, `Claricle.formats`, " \
              "`Claricle::Context`, `Claricle::Image`, " \
              "`Claricle::BatchResult`, " \
              "`Claricle::Receipt` (with its `Receipt::Verification` result), " \
@@ -481,7 +497,8 @@ RSpec.describe "the documentation" do
              "conversion lane), the error classes, " \
              "the model classes `Models::BatchError`, `Models::BatchItem`, " \
              "`Models::FormatCapability`, `Models::Inspection`, `Models::Issue`, " \
-             "`Models::Location` and `Models::Report`, and the two " \
+             "`Models::Location`, `Models::RepairFix`, `Models::RepairResult` and " \
+             "`Models::Report`, and the two " \
              "vocabularies those models validate against, " \
              "`Inspection::PARSE_STATUSES` and `Issue::SEVERITIES`.")
       claims("`Detector`, `Registry`, `Batch`, `Fault`, `Handlers::Base`, " \
@@ -489,8 +506,8 @@ RSpec.describe "the documentation" do
              "`Models::FreeFormHash`, `Models::UncoercedInteger`, " \
              "`Models::Validation`, " \
              "`Models::Location::POSITIONS`, `Models::BatchItem::CODES`, " \
-             "`Cli::Runner::Status::RANGE` " \
-             "and `UnsupportedFormat::ABSENT` are private constants.")
+             "`Cli::Runner::Status::RANGE`, " \
+             "`UnsupportedFormat::ABSENT` and `SvgRepair` are private constants.")
       # `::`, not `const_get` -- measured: `Module#const_get` walks
       # straight past `private_constant` and hands the class back, so an
       # assertion written that way passes whatever the visibility is.

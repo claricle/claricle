@@ -15,6 +15,7 @@ require_relative "../models/report"
 require_relative "../models/conversion"
 require_relative "../lossiness"
 require_relative "../postscript_fidelity"
+require_relative "../svg_repair"
 
 module Claricle
   module Handlers
@@ -251,9 +252,10 @@ module Claricle
         end
 
         def self.issues_from(result, profile:)
+          hints = SvgRepair.remediation_hints(profile)
           BUCKETS.flat_map { |bucket| result.public_send(bucket).to_a }
                  .reject { |raw| base_foreign_namespace_issue?(raw, profile) }
-                 .map { |raw| issue_from(raw) }
+                 .map { |raw| issue_from(raw, hints) }
         end
 
         # SVG 1.1 permits foreign-namespace elements. svg_conform's base
@@ -266,12 +268,14 @@ module Claricle
             raw.node.respond_to?(:parent) && !raw.node.parent.nil?
         end
 
-        def self.issue_from(raw)
+        def self.issue_from(raw, hints = {})
+          code = raw.requirement_id.to_s
           Models::Issue.new(
             severity: SEVERITIES.fetch(raw.severity || raw.type, DEFAULT_SEVERITY),
-            code: raw.requirement_id.to_s,
+            code: code,
             message: raw.message.to_s,
-            location: location_for(raw)
+            location: location_for(raw),
+            remediation: hints[code]
           )
         end
 
@@ -294,6 +298,48 @@ module Claricle
       end
 
       private_constant :ConformanceMapper
+
+      # The remaining issues Claricle's own conformance gate reports for an
+      # image under one profile. Used by SvgRepair for its no-op decision
+      # and its post-repair re-validation, so both sides speak the same
+      # mapping the `conform` command uses.
+      #
+      # The conform and repair operations also live here, outside the
+      # handler class body, so its own line count stays in bounds.
+      module Operations
+        def conformance_issues(image, profile:)
+          ConformanceMapper.report(image, profile: profile).issues
+        end
+
+        # Lazily required (D5), matching `Png#read_chunks`'s own lazy
+        # `require "eikopixel-png"`: the detector's `emf` is the only eager
+        # delegate, and svg_conform pulls in a profile loader and a SAX
+        # stack that a plain `inspect` run has no use for.
+        def conformance_report(image, profile: nil)
+          Compat.require_delegate("eikogram/svg/conform")
+
+          ConformanceMapper.report(image, profile: profile || self.class.supported_profiles.first)
+        end
+
+        # Validates, applies only the safe deterministic remediations for
+        # the selected profile, and re-validates through the same
+        # conformance gate. The profile follows conformance_report: default
+        # is the first declared profile (base), and a named profile must
+        # belong to SVG.
+        def repair(image, profile: nil)
+          Compat.require_delegate("eikogram/svg/conform")
+          selected = if profile
+                       ConformanceOptions.normalize(profile, nil, format: image.format).first
+                     else
+                       self.class.supported_profiles.first
+                     end
+          SvgRepair.repair(image, profile: selected, handler: self.class)
+        end
+      end
+      extend Operations
+      include Operations
+
+      private_constant :Operations
 
       private_constant :PX_PER_INCH, :ABSOLUTE_UNITS, :NUMBER, :XML_SPACE, :DIMENSION,
                        :ISSUE_CODE, :ISSUE_MESSAGE, :CONVERT_TARGET_METHODS, :MAX_CONVERT_BYTES
@@ -668,22 +714,6 @@ module Claricle
         return unreadable(image) unless root
 
         readable(image, root.last)
-      end
-
-      # The mapping, and every fact it rests on, are documented on
-      # `ConformanceMapper.report` below.
-      #
-      # The default comes from the DECLARATION, not from a second constant
-      # naming `base` again -- one rule in two places is one that can
-      # drift, and `profiles` already puts the default first.
-      def conformance_report(image, profile: nil)
-        # Lazily required (D5), matching `Png#read_chunks`'s own lazy
-        # `require "eikopixel-png"`: the detector's `emf` is the only eager
-        # delegate, and svg_conform pulls in a profile loader and a SAX
-        # stack that a plain `inspect` run has no use for.
-        Compat.require_delegate("eikogram/svg/conform")
-
-        ConformanceMapper.report(image, profile: profile || self.class.supported_profiles.first)
       end
 
       private

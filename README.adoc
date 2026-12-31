@@ -11,9 +11,9 @@ detects a file's format from its bytes and gives one object and one set
 of models to work with, wrapping specialist tools behind a single API.
 
 Detection, inspection, conformance checking and conversion ship today
-across PNG, SVG, EMF, EPS, PS, PDF and CGM. Not every format supports every
-operation -- `claricle formats` lists which, and "What does not work
-yet" below says why.
+across PNG, SVG, EMF, EPS, PS, PDF and CGM, and deterministic repair ships
+for SVG. Not every format supports every operation -- `claricle formats`
+lists which, and "What does not work yet" below says why.
 
 [NOTE]
 ====
@@ -89,6 +89,9 @@ The name reflects what the library is for:
   reported as `cgm.parse_error`
 * `conform` for PNG, SVG, EMF, PDF, CGM (WebCGM 2.1), EPS and PS -- a yes/no
   verdict plus typed issues, exit 1 for a nonconformant file
+* `repair` for SVG -- validates, applies only safe deterministic remediations
+  (well-formedness pre-pass, viewBox generation, safe profile remediations),
+  re-validates, and writes the result only when no errors remain
 * `convert` between SVG, EMF, EPS and PS, in every direction, each
   conversion labelled `lossless`, `lossy` or `unknown` (see "Conversion
   lossiness" below)
@@ -103,6 +106,9 @@ The name reflects what the library is for:
 
 * `inspect` for WMF -- every other format has a handler, so WMF is the
   one that still raises `Claricle::UnsupportedFormat`
+* `repair` for PDF and every format other than SVG -- no deterministic
+  rewrite exists in the delegates, so `Claricle.repair` raises
+  `Claricle::UnsupportedFormat` naming `:repair` and the CLI exits 3
 * **A memory bound for PDF.** The five second deadline bounds TIME only.
   A small crafted file can still make the parser build a very large
   string before the clock fires -- measured, a 190 KB file whose object
@@ -129,6 +135,7 @@ The name reflects what the library is for:
 
 | `claricle inspect FILE` | Report a file's format and metadata
 | `claricle conform FILE...` | Check files against their format's conformance rules
+| `claricle repair INPUT --output FILE` | Validate and deterministically repair a file
 | `claricle convert SOURCE...` | Convert files to another format
 | `claricle verify-receipt RECEIPT --output FILE` | Verify a converted output against a conversion receipt
 | `claricle formats` | List the formats Claricle handles, and what it can do with each
@@ -191,10 +198,10 @@ eps	inspect, conform, convert
 pdf	inspect, conform
 png	inspect, conform
 ps	inspect, conform, convert
-svg	inspect, conform, convert
+svg	inspect, conform, convert, repair
 
 $ claricle formats --json
-[{"format":"cgm","inspect":true,"conform":true,"convert":true,"convert_to":["pdf"]},{"format":"emf","inspect":true,"conform":true,"convert":true,"convert_to":["svg","eps","ps"]},{"format":"eps","inspect":true,"conform":true,"convert":true,"convert_to":["svg","emf","ps"]},{"format":"pdf","inspect":true,"conform":true,"convert":false,"convert_to":[]},{"format":"png","inspect":true,"conform":true,"convert":false,"convert_to":[]},{"format":"ps","inspect":true,"conform":true,"convert":true,"convert_to":["svg","emf","eps"]},{"format":"svg","inspect":true,"conform":true,"convert":true,"convert_to":["eps","ps","emf"]}]
+[{"format":"cgm","inspect":true,"conform":true,"convert":true,"repair":false,"convert_to":["pdf"]},{"format":"emf","inspect":true,"conform":true,"convert":true,"repair":false,"convert_to":["svg","eps","ps"]},{"format":"eps","inspect":true,"conform":true,"convert":true,"repair":false,"convert_to":["svg","emf","ps"]},{"format":"pdf","inspect":true,"conform":true,"convert":false,"repair":false,"convert_to":[]},{"format":"png","inspect":true,"conform":true,"convert":false,"repair":false,"convert_to":[]},{"format":"ps","inspect":true,"conform":true,"convert":true,"repair":false,"convert_to":["svg","emf","eps"]},{"format":"svg","inspect":true,"conform":true,"convert":true,"repair":true,"convert_to":["eps","ps","emf"]}]
 ----
 
 This is a derived fact, not a hand-maintained value -- `formats` reads
@@ -291,6 +298,81 @@ $ claricle conform document.pdf --profile pdf_a --level a1b
 document.pdf: no
   error [6.1-2] PDF/A requires /Catalog/Metadata XMP stream (node_path: Catalog)
 ----
+
+=== AI output validation and repair
+
+Agent-generated SVG often fails basic structural rules: a missing `viewBox`
+or SVG namespace, illegal XML characters or a stray XML declaration, and
+authoring-tool namespace attributes. `claricle repair` validates the file,
+applies only deterministic, safe remediations, re-validates, and reports
+what changed and what remains.
+
+[source,sh]
+----
+$ claricle repair diagram.svg --output diagram.fixed.svg
+diagram.svg -> diagram.fixed.svg: repaired (1 fix, 0 issues)
+  fixed [viewbox_generation] Auto-generate viewBox from width/height per RFC 7996 Section 2.1
+
+$ claricle repair diagram.svg --output diagram.fixed.svg --force --json
+{"source_path":"diagram.svg","format":"svg","profile":"base","validator_version":"0.14.9","fixes":[{"code":"viewbox_generation","message":"Auto-generate viewBox from width/height per RFC 7996 Section 2.1","details":{"remediation":"ViewboxRemediation","targets":["viewbox_required"],"changes":[{"type":"attribute_added","message":"The attribute viewBox is required on the root svg element","node":"svg"},{"type":"attribute_added","message":"Trying to put in the attribute with value '0 0 64 64'","node":"svg"}]}}],"issues":[],"valid":"yes","changed":true,"output_path":"diagram.fixed.svg","output_sha256":"a78a899cf9fde8b4d1b0376eeb181f1a918fb9b1506aea2faa287f69e290208d","output_bytes":130}
+----
+
+The JSON result is a single object with `source_path`, `format`, `profile`,
+`validator_version`, `fixes` (each with `code`, `message`, and `details`),
+`issues` (the remaining issues after re-validation), `valid`
+(`yes`, `suspicious`, or `no`), `changed`, `output_path` (present only when
+bytes were written), `output_sha256`, and `output_bytes`. The repaired bytes
+are available from Ruby as `result.output` and are deliberately not embedded
+in JSON.
+
+The command exits 0 when no errors remain (including an already-conformant
+file, which is copied unchanged), 1 when errors remain, 2 for a bad
+invocation, and 3 when the format has no deterministic repair. The output
+is written only when no errors remain; the source file is never modified and
+the usual `--force` takes precedence over an existing destination. Repair is
+deterministic: the same input bytes and profile produce byte-identical
+output and identical fix details. A no-op leaves the bytes untouched; when a
+remediation applies, the document is re-serialized XML, so lexical
+formatting (for example `<rect/>` versus `<rect></rect>`) may change, and
+every removed attribute or content is listed in the applied fix details.
+
+Without `output:` the Ruby call writes nothing and returns the result with
+its candidate `output` bytes.
+
+The same operation is available from Ruby:
+
+[source,ruby]
+----
+result = Claricle.repair("diagram.svg", output: "diagram.fixed.svg")
+result.valid   # => "yes"
+result.fixes   # => [#<... @code="viewbox_generation", ...>]
+result.issues  # => []
+result.output  # repaired bytes
+
+result = Claricle.repair("diagram.svg", profile: :lucid_fix)
+----
+
+Safe deterministic SVG repairs are:
+
+* XML well-formedness pre-pass: remove characters forbidden by XML 1.0,
+  move an XML declaration back to the start by dropping leading whitespace,
+  and add a missing root SVG namespace declaration (including for a file
+  the detector rejected only because the namespace was absent), with codes
+  `svg.illegal_character_removed`, `svg.xml_declaration_position`, and
+  `svg.namespace_declaration_added`;
+* profile remediations from the eikogram-svg engine whose effect is local
+  and deterministic: viewBox generation/malformation repair, profile-declared
+  namespace-attribute stripping (for example `lucid_fix` and `svg_1_2_rfc`),
+  style promotion, configured disallowed-attribute removal, and external CSS
+  reference removal. Colours, fonts, embedded resources, invalid ID
+  references and foreign-namespace element removal are never changed.
+
+Conformance issues carry an optional `remediation` field naming the safe
+remediation that can repair them, when one exists (`viewbox_required` issues
+under `base` name `viewbox_generation`), so an agent can discover the repair
+path from `claricle conform --json`. Formats other than SVG have no
+deterministic repair and keep raising `Claricle::UnsupportedFormat` for
+`:repair`; `claricle repair` exits 3 on them.
 
 === Converting a file
 
@@ -462,7 +544,7 @@ Claricle version 0.1.0
 | 0 | Success
 | 1 | The file is not conformant
 | 2 | Bad invocation -- unknown command, wrong arguments, missing file
-| 3 | The format is unknown, or is recognised but unsupported for that operation
+| 3 | The format is unknown, or is recognised but unsupported for that operation (including `repair` outside SVG)
 | 4 | The operation failed, or something unexpected went wrong
 |===
 
@@ -471,10 +553,10 @@ A command may also exit with a status of its own choosing. A status in
 because a process status has to be a byte. The codes above are the ones
 this library assigns.
 
-Exit code 1 means a nonconformant file, or a converted output that does
-not match its conversion receipt. 0 and 1 are reachable end to
-end for every format with a conformance handler -- PNG, SVG, EMF and
-PDF; EPS and PS answer 3.
+Exit code 1 means a nonconformant file, a repair with remaining errors, or
+a converted output that does not match its conversion receipt. 0 and 1 are
+reachable end to end for every format with a conformance handler -- PNG,
+SVG, EMF and PDF; EPS and PS answer 3.
 
 `claricle conform` takes any number of files. A positional is a literal
 path when it names an existing file and a glob otherwise, and
@@ -646,7 +728,9 @@ lib/claricle/
   handlers/png.rb      # PNG metadata
   handlers/postscript.rb # EPS and PS DSC header metadata
   handlers/svg.rb      # SVG root metadata
-  models/              # Location, Issue, Report, Inspection, Conversion, BatchItem
+  repair.rb            # Claricle.repair: deterministic repair and write lifecycle
+  svg_repair.rb        # SVG well-formedness pre-pass + safe remediation runner
+  models/              # Location, Issue, Report, Inspection, Conversion, BatchItem, RepairFix, RepairResult
   receipt.rb           # Receipt: deterministic conversion receipts and verification
   batch.rb             # one file set, one envelope per file
   fault.rb             # an exception's exit code and renderable message
@@ -658,12 +742,12 @@ lib/claricle/
 `Detector`, `Registry`, `Batch`, `Fault`, `Handlers::Base`,
 `Models::Base`, `Models::FreeFormHash`, `Models::UncoercedInteger`,
 `Models::Validation`, `Models::Location::POSITIONS`,
-`Models::BatchItem::CODES`, `Cli::Runner::Status::RANGE` and
-`UnsupportedFormat::ABSENT` are private constants.
+`Models::BatchItem::CODES`, `Cli::Runner::Status::RANGE`,
+`UnsupportedFormat::ABSENT` and `SvgRepair` are private constants.
 The public surface is `Claricle.detect`, `Claricle.conform?`,
 `Claricle.conformance_report`, `Claricle.conformance_batch`,
-`Claricle.convert`, `Claricle.convert_batch`, `Claricle.context`,
-`Claricle.formats`,
+`Claricle.convert`, `Claricle.convert_batch`, `Claricle.repair`,
+`Claricle.context`, `Claricle.formats`,
 `Claricle::Context`,
 `Claricle::Image`,
 `Claricle::BatchResult`,
@@ -676,7 +760,8 @@ and `Cgmpdf::Warning`; the rest of `Cgmpdf` is private),
 `Claricle::VERSION`, `Claricle::Native` (the optional native hub
 conversion lane), the error classes, the model classes
 `Models::BatchError`, `Models::BatchItem`, `Models::FormatCapability`,
-`Models::Inspection`, `Models::Issue`, `Models::Location` and `Models::Report`, and the two
+`Models::Inspection`, `Models::Issue`, `Models::Location`, `Models::RepairFix`,
+`Models::RepairResult` and `Models::Report`, and the two
 vocabularies those models validate against,
 `Inspection::PARSE_STATUSES` and `Issue::SEVERITIES`.
 

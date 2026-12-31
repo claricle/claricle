@@ -2,12 +2,12 @@
 
 RSpec.describe Claricle::Models::FormatCapability do
   let(:attributes) do
-    { format: "pdf", inspectable: true, conform: true, convert: false,
+    { format: "pdf", inspectable: true, conform: true, convert: false, repair: false,
       convert_to: [] }
   end
 
   let(:json) do
-    %({"format":"pdf","inspect":true,"conform":true,"convert":false,"convert_to":[]})
+    %({"format":"pdf","inspect":true,"conform":true,"convert":false,"repair":false,"convert_to":[]})
   end
 
   it "is a lutaml model" do
@@ -22,11 +22,11 @@ RSpec.describe Claricle::Models::FormatCapability do
 
   it "reads every field back" do
     row = described_class.from_json(
-      %({"format":"svg","inspect":true,"conform":false,"convert":true,"convert_to":["eps","ps"]})
+      %({"format":"svg","inspect":true,"conform":false,"convert":true,"repair":true,"convert_to":["eps","ps"]})
     )
 
-    expect([row.format, row.inspectable, row.conform, row.convert, row.convert_to])
-      .to eq(["svg", true, false, true, %w[eps ps]])
+    expect([row.format, row.inspectable, row.conform, row.convert, row.repair, row.convert_to])
+      .to eq(["svg", true, false, true, true, %w[eps ps]])
   end
 
   it "keeps Object#inspect, so the JSON key does not replace it" do
@@ -35,7 +35,8 @@ RSpec.describe Claricle::Models::FormatCapability do
   end
 
   it "refuses a row missing any scalar field at both doors" do
-    { format: "format", inspectable: "inspect", conform: "conform", convert: "convert" }.each do |name, key|
+    { format: "format", inspectable: "inspect", conform: "conform",
+      convert: "convert", repair: "repair" }.each do |name, key|
       direct = attributes.dup.tap { |values| values.delete(name) }
       document = JSON.parse(json).tap { |values| values.delete(key) }
 
@@ -49,7 +50,7 @@ RSpec.describe Claricle::Models::FormatCapability do
   end
 
   it "refuses non-boolean capability values at both doors" do
-    { inspectable: "inspect", conform: "conform", convert: "convert" }.each do |name, key|
+    { inspectable: "inspect", conform: "conform", convert: "convert", repair: "repair" }.each do |name, key|
       direct = attributes.merge(name => "false")
       document = JSON.parse(json).merge(key => "false")
 

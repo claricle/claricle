@@ -23,6 +23,7 @@ module Claricle
       attribute :inspectable, StrictBoolean, required: true
       attribute :conform, StrictBoolean, required: true
       attribute :convert, StrictBoolean, required: true
+      attribute :repair, StrictBoolean, required: true
       attribute :convert_to, :string, collection: true
 
       key_value do
@@ -30,6 +31,7 @@ module Claricle
         map "inspect", to: :inspectable
         map "conform", to: :conform
         map "convert", to: :convert
+        map "repair", to: :repair
         # Without render_empty an empty list is dropped from the row.
         map "convert_to", to: :convert_to, render_empty: true
       end
