@@ -406,13 +406,12 @@ RSpec.describe "Claricle PostScript handler" do
   # The handler parses the DSC header only. Everything it reports is
   # defined to live there, and everything that bites lives in the body.
   describe "the DSC header boundary" do
-    # 0.2.0 applies every DSC token globally and lets later values
-    # overwrite earlier ones, so this document reported its CHILD's
-    # 10x20 / Inner. Scoping fixes it by construction.
+    # The delegate scopes the header to the outer document; the handler's
+    # own header scan has to agree and stop before the nested document.
     it "reads the outer header, not a nested document's" do
       full = Eikogram::Ps.parse(File.binread(fixture("nested_document.ps"))).header
-      expect(full).to have_attributes(bounding_box: [0.0, 0.0, 10.0, 20.0],
-                                      title: "Inner")
+      expect(full).to have_attributes(bounding_box: [0.0, 0.0, 200.0, 100.0],
+                                      title: "Outer")
 
       expect(inspect_ps("nested_document.ps", format: :ps))
         .to have_attributes(width: 200.0, height: 100.0, parse_status: "ok")
@@ -440,10 +439,10 @@ RSpec.describe "Claricle PostScript handler" do
     # DSC ends the header at %%EndComments OR at the first line that is
     # not a header comment. Several fixtures reach that second rule; this
     # is the one where the header it has to keep is a real one, and where
-    # the body past the boundary raises FloatDomainError if it is read.
+    # the body past the boundary raises SyntaxError if it is read.
     it "ends the header at the first non-comment line" do
       expect { Eikogram::Ps.parse(File.binread(fixture("no_end_comments.ps"))) }
-        .to raise_error(FloatDomainError)
+        .to raise_error(Eikogram::Ps::SyntaxError)
 
       result = inspect_ps("no_end_comments.ps", format: :ps)
 
@@ -518,14 +517,14 @@ RSpec.describe "Claricle PostScript handler" do
     end
 
     # The same rule, costing a real box rather than inventing one. With
-    # no `%%EndComments` the scan ran on into the child's header, where
-    # the delegate's last-wins value became the CHILD's 10x20 -- which
-    # disagreed with the outer first declaration, so the outer 200x100
-    # was dropped. `nested_document.ps` cannot reach this: it has
+    # no `%%EndComments` the scan runs on into the child's header, where
+    # the delegate's value would become the CHILD's 10x20 -- which
+    # disagrees with the outer first declaration, so the outer 200x100
+    # is dropped. `nested_document.ps` cannot reach this: it has
     # `%%EndComments`, which stops the scan earlier for another reason.
     it "does not read a nested document's header as the outer one's" do
       full = Eikogram::Ps.parse(File.binread(fixture("begin_document.ps"))).header
-      expect(full.bounding_box).to eq([0.0, 0.0, 10.0, 20.0])
+      expect(full.bounding_box).to eq([0.0, 0.0, 200.0, 100.0])
 
       expect(inspect_ps("begin_document.ps", format: :ps))
         .to have_attributes(width: 200.0, height: 100.0, parse_status: "ok")
@@ -903,12 +902,14 @@ RSpec.describe "Claricle PostScript handler" do
     expect(result.meta).not_to have_key("bounding_box")
   end
 
-  # A `%%+` line continues the comment above it. 0.2.0 leaves the first
-  # fragment in the field and puts the rest in `custom`, so publishing
-  # the field reports a truncated value as a complete one.
+  # A `%%+` line continues the comment above it. The delegate joins the
+  # continuation into the field, but the handler drops `%%+` lines from
+  # the delegate's input and publishes only an uncontinued first
+  # declaration, so the field is omitted rather than reported with the
+  # first fragment alone.
   it "omits a field whose declaration is continued by %%+" do
     header = Eikogram::Ps.parse(File.binread(fixture("continued_title.ps"))).header
-    expect(header.title).to eq("First part")
+    expect(header.title).to eq("First part\nsecond part")
 
     result = inspect_ps("continued_title.ps", format: :ps)
 
@@ -1018,10 +1019,11 @@ RSpec.describe "Claricle PostScript handler" do
       expect(inspect_ps("basic.eps").meta).not_to have_key("epsf")
     end
 
-    # The page fields are populated ONLY by the two-argument form. That
-    # asymmetry is why they are omitted rather than merely absent: a
-    # consumer would see a count for some files and nil for others with
-    # no way to tell which case it was in.
+    # The delegate populates the page fields from `%%Pages`: the count
+    # from either form, and the obsolete page-order argument only from
+    # the two-argument form. They are omitted from meta rather than
+    # forwarded: `pages` is a page-order argument, not a count, and
+    # `page_count` would appear only for files declaring `%%Pages`.
     it "omits the page fields even when the delegate populates them" do
       header = Eikogram::Ps.parse(File.binread(fixture("two_arg_pages.ps"))).header
       expect(header).to have_attributes(page_count: 3, pages: 1)
@@ -1031,26 +1033,26 @@ RSpec.describe "Claricle PostScript handler" do
       expect(meta).not_to have_key("pages")
     end
 
-    it "gets nil page fields from the one-argument form" do
+    it "reads a one-argument %%Pages as a count with no page order" do
       header = Eikogram::Ps.parse(File.binread(fixture("one_arg_pages.ps"))).header
 
-      expect(header).to have_attributes(page_count: nil, pages: nil)
+      expect(header).to have_attributes(page_count: 3, pages: nil)
     end
 
     # custom is the UNRECOGNISED-comment bucket, keyed by the whole
-    # comment text. The one-argument %%Pages lands there precisely
-    # because the delegate could not interpret it -- the two-argument
-    # form, which it does understand, leaves custom empty. So it is a
-    # record of what the parser failed to read, wearing a Hash, and
-    # forwarding it would put that shape into meta.
+    # comment text. `%%LanguageLevel: 2_0` lands there because the
+    # delegate does not accept it as an unsigned integer, while a comment
+    # it understands (the two-argument %%Pages) leaves custom empty. So
+    # it is a record of what the parser failed to read, wearing a Hash,
+    # and forwarding it would put that shape into meta.
     it "omits custom, which collects the comments it could not read" do
-      unread = Eikogram::Ps.parse(File.binread(fixture("one_arg_pages.ps"))).header
+      unread = Eikogram::Ps.parse(File.binread(fixture("underscored_level.ps"))).header
       understood = Eikogram::Ps.parse(File.binread(fixture("two_arg_pages.ps"))).header
 
-      expect(unread.custom).to eq("Pages: 3" => true)
+      expect(unread.custom).to eq("LanguageLevel: 2_0" => true)
       expect(understood.custom).to be_empty
 
-      expect(inspect_ps("one_arg_pages.ps", format: :ps).meta).not_to have_key("custom")
+      expect(inspect_ps("underscored_level.ps", format: :ps).meta).not_to have_key("custom")
     end
 
     it "omits keys the file does not declare" do
@@ -1095,7 +1097,7 @@ RSpec.describe "Claricle PostScript handler" do
 
   it "reads DSC comments from a CR-only file" do
     expect(Eikogram::Ps.parse(File.binread(fixture("cr_only.ps"))).header.bounding_box)
-      .to be_nil
+      .to eq([0.0, 0.0, 10.0, 10.0])
 
     expect(inspect_ps("cr_only.ps", format: :ps))
       .to have_attributes(width: 10.0, height: 10.0, parse_status: "ok")
