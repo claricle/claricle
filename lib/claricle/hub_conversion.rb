@@ -21,9 +21,14 @@ module Claricle
 
     # The hub has one PostScript format (`ps`) for both PostScript programs
     # and EPS; the gem names them `:ps` and `:eps`. A hub SOURCE of `:eps`
-    # therefore reads the hub's `ps` lane. There is no `:eps` hub target.
+    # therefore reads the hub's `ps` lane. There is no `:eps` hub target, so
+    # a gem `:eps` target runs the hub's `ps` projection and then the Ruby
+    # PS -> EPS handler, which produces a real EPSF header. That keeps the
+    # hub-covered vector formats symmetric in both directions: cgm/pdf/qr
+    # can reach EPS exactly as EPS can reach them.
     HUB_SOURCE_ALIASES = { eps: :ps }.freeze
-    private_constant :HUB_SOURCE_ALIASES
+    HUB_TARGET_ALIASES = { eps: :ps }.freeze
+    private_constant :HUB_SOURCE_ALIASES, :HUB_TARGET_ALIASES
 
     module_function
 
@@ -35,12 +40,16 @@ module Claricle
     end
 
     # The hub's targets for a gem format, as Symbols (empty when the native
-    # hub lane is unavailable).
+    # hub lane is unavailable). A hub `:ps` target also offers the gem's
+    # `:eps` target, which {convert} completes through the Ruby PS -> EPS
+    # handler.
     def targets_for(format)
       matrix = Native.matrix
       return [] unless matrix
 
-      matrix.fetch(hub_source(format), []).dup
+      matrix.fetch(hub_source(format), []).flat_map do |target|
+        target == :ps ? [target, :eps] : [target]
+      end.uniq
     end
 
     # Converts `image` to `to` through the native hub. Raises
@@ -49,7 +58,9 @@ module Claricle
     def convert(image, to:)
       raise UnsupportedFormat.new(image.format, :convert, target: to) unless applicable?(image.format, to)
 
-      bytes, meta = hub_call(image, to)
+      hub_to = hub_target(to)
+      bytes, meta = hub_call(image, hub_to)
+      bytes = eps_from_ps(bytes) if hub_to != to
       build(image, to, bytes, meta)
     rescue Native::CallError => e
       convert_failure(image, to, e)
@@ -59,12 +70,27 @@ module Claricle
       HUB_SOURCE_ALIASES.fetch(format, format)
     end
 
+    def hub_target(format)
+      HUB_TARGET_ALIASES.fetch(format, format)
+    end
+
     def hub_call(image, to)
       content = bounded_content(image)
       from = hub_source(image.format)
       content = EpsBinary.postscript_section(content) if from == :ps
       PostscriptProcedures.check!(content) if from == :ps && to == :pdf
       Native.library.convert(content, from: from, to: to)
+    end
+
+    # The hub has no EPS writer: project to its PostScript lane, then hand
+    # those bytes to the Ruby PS -> EPS handler so the result carries the
+    # EPSF header and detects as `:eps`.
+    def eps_from_ps(bytes)
+      Image.from_content(bytes, format: :ps).convert(to: :eps).content
+    rescue ConversionError
+      raise
+    rescue StandardError => e
+      raise ConversionError, "#{e.class}: #{e.message}"
     end
 
     def convert_failure(image, to, error)
@@ -116,20 +142,25 @@ module Claricle
         source_path: image.path,
         source_format: image.format.to_s,
         target_format: to.to_s,
-        lossiness: lossiness(entries),
+        lossiness: lossiness(entries, to),
         loss: entries,
         content: bytes
       )
     end
 
-    def lossiness(entries)
+    # A hub `:ps` projection that reports nothing lost is still followed by
+    # the Ruby PS -> EPS leg, whose lossiness is unknown, so only an
+    # explicit hub loss makes an `:eps` result `lossy`.
+    def lossiness(entries, to)
       return "unknown" if entries.nil?
+      return "lossy" unless entries.empty?
 
-      entries.empty? ? "lossless" : "lossy"
+      to == :eps ? "unknown" : "lossless"
     end
 
-    private_class_method :hub_source, :hub_call, :convert_failure, :loss_entries,
-                         :check_parse_loss, :bounded_content, :bounded_read, :build, :lossiness
+    private_class_method :hub_source, :hub_target, :hub_call, :eps_from_ps,
+                         :convert_failure, :loss_entries, :check_parse_loss,
+                         :bounded_content, :bounded_read, :build, :lossiness
   end
 
   private_constant :HubConversion

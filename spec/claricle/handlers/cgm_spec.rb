@@ -98,7 +98,7 @@ RSpec.describe "Claricle CGM handler" do
     end
 
     it "adds other native targets after the PDF routes when available" do
-      targets = Claricle::Native.available? ? %i[pdf svg png emf ps dib qr] : [:pdf]
+      targets = Claricle::Native.available? ? %i[pdf svg png emf ps eps dib qr] : [:pdf]
       expect(registry.convert_targets_for(:cgm)).to eq(targets)
     end
   end
@@ -173,10 +173,22 @@ RSpec.describe "Claricle CGM handler" do
       expect(Dir.children(".")).to eq(["text.cgm"])
     end
 
-    it "refuses EPS with or without the native hub" do
+    it "refuses EPS without the native hub" do
+      skip "the native hub provides the EPS target" if Claricle::Native.available?
+
       copy_fixture("lines.cgm")
 
       expect { Claricle.convert("lines.cgm", to: :eps) }.to raise_error(Claricle::UnsupportedFormat)
+    end
+
+    it "reaches EPS through the native hub's ps target when available" do
+      skip "claricle-ffi hub library not loadable" unless Claricle::Native.available?
+
+      File.binwrite("rect.cgm", File.binread(File.expand_path("../../fixtures/convert/sample.cgm", __dir__)))
+
+      conversion = Claricle.convert("rect.cgm", to: :eps)
+      expect(conversion.target_format).to eq("eps")
+      expect(Claricle.detect(conversion.content)).to eq(:eps)
     end
 
     it "raises a ConversionError for a CGM with no picture" do
