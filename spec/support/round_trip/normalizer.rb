@@ -8,7 +8,7 @@ module RoundTrip
   # ATTRIBUTE_READERS, so comparing operators compares the literals too. The
   # serializer's final showpage is a representation detail and is dropped.
   class Normalizer
-    # Earlier eikogram-postscript 0.2 releases parsed these as unknown
+    # Earlier eikogram-ps 0.2 releases parsed these as unknown
     # operators. Resolve only the classes the installed parser registers.
     LEVEL_2_3_READERS = {
       "rectclip" => %i[operand_values],
@@ -30,37 +30,37 @@ module RoundTrip
     }.freeze
 
     ATTRIBUTE_READERS = {
-      Eikogram::Postscript::Model::Operators::Path::Moveto => %i[x y],
-      Eikogram::Postscript::Model::Operators::Path::Rmoveto => %i[dx dy],
-      Eikogram::Postscript::Model::Operators::Path::Lineto => %i[x y],
-      Eikogram::Postscript::Model::Operators::Path::Rlineto => %i[dx dy],
-      Eikogram::Postscript::Model::Operators::Path::Curveto => %i[x1 y1 x2 y2 x3 y3],
-      Eikogram::Postscript::Model::Operators::Path::Rcurveto => %i[dx1 dy1 dx2 dy2 dx3 dy3],
-      Eikogram::Postscript::Model::Operators::Path::Arc => %i[x y radius angle1 angle2],
-      Eikogram::Postscript::Model::Operators::Path::Arcn => %i[x y radius angle1 angle2],
-      Eikogram::Postscript::Model::Operators::Transformations::Translate => %i[tx ty],
-      Eikogram::Postscript::Model::Operators::Transformations::Scale => %i[sx sy],
-      Eikogram::Postscript::Model::Operators::Transformations::Rotate => %i[angle],
-      Eikogram::Postscript::Model::Operators::Transformations::Concat => %i[matrix],
-      Eikogram::Postscript::Model::Operators::Transformations::Setmatrix => %i[matrix],
-      Eikogram::Postscript::Model::Operators::Font::Findfont => %i[name],
-      Eikogram::Postscript::Model::Operators::Font::Scalefont => %i[font size],
-      Eikogram::Postscript::Model::Operators::Font::Setfont => %i[font],
-      Eikogram::Postscript::Model::Operators::Font::Show => %i[text],
-      Eikogram::Postscript::Model::Operators::Font::Xyshow => %i[text dx dy],
-      Eikogram::Postscript::Model::Operators::Font::Stringwidth => %i[text],
-      Eikogram::Postscript::Model::Operators::Font::Charpath => %i[text stroke],
-      Eikogram::Postscript::Model::Operators::GraphicsState::Setlinewidth => %i[width],
-      Eikogram::Postscript::Model::Operators::GraphicsState::Setlinecap => %i[cap_code],
-      Eikogram::Postscript::Model::Operators::GraphicsState::Setlinejoin => %i[join_code],
-      Eikogram::Postscript::Model::Operators::GraphicsState::Setmiterlimit => %i[limit],
-      Eikogram::Postscript::Model::Operators::GraphicsState::Setdash => %i[pattern offset],
-      Eikogram::Postscript::Model::Operators::Color::Setgray => %i[gray],
-      Eikogram::Postscript::Model::Operators::Color::Setrgbcolor => %i[red green blue],
-      Eikogram::Postscript::Model::Operators::Color::Setcmykcolor => %i[cyan magenta yellow key],
-      Eikogram::Postscript::Model::Operators::Color::Sethsbcolor => %i[hue saturation brightness],
+      Eikogram::Ps::Model::Operators::Path::Moveto => %i[x y],
+      Eikogram::Ps::Model::Operators::Path::Rmoveto => %i[dx dy],
+      Eikogram::Ps::Model::Operators::Path::Lineto => %i[x y],
+      Eikogram::Ps::Model::Operators::Path::Rlineto => %i[dx dy],
+      Eikogram::Ps::Model::Operators::Path::Curveto => %i[x1 y1 x2 y2 x3 y3],
+      Eikogram::Ps::Model::Operators::Path::Rcurveto => %i[dx1 dy1 dx2 dy2 dx3 dy3],
+      Eikogram::Ps::Model::Operators::Path::Arc => %i[x y radius angle1 angle2],
+      Eikogram::Ps::Model::Operators::Path::Arcn => %i[x y radius angle1 angle2],
+      Eikogram::Ps::Model::Operators::Transformations::Translate => %i[tx ty],
+      Eikogram::Ps::Model::Operators::Transformations::Scale => %i[sx sy],
+      Eikogram::Ps::Model::Operators::Transformations::Rotate => %i[angle],
+      Eikogram::Ps::Model::Operators::Transformations::Concat => %i[matrix],
+      Eikogram::Ps::Model::Operators::Transformations::Setmatrix => %i[matrix],
+      Eikogram::Ps::Model::Operators::Font::Findfont => %i[name],
+      Eikogram::Ps::Model::Operators::Font::Scalefont => %i[font size],
+      Eikogram::Ps::Model::Operators::Font::Setfont => %i[font],
+      Eikogram::Ps::Model::Operators::Font::Show => %i[text],
+      Eikogram::Ps::Model::Operators::Font::Xyshow => %i[text dx dy],
+      Eikogram::Ps::Model::Operators::Font::Stringwidth => %i[text],
+      Eikogram::Ps::Model::Operators::Font::Charpath => %i[text stroke],
+      Eikogram::Ps::Model::Operators::GraphicsState::Setlinewidth => %i[width],
+      Eikogram::Ps::Model::Operators::GraphicsState::Setlinecap => %i[cap_code],
+      Eikogram::Ps::Model::Operators::GraphicsState::Setlinejoin => %i[join_code],
+      Eikogram::Ps::Model::Operators::GraphicsState::Setmiterlimit => %i[limit],
+      Eikogram::Ps::Model::Operators::GraphicsState::Setdash => %i[pattern offset],
+      Eikogram::Ps::Model::Operators::Color::Setgray => %i[gray],
+      Eikogram::Ps::Model::Operators::Color::Setrgbcolor => %i[red green blue],
+      Eikogram::Ps::Model::Operators::Color::Setcmykcolor => %i[cyan magenta yellow key],
+      Eikogram::Ps::Model::Operators::Color::Sethsbcolor => %i[hue saturation brightness],
     }.tap do |readers|
-      registry = Eikogram::Postscript::Model::Operators
+      registry = Eikogram::Ps::Model::Operators
       registry.load_all!
       LEVEL_2_3_READERS.each do |keyword, fields|
         klass = registry[keyword]
@@ -86,7 +86,7 @@ module RoundTrip
     private
 
     def normalize_record(record)
-      return unless record.is_a?(Eikogram::Postscript::Model::Operator)
+      return unless record.is_a?(Eikogram::Ps::Model::Operator)
 
       readers = ATTRIBUTE_READERS.fetch(record.class, [])
       attributes = readers.to_h do |reader|
@@ -97,18 +97,18 @@ module RoundTrip
 
     def normalize_value(value)
       case value
-      when Eikogram::Postscript::Model::Literals::Number,
-           Eikogram::Postscript::Model::Literals::Name,
-           Eikogram::Postscript::Model::Literals::StringLiteral
+      when Eikogram::Ps::Model::Literals::Number,
+           Eikogram::Ps::Model::Literals::Name,
+           Eikogram::Ps::Model::Literals::StringLiteral
         normalize_value(value.value)
-      when Eikogram::Postscript::Model::Literals::ArrayLiteral
+      when Eikogram::Ps::Model::Literals::ArrayLiteral
         normalize_value(value.elements)
-      when Eikogram::Postscript::Model::Computed
+      when Eikogram::Ps::Model::Computed
         :computed
       when Array
         value.map { |item| normalize_value(item) }
       when Float
-        # Eikogram::Postscript::FormatNumber writes 4 decimals; rounding coarser than
+        # Eikogram::Ps::FormatNumber writes 4 decimals; rounding coarser than
         # that would turn 0.32549 vs a parsed 0.3255 into a false difference.
         value.round(4)
       else

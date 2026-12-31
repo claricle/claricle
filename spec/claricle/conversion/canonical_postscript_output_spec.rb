@@ -53,10 +53,10 @@ RSpec.describe "canonical PS/EPS output" do
   end
 
   # The serializer's own default names its version; a release of
-  # eikogram-postscript must not change the hub's bytes.
+  # eikogram-ps must not change the hub's bytes.
   it "does not change when the serializer's default creator does" do
     before = convert(:svg, :eps)
-    stub_const("Eikogram::Postscript::Serializer::DEFAULT_CREATOR", "Eikogram::Postscript 9.9.9")
+    stub_const("Eikogram::Ps::Serializer::DEFAULT_CREATOR", "Eikogram::Ps 9.9.9")
 
     expect(convert(:svg, :eps)).to eq(before)
   end

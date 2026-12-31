@@ -45,7 +45,7 @@ RSpec.describe Claricle::Postsvg::Translation::RecordEmitter do
     SVG
 
     ps = Claricle::Postsvg.to_ps(svg)
-    moves = Eikogram::Postscript::Source.parse(ps).body.grep(Eikogram::Postscript::Model::Operators::Path::Rmoveto)
+    moves = Eikogram::Ps::Source.parse(ps).body.grep(Eikogram::Ps::Model::Operators::Path::Rmoveto)
 
     expect(ps).to match(/5\s+-3\s+rmoveto/)
     expect(moves.map { |move| [move.dx, move.dy] }).to eq([[5, -3]])

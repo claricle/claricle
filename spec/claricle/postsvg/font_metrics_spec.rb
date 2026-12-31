@@ -18,7 +18,7 @@ RSpec.describe Claricle::Postsvg::FontMetrics do
   end
 
   def render(ps, **options)
-    renderer = Claricle::Postsvg::Renderer.new(Eikogram::Postscript::Source.parse(ps), Claricle::Postsvg::Options.new(**options))
+    renderer = Claricle::Postsvg::Renderer.new(Eikogram::Ps::Source.parse(ps), Claricle::Postsvg::Options.new(**options))
     renderer.call
     renderer
   end

@@ -34,7 +34,7 @@ RSpec.describe "SVG to PS loss recording" do # rubocop:disable RSpec/DescribeCla
 
     expect(losses_of(ledger)).to eq([["switch", :dropped]])
     expect(ledger.entries.first.location).to eq("element 2")
-    expect(program.body).to include(an_instance_of(Eikogram::Postscript::Model::Operators::Painting::Fill))
+    expect(program.body).to include(an_instance_of(Eikogram::Ps::Model::Operators::Painting::Fill))
   end
 
   it "records the image marker as an approximation" do

@@ -17,10 +17,10 @@ RSpec.describe Claricle::Postsvg::Translation::Handlers::TextHandler do
   # Inspect the executed PS state before show, rather than the SVG renderer:
   # its text output discards the CTM's effect on glyph orientation.
   def text_points(svg, eps:)
-    program = Eikogram::Postscript::Source.parse(Claricle::Postsvg.to_ps(svg, eps: eps))
+    program = Eikogram::Ps::Source.parse(Claricle::Postsvg.to_ps(svg, eps: eps))
     visitor = Claricle::Postsvg::Visitors::PsVisitor.new(builder: Claricle::Postsvg::SvgBuilder.new)
     program.body.each do |statement|
-      break if statement.is_a?(Eikogram::Postscript::Model::Operators::Font::Show)
+      break if statement.is_a?(Eikogram::Ps::Model::Operators::Font::Show)
 
       statement.accept(visitor, nil)
     end

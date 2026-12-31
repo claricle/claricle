@@ -328,7 +328,7 @@ ps2svg/new_tests/02_transforms.ps:
       approximated: 1
 ps2svg/new_tests/03_clipping.ps:
   status: error
-  class: Eikogram::Postscript::RenderError
+  class: Eikogram::Ps::RenderError
   message: 'for: zero increment'
 ps2svg/new_tests/04_text_fonts.ps:
   status: ok
@@ -516,7 +516,7 @@ ps2svg/new_tests/10_procedures_dicts.ps:
       approximated: 1
 ps2svg/new_tests/11_level2_level3.ps:
   status: error
-  class: Eikogram::Postscript::SyntaxError
+  class: Eikogram::Ps::SyntaxError
   message: unbalanced array_close
 ps2svg/new_tests/12_full_feature_test.ps:
   status: ok

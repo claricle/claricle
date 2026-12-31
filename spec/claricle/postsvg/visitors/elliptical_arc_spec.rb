@@ -34,9 +34,9 @@ RSpec.describe Claricle::Postsvg::Visitors::PsVisitor do # rubocop:disable RSpec
 
   it "consumes temporary arc operands and restores the saved CTM without discarding the path" do
     visitor = described_class.new(builder: Claricle::Postsvg::SvgBuilder.new)
-    visitor.visit_program(Eikogram::Postscript::Source.parse("40 0 moveto"))
+    visitor.visit_program(Eikogram::Ps::Source.parse("40 0 moveto"))
     original_stack = visitor.stack.dup
-    visitor.visit_program(Eikogram::Postscript::Source.parse(
+    visitor.visit_program(Eikogram::Ps::Source.parse(
                             "matrix currentmatrix [1 0 0 1 0 0] concat 40 30 scale " \
                             "0 0 1 0 90 arc setmatrix",
                           ))

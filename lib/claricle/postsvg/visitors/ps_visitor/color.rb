@@ -8,18 +8,18 @@ module Claricle
         # GraphicsContext; the next paint operator reads the new colors.
         module Color
           def visit_setgray(op, _ctx)
-            color = Eikogram::Postscript::Color.gray(op.gray.to_f)
+            color = Eikogram::Ps::Color.gray(op.gray.to_f)
             @graphics.update(fill_color: color, stroke_color: color)
           end
 
           def visit_setrgbcolor(op, _ctx)
-            color = Eikogram::Postscript::Color.rgb(op.red.to_f, op.green.to_f,
+            color = Eikogram::Ps::Color.rgb(op.red.to_f, op.green.to_f,
                                           op.blue.to_f)
             @graphics.update(fill_color: color, stroke_color: color)
           end
 
           def visit_setcmykcolor(op, _ctx)
-            color = Eikogram::Postscript::Color.cmyk(op.cyan.to_f, op.magenta.to_f,
+            color = Eikogram::Ps::Color.cmyk(op.cyan.to_f, op.magenta.to_f,
                                            op.yellow.to_f, op.key.to_f)
             @graphics.update(fill_color: color, stroke_color: color)
           end
@@ -30,7 +30,7 @@ module Claricle
             @graphics.update(fill_color: color, stroke_color: color)
           end
 
-          # eikogram-postscript models these as typed operators. postsvg does
+          # eikogram-ps models these as typed operators. postsvg does
           # not render them yet, so route them through the unhandled-operator
           # path (ledger entry and SVG comment), as the previous
           # UnknownOperator nodes did.
@@ -71,7 +71,7 @@ module Claricle
               when 4 then [t, p, v]
               else        [v, p, q]
               end
-            Eikogram::Postscript::Color.rgb(r, g, b)
+            Eikogram::Ps::Color.rgb(r, g, b)
           end
         end
       end

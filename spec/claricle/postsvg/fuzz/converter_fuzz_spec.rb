@@ -72,7 +72,7 @@ RSpec.describe ConverterFuzz do
 
   it "resolves numeric aliases without treating repeated uses as cycles" do
     visitor = Claricle::Postsvg::Visitors::PsVisitor.new(builder: Claricle::Postsvg::SvgBuilder.new)
-    visitor.visit_program(Eikogram::Postscript::Source.parse("/a /b def /b 7 def a a add"))
+    visitor.visit_program(Eikogram::Ps::Source.parse("/a /b def /b 7 def a a add"))
     expect(visitor.stack.last).to eq(14)
   end
 
@@ -87,7 +87,7 @@ RSpec.describe ConverterFuzz do
     "[1 2] 0 2" => [1, 2], "[1 2] 2 0" => [] }.each do |operands, expected|
     it "preserves valid getinterval boundaries for #{operands}" do
       visitor = Claricle::Postsvg::Visitors::PsVisitor.new(builder: Claricle::Postsvg::SvgBuilder.new)
-      visitor.visit_program(Eikogram::Postscript::Source.parse("#{operands} getinterval"))
+      visitor.visit_program(Eikogram::Ps::Source.parse("#{operands} getinterval"))
       result = visitor.stack.last
       result = result.map(&:value) if result.is_a?(Array)
       expect(result).to eq(expected)
@@ -108,7 +108,7 @@ RSpec.describe ConverterFuzz do
   ["1 add", "-1 sub"].each do |operation|
     it "allows a 4096-bit integer result from #{operation}" do
       visitor = Claricle::Postsvg::Visitors::PsVisitor.new(builder: Claricle::Postsvg::SvgBuilder.new)
-      visitor.visit_program(Eikogram::Postscript::Source.parse("1 4095 bitshift #{operation} -4095 bitshift"))
+      visitor.visit_program(Eikogram::Ps::Source.parse("1 4095 bitshift #{operation} -4095 bitshift"))
       expect(visitor.stack).to eq([1])
     end
   end
@@ -152,13 +152,13 @@ RSpec.describe ConverterFuzz do
 
   it "consumes roll arguments and uses the signed shift modulo the count" do
     visitor = Claricle::Postsvg::Visitors::PsVisitor.new(builder: Claricle::Postsvg::SvgBuilder.new)
-    visitor.visit_program(Eikogram::Postscript::Source.parse("9 1 2 3 3 -4 roll"))
+    visitor.visit_program(Eikogram::Ps::Source.parse("9 1 2 3 3 -4 roll"))
     expect(visitor.stack).to eq([9, 2, 3, 1])
   end
 
   it "uses a computed runtime index for get" do
     visitor = Claricle::Postsvg::Visitors::PsVisitor.new(builder: Claricle::Postsvg::SvgBuilder.new)
-    visitor.visit_program(Eikogram::Postscript::Source.parse("(abc) 0 1 add get"))
+    visitor.visit_program(Eikogram::Ps::Source.parse("(abc) 0 1 add get"))
     expect(visitor.stack).to eq([98])
   end
 
@@ -180,7 +180,7 @@ RSpec.describe ConverterFuzz do
     it "consumes #{operator} coordinates once, preserving matching values below them" do
       operands = coordinates.join(" ")
       visitor = Claricle::Postsvg::Visitors::PsVisitor.new(builder: Claricle::Postsvg::SvgBuilder.new)
-      visitor.visit_program(Eikogram::Postscript::Source.parse("0 0 moveto #{operands} #{operands} #{operator}"))
+      visitor.visit_program(Eikogram::Ps::Source.parse("0 0 moveto #{operands} #{operands} #{operator}"))
       expect(visitor.stack).to eq(coordinates)
     end
   end
@@ -237,13 +237,13 @@ RSpec.describe ConverterFuzz do
 
   it "allows a 4096-bit integer product" do
     visitor = Claricle::Postsvg::Visitors::PsVisitor.new(builder: Claricle::Postsvg::SvgBuilder.new)
-    visitor.visit_program(Eikogram::Postscript::Source.parse("1 4094 bitshift 2 mul -4095 bitshift"))
+    visitor.visit_program(Eikogram::Ps::Source.parse("1 4094 bitshift 2 mul -4095 bitshift"))
     expect(visitor.stack).to eq([1])
   end
 
   it "allows a 4096-bit result and shifts it back down" do
     visitor = Claricle::Postsvg::Visitors::PsVisitor.new(builder: Claricle::Postsvg::SvgBuilder.new)
-    visitor.visit_program(Eikogram::Postscript::Source.parse("1 4095 bitshift -4095 bitshift"))
+    visitor.visit_program(Eikogram::Ps::Source.parse("1 4095 bitshift -4095 bitshift"))
     expect(visitor.stack).to eq([1])
   end
 
@@ -289,7 +289,7 @@ RSpec.describe ConverterFuzz do
   ["3 { /n 1 def } repeat", "3 { 10 dict begin end } repeat", "0 1 2 { /i exch def } for"].each do |body|
     it "preserves only the prior operand after #{body}" do
       visitor = Claricle::Postsvg::Visitors::PsVisitor.new(builder: Claricle::Postsvg::SvgBuilder.new)
-      visitor.visit_program(Eikogram::Postscript::Source.parse("42 #{body}"))
+      visitor.visit_program(Eikogram::Ps::Source.parse("42 #{body}"))
       expect(visitor.stack).to eq([42])
     end
   end

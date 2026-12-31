@@ -16,7 +16,7 @@ module Claricle
           end
 
           color = begin
-            ::Eikogram::Postscript::Color.parse(text.to_s)
+            ::Eikogram::Ps::Color.parse(text.to_s)
           rescue ArgumentError
             nil
           end

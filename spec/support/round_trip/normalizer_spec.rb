@@ -3,11 +3,11 @@
 require "spec_helper"
 
 RSpec.describe RoundTrip::Normalizer do
-  let(:path) { Eikogram::Postscript::Model::Operators::Path }
+  let(:path) { Eikogram::Ps::Model::Operators::Path }
 
   it "unwraps operand literals and rounds floats" do
     operator = path::Moveto.new(
-      x: Eikogram::Postscript::Model::Literals::Number.new(1.23456),
+      x: Eikogram::Ps::Model::Literals::Number.new(1.23456),
       y: 2.34567,
     )
 
@@ -17,7 +17,7 @@ RSpec.describe RoundTrip::Normalizer do
   end
 
   it "rounds to the serializer's 4 decimals, so its rounding is not a difference" do
-    color = Eikogram::Postscript::Model::Operators::Color::Setrgbcolor
+    color = Eikogram::Ps::Model::Operators::Color::Setrgbcolor
     written = color.new(red: 0.094, green: 0.192, blue: 0.32549)
     parsed = color.new(red: 0.094, green: 0.192, blue: 0.3255)
 
@@ -25,12 +25,12 @@ RSpec.describe RoundTrip::Normalizer do
   end
 
   it "normalizes computed and array operands" do
-    font = Eikogram::Postscript::Model::Operators::Font::Setfont.new(
-      font: Eikogram::Postscript::Model::Computed.new(operator_keyword: "scalefont"),
+    font = Eikogram::Ps::Model::Operators::Font::Setfont.new(
+      font: Eikogram::Ps::Model::Computed.new(operator_keyword: "scalefont"),
     )
-    dash = Eikogram::Postscript::Model::Operators::GraphicsState::Setdash.new(
-      pattern: Eikogram::Postscript::Model::Literals::ArrayLiteral.new(
-        [Eikogram::Postscript::Model::Literals::Number.new(1.2345)],
+    dash = Eikogram::Ps::Model::Operators::GraphicsState::Setdash.new(
+      pattern: Eikogram::Ps::Model::Literals::ArrayLiteral.new(
+        [Eikogram::Ps::Model::Literals::Number.new(1.2345)],
       ),
       offset: 0,
     )
@@ -44,7 +44,7 @@ RSpec.describe RoundTrip::Normalizer do
   end
 
   it "compares rectangle coordinates, rectangle arrays and the optional stroke matrix" do
-    program = Eikogram::Postscript::Source.parse(<<~PS)
+    program = Eikogram::Ps::Source.parse(<<~PS)
       0 0 100 50 rectclip
       [1 2 3 4] rectfill
       5 6 7 8 [1 0 0 1 10 20] rectstroke
@@ -60,7 +60,7 @@ RSpec.describe RoundTrip::Normalizer do
   end
 
   it "preserves path and graphics state operands alongside operand-free operators" do
-    program = Eikogram::Postscript::Source.parse("clipsave 1 2 3 4 5 arct 0.12567 setsmoothness cliprestore")
+    program = Eikogram::Ps::Source.parse("clipsave 1 2 3 4 5 arct 0.12567 setsmoothness cliprestore")
 
     expect(described_class.call(program)).to eq(
       [
@@ -94,12 +94,12 @@ RSpec.describe RoundTrip::Normalizer do
         Transformations: %w[Currentmatrix Dtransform Idtransform Itransform
                             Matrix Transform],
       }.flat_map do |category, names|
-        names.map { |name| "Eikogram::Postscript::Model::Operators::#{category}::#{name}" }
+        names.map { |name| "Eikogram::Ps::Model::Operators::#{category}::#{name}" }
       end
     end
 
     it "lists every registered class missing from the attribute table" do
-      registry = Eikogram::Postscript::Model::Operators
+      registry = Eikogram::Ps::Model::Operators
       registry.load_all!
       registered_classes = registry.keywords.map { |keyword| registry[keyword] }.uniq
       missing_classes = registered_classes - described_class::ATTRIBUTE_READERS.keys
@@ -109,9 +109,9 @@ RSpec.describe RoundTrip::Normalizer do
 
     it "falls back to keywords for unmapped path, transform and graphics state classes" do
       records = [
-        Eikogram::Postscript::Model::Operators::Path::Currentpoint.new,
-        Eikogram::Postscript::Model::Operators::Transformations::Transform.new,
-        Eikogram::Postscript::Model::Operators::GraphicsState::Grestoreall.new,
+        Eikogram::Ps::Model::Operators::Path::Currentpoint.new,
+        Eikogram::Ps::Model::Operators::Transformations::Transform.new,
+        Eikogram::Ps::Model::Operators::GraphicsState::Grestoreall.new,
       ]
 
       expect(described_class.call(records)).to eq(
@@ -122,14 +122,14 @@ RSpec.describe RoundTrip::Normalizer do
 
   it "drops spliced literals and the trailing showpage" do
     keyword_only_classes = [
-      Eikogram::Postscript::Model::Operators::GraphicsState::Gsave,
-      Eikogram::Postscript::Model::Operators::Path::Newpath,
-      Eikogram::Postscript::Model::Operators::Path::Closepath,
-      Eikogram::Postscript::Model::Operators::Painting::Fill,
-      Eikogram::Postscript::Model::Operators::GraphicsState::Grestore,
+      Eikogram::Ps::Model::Operators::GraphicsState::Gsave,
+      Eikogram::Ps::Model::Operators::Path::Newpath,
+      Eikogram::Ps::Model::Operators::Path::Closepath,
+      Eikogram::Ps::Model::Operators::Painting::Fill,
+      Eikogram::Ps::Model::Operators::GraphicsState::Grestore,
     ]
-    literal = Eikogram::Postscript::Model::Literals::Number.new(12)
-    showpage = Eikogram::Postscript::Model::Operators::Device::Showpage.new
+    literal = Eikogram::Ps::Model::Literals::Number.new(12)
+    showpage = Eikogram::Ps::Model::Operators::Device::Showpage.new
     records = keyword_only_classes.map(&:new).insert(2, literal).push(showpage)
 
     expect(described_class.call(records)).to eq(
@@ -165,7 +165,7 @@ RSpec.describe RoundTrip::Normalizer do
 
     it "reports a changed document y-flip rather than dropping transform operands" do
       parser = lambda do |source|
-        Eikogram::Postscript::Source.parse(source.sub("1\n-1\nscale", "1\n1\nscale"))
+        Eikogram::Ps::Source.parse(source.sub("1\n-1\nscale", "1\n1\nscale"))
       end
 
       expect(described_class.call(text_svg, parser: parser)).to eq(
@@ -178,7 +178,7 @@ RSpec.describe RoundTrip::Normalizer do
 
     it "reports text operands changed by the parser" do
       parser = lambda do |source|
-        Eikogram::Postscript::Source.parse(source.sub("(Hello)", "(Changed)"))
+        Eikogram::Ps::Source.parse(source.sub("(Hello)", "(Changed)"))
       end
 
       expect(described_class.call(text_svg, parser: parser)).to eq(

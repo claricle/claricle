@@ -8,8 +8,8 @@ without changing the identity of an individual fixture.
 == What each leg compares
 
 `model`:: The PostScript program `Claricle::Postsvg::Translation::PsRenderer` builds from
-the SVG, against the program `Eikogram::Postscript::Source.parse` reads back from
-`Eikogram::Postscript::Serializer` output for it. Both sides go through
+the SVG, against the program `Eikogram::Ps::Source.parse` reads back from
+`Eikogram::Ps::Serializer` output for it. Both sides go through
 `RoundTrip::Normalizer` (`spec/support/round_trip`): operators only, with their
 operand values, floats rounded to the serializer's 4 decimals.
 `RoundTrip::Harness` reports the records that differ.
@@ -53,7 +53,7 @@ one entry and parses. The contract and golden specs carry the `round_trip` tag
 == Native parser parity
 
 Each manifest fixture also runs through `RoundTrip::Harness` with a callable
-that explicitly selects `Eikogram::Postscript::Source.parse(source, engine: :native)`.
+that explicitly selects `Eikogram::Ps::Source.parse(source, engine: :native)`.
 Its normalized program must match the Ruby parser's normalized program and
 the emitted model. Model markers remain strict pending; SVG-only markers do
 not weaken the model comparison.
