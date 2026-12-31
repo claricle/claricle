@@ -224,12 +224,15 @@ RSpec.describe "Claricle::Native hub conversion lane" do
     before { skip "claricle-ffi hub library not loadable" unless native.available? }
 
     %w[lone_percent.ps mixed_endings.ps offset.eps utf8_title.eps].each do |file|
-      it "distinguishes the pageless #{file} from a malformed program" do
+      it "renders the pageless #{file} as one implicit page, not a malformed program" do
+        require "eikogram-pdf"
+
         source = Claricle::Image.from_path(File.join(inspect_fixtures, file))
-        expect { source.convert(to: :pdf) }.to raise_error(Claricle::ProjectionError) { |error|
-          expect(error.loss).to eq(error.cause.payload.fetch("loss"))
-          expect(error.loss).to include(include("code" => "no-pages"))
-        }
+        result = source.convert(to: :pdf)
+
+        expect(result.lossiness).to eq("lossless")
+        expect(result.loss).to eq([])
+        expect(Eikogram::Pdf.parse(result.content).pages.count).to eq(1)
       end
     end
 
@@ -243,15 +246,17 @@ RSpec.describe "Claricle::Native hub conversion lane" do
       "canonical/emf/poi-vector_image.emf" => "shape-approximated",
       "canonical/emf/poi-63327.emf" => "text-style"
     }.each do |fixture, code|
-      # The hub is faithful-or-loud: it answers any loss as a projection
-      # failure, never lossy bytes. A valid program must stay on that path
-      # with its entries readable, never be reported as undecodable.
+      # The hub reports a serialized but lossy projection as success with
+      # its ordered loss entries; the gem surfaces those on the
+      # Conversion. A valid program must stay on that path with its
+      # entries readable, never be reported as undecodable.
       it "keeps the valid #{fixture} off the decode path with its #{code} entry" do
         source = Claricle::Image.from_path(File.expand_path("../fixtures/#{fixture}", __dir__))
-        expect { source.convert(to: :pdf) }.to raise_error(Claricle::ProjectionError) { |error|
-          expect(error.loss).to eq(error.cause.payload.fetch("loss"))
-          expect(error.loss).to include(include("code" => code, "detail" => a_kind_of(String)))
-        }
+        result = source.convert(to: :pdf)
+
+        expect(result.lossiness).to eq("lossy")
+        expect(result.loss).to include(include("code" => code, "detail" => a_kind_of(String)))
+        expect(result.content).to start_with("%PDF-")
       end
     end
 

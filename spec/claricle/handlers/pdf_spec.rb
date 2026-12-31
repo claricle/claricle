@@ -1130,7 +1130,8 @@ RSpec.describe "Claricle PDF handler" do
     # CATALOG, so a poisoned value anywhere in the stream body fails the
     # structure gate whatever index it sits at.
     it "fails the structure gate on a poisoned stream body, before any count read" do
-      { NoMethodError => "(abc\\", Eikogram::Pdf::ParseError::NestingDepthExceeded => nested_array }
+      { Eikogram::Pdf::LexError => "(abc\\",
+        Eikogram::Pdf::ParseError::NestingDepthExceeded => nested_array }
         .each do |klass, body|
           path = objstm(bodies: [PdfBuilder::CATALOG, PdfBuilder::PAGES, body])
           expect(raised_by(path)).to be(klass)

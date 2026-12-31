@@ -623,8 +623,30 @@ module Claricle
           next if key.nil? || seen.key?(key)
 
           seen[key] = true
+          next if unrepresentable_box?(line, key)
+
           kept << delegate_line(line)
         end
+      end
+
+      # Whether a box declaration carries a numeric operand whose Float
+      # value is not finite. The delegate refuses such an operand while
+      # parsing the header (`SyntaxError: numeric operand out of range`),
+      # which would mark the whole header unreadable. The handler treats
+      # a non-finite box as unusable metadata -- nil dimensions, and no
+      # box carried in meta -- and still reads the rest of the header, so
+      # the line is dropped from the delegate's input instead.
+      def self.unrepresentable_box?(line, key)
+        return false unless DscNumbers::GRAMMARS.key?(key)
+
+        # The delegate's own box operand grammar is the real-valued one
+        # for either comment; the handler's stricter per-comment grammar
+        # still decides what it publishes.
+        grammar = DscNumbers::GRAMMARS.fetch("HiResBoundingBox")
+        operands = grammar.match(trim(line.delete_prefix("%%#{key}:")))
+        return false unless operands
+
+        operands.captures.any? { |value| !Float(value, exception: false).finite? }
       end
 
       # postscript 0.2.0 recognises LF and CRLF but not DSC's third line
