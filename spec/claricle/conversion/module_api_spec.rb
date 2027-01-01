@@ -99,21 +99,21 @@ RSpec.describe "Claricle conversion API" do
     # spec proves it one directory up.
     it "collects a real conversion attempt as a per-file failure, naming the format and target" do
       workspace(["a.png", png]) do
-        result = Claricle.convert_batch("a.png", to: "svg")
+        result = Claricle.convert_batch("a.png", to: "wmf")
 
         expect(result.exit_code).to eq(3)
         expect(result.highest_error).to be_a(Claricle::UnsupportedFormat)
-        expect(result.highest_error.message).to match(/:png is not supported for convert to :svg/)
+        expect(result.highest_error.message).to match(/:png is not supported for convert to :wmf/)
       end
     end
 
     it "collects a per-file failure out of the batch shape too" do
       workspace(["a.png", png], ["b.eps", eps]) do
-        result = Claricle.convert_batch(pattern: "*", to: "emf")
+        result = Claricle.convert_batch(pattern: "*", to: "wmf")
 
         expect(result.exit_code).to eq(3)
         expect(result.highest_error).to be_a(Claricle::UnsupportedFormat)
-        expect(result.highest_error.message).to match(/is not supported for convert to :emf/)
+        expect(result.highest_error.message).to match(/is not supported for convert to :wmf/)
       end
     end
 
@@ -221,14 +221,14 @@ RSpec.describe "Claricle conversion API" do
     # signal that `force:` was actually forwarded.
     it "forwards force: to the write lifecycle" do
       workspace(["a.png", png]) do
-        File.write("a.svg", "already here")
+        File.write("a.wmf", "already here")
 
-        expect { Claricle.convert_batch("a.png", to: "svg") }
+        expect { Claricle.convert_batch("a.png", to: "wmf") }
           .to raise_error(Claricle::InvocationError, /output file exists/)
 
-        result = Claricle.convert_batch("a.png", to: "svg", force: true)
+        result = Claricle.convert_batch("a.png", to: "wmf", force: true)
         expect(result.highest_error).to be_a(Claricle::UnsupportedFormat)
-        expect(result.highest_error.message).to match(/:png is not supported for convert to :svg/)
+        expect(result.highest_error.message).to match(/:png is not supported for convert to :wmf/)
       end
     end
   end

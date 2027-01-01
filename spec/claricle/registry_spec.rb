@@ -8,9 +8,18 @@ RSpec.describe "Claricle::Registry" do
   registry = Claricle.const_get(:Registry)
   base = Claricle.const_get(:Handlers).const_get(:Base)
   hub = Claricle::Native.available?
-  wmf_hub_targets = (Claricle::Native.matrix&.fetch(:wmf, []) || []).flat_map do |target|
-    target == :ps ? %i[ps eps] : [target]
-  end.uniq - [:wmf]
+  codec_formats = %i[jpeg webp tiff gif bmp avif jxl heic]
+  all_formats = (%i[cgm dib emf eps pdf png ps qr svg wmf] + codec_formats).sort
+  # The gem formats the loaded hub matrix carries. The hub's single `ps` is
+  # the gem's :ps and :eps spellings. A library that predates the raster
+  # codec lane carries no matrix rows for them, and one built before WMF
+  # carries no wmf row.
+  carried = if (matrix = Claricle::Native.matrix)
+              matrix.keys.flat_map { |format| format == :ps ? %i[ps eps] : [format] }
+            else
+              []
+            end
+  ruby_formats = %i[cgm emf eps pdf png ps svg wmf]
 
   # Real subclasses, never doubles: the map derives from supported_formats,
   # so a double would prove nothing about the derivation.
@@ -27,17 +36,19 @@ RSpec.describe "Claricle::Registry" do
       handlers = Claricle.const_get(:Handlers)
 
       expect(registry.const_get(:HANDLER_CLASSES))
-        .to eq([handlers.const_get(:Cgm), handlers.const_get(:Dib),
+        .to eq([handlers.const_get(:Avif), handlers.const_get(:Bmp),
+                handlers.const_get(:Cgm), handlers.const_get(:Dib),
+                handlers.const_get(:Gif), handlers.const_get(:Heic),
+                handlers.const_get(:Jpeg), handlers.const_get(:Jxl),
                 handlers.const_get(:Metafile), handlers.const_get(:Pdf),
                 handlers.const_get(:Png), handlers.const_get(:Postscript),
                 handlers.const_get(:Qr), handlers.const_get(:Svg),
+                handlers.const_get(:Tiff), handlers.const_get(:Webp),
                 handlers.const_get(:Wmf)])
     end
 
     it "exposes exactly the formats those handlers declare" do
-      formats = %i[cgm emf eps pdf png ps svg wmf]
-      formats = %i[cgm dib emf eps pdf png ps qr svg wmf] if hub
-      expect(registry.formats).to eq(formats)
+      expect(registry.formats).to eq(hub ? all_formats : ruby_formats)
     end
 
     # Ownership, not membership: a format list alone would pass a handler
@@ -45,15 +56,23 @@ RSpec.describe "Claricle::Registry" do
     it "maps each format to its owning handler" do
       handlers = Claricle.const_get(:Handlers)
 
+      expect(registry.handler_for(:avif)).to be(handlers.const_get(:Avif))
+      expect(registry.handler_for(:bmp)).to be(handlers.const_get(:Bmp))
       expect(registry.handler_for(:cgm)).to be(handlers.const_get(:Cgm))
       expect(registry.handler_for(:dib)).to be(handlers.const_get(:Dib))
       expect(registry.handler_for(:emf)).to be(handlers.const_get(:Metafile))
       expect(registry.handler_for(:eps)).to be(handlers.const_get(:Postscript))
+      expect(registry.handler_for(:gif)).to be(handlers.const_get(:Gif))
+      expect(registry.handler_for(:heic)).to be(handlers.const_get(:Heic))
+      expect(registry.handler_for(:jpeg)).to be(handlers.const_get(:Jpeg))
+      expect(registry.handler_for(:jxl)).to be(handlers.const_get(:Jxl))
       expect(registry.handler_for(:pdf)).to be(handlers.const_get(:Pdf))
       expect(registry.handler_for(:png)).to be(handlers.const_get(:Png))
       expect(registry.handler_for(:ps)).to be(handlers.const_get(:Postscript))
       expect(registry.handler_for(:qr)).to be(handlers.const_get(:Qr))
       expect(registry.handler_for(:svg)).to be(handlers.const_get(:Svg))
+      expect(registry.handler_for(:tiff)).to be(handlers.const_get(:Tiff))
+      expect(registry.handler_for(:webp)).to be(handlers.const_get(:Webp))
       expect(registry.handler_for(:wmf)).to be(handlers.const_get(:Wmf))
     end
 
@@ -61,8 +80,9 @@ RSpec.describe "Claricle::Registry" do
     # png, svg, eps and ps all implement conform; emf, eps, ps and svg all
     # now have a real convert edge (item 04); pdf and png gain the native
     # hub convert lane when the hub library is loadable, and the hub-only
-    # formats (dib, qr) convert only then; cgm always converts to pdf in
-    # Ruby -- these rows are what prove this is not just "always [:inspect]".
+    # formats (dib, qr and the eight raster codec formats) convert only
+    # then; cgm always converts to pdf in Ruby -- these rows are what prove
+    # this is not just "always [:inspect]".
     it "reports only the capabilities each handler has implemented" do
       expect(registry.capabilities_for(:cgm)).to eq(%i[inspect conform convert])
       expect(registry.capabilities_for(:emf)).to eq(%i[inspect conform convert])
@@ -72,7 +92,7 @@ RSpec.describe "Claricle::Registry" do
       expect(registry.capabilities_for(:ps)).to eq(%i[inspect conform convert])
       expect(registry.capabilities_for(:svg)).to eq(%i[inspect conform convert repair])
       expect(registry.capabilities_for(:wmf)).to eq(hub ? %i[inspect convert] : %i[inspect])
-      %i[dib qr].each do |format|
+      (%i[dib qr] + codec_formats).each do |format|
         expect(registry.capabilities_for(format)).to eq(hub ? %i[convert] : [])
       end
     end
@@ -82,22 +102,26 @@ RSpec.describe "Claricle::Registry" do
     # postscript.rb declares the union :svg, :emf, :eps, :ps for BOTH eps and
     # ps (one class owns both formats), so convert_targets_for subtracts the
     # image's own format (registry.rb) -- :eps sees :svg/:emf/:ps, never :eps.
+    #
     # With the native hub lane loadable, the hub's matrix adds its targets
-    # after the declared ones.
+    # after the declared ones. The hub advertises every pair between the
+    # formats its matrix carries, except that nothing converts to WMF (a
+    # source-only format) and same-format conversion is refused. A library
+    # that predates a format (the raster codec lane, or WMF) carries no row
+    # for it, so its targets stay empty.
     it "reports each handler's declared convert targets" do
       if hub
-        expect(registry.convert_targets_for(:emf)).to eq(%i[svg eps ps cgm pdf png dib qr])
-        expect(registry.convert_targets_for(:eps)).to eq(%i[svg emf ps cgm pdf png dib qr])
-        expect(registry.convert_targets_for(:png)).to eq(%i[dib qr])
-        expect(registry.convert_targets_for(:ps)).to eq(%i[svg emf eps cgm pdf png dib qr])
-        expect(registry.convert_targets_for(:svg)).to eq(%i[eps ps emf cgm pdf png dib qr])
-        expect(registry.convert_targets_for(:pdf)).to eq(%i[svg emf cgm ps eps png dib qr])
-        expect(registry.convert_targets_for(:cgm)).to eq(%i[pdf svg png emf ps eps dib qr])
-        expect(registry.convert_targets_for(:dib)).to eq(%i[png qr])
-        expect(registry.convert_targets_for(:qr)).to eq(%i[svg emf cgm pdf ps eps png dib])
-        # WMF is a source-only hub format: its targets come from the loaded
-        # library's own matrix, so an older library that predates WMF has none.
-        expect(registry.convert_targets_for(:wmf)).to eq(wmf_hub_targets)
+        all_formats.each do |format|
+          targets = registry.convert_targets_for(format)
+          if carried.include?(format)
+            expected = carried - [:wmf, format]
+            expect(targets.sort).to eq(expected.sort),
+                                    "#{format} advertises #{targets.inspect}, expected #{expected.inspect}"
+          else
+            expect(targets).to eq([]), "#{format} is not in the loaded hub matrix, so it has no targets"
+          end
+          expect(targets).not_to include(format, :wmf)
+        end
       else
         expect(registry.convert_targets_for(:emf)).to eq(%i[svg eps ps])
         expect(registry.convert_targets_for(:eps)).to eq(%i[svg emf ps])
@@ -109,6 +133,14 @@ RSpec.describe "Claricle::Registry" do
         expect(registry.convert_targets_for(:dib)).to eq([])
         expect(registry.convert_targets_for(:qr)).to eq([])
         expect(registry.convert_targets_for(:wmf)).to eq([])
+        expect(registry.convert_targets_for(:jpeg)).to eq([])
+        expect(registry.convert_targets_for(:webp)).to eq([])
+        expect(registry.convert_targets_for(:tiff)).to eq([])
+        expect(registry.convert_targets_for(:gif)).to eq([])
+        expect(registry.convert_targets_for(:bmp)).to eq([])
+        expect(registry.convert_targets_for(:avif)).to eq([])
+        expect(registry.convert_targets_for(:jxl)).to eq([])
+        expect(registry.convert_targets_for(:heic)).to eq([])
       end
     end
   end
@@ -269,7 +301,7 @@ RSpec.describe "Claricle::Registry" do
       ok, output, stderr = run.call('require "claricle/registry"; ' \
                                     "print Claricle.const_get(:Registry).formats.inspect")
       expect(ok).to be(true), "subprocess failed: #{output}\nSTDERR: #{stderr}"
-      expected = hub ? %i[cgm dib emf eps pdf png ps qr svg wmf] : %i[cgm emf eps pdf png ps svg wmf]
+      expected = hub ? all_formats : ruby_formats
       expect(output).to eq(expected.inspect)
     end
 

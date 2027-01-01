@@ -186,28 +186,62 @@ RSpec.describe "Claricle::Native hub conversion lane" do
       expect(native.matrix).to be_nil
     end
 
+    # The wire table claricle-ffi 0.1.1 (claricle 0.4.12) speaks: the
+    # original vector/raster formats, WMF (source-only, claricle 0.4.5),
+    # then the eight raster codec formats.
+    it "documents the seventeen-format wire table" do
+      expect(native::FORMAT_CODES).to eq(
+        svg: 0, emf: 1, cgm: 2, pdf: 3, ps: 4, png: 5, dib: 6, qr: 7, wmf: 8,
+        jpeg: 9, webp: 10, tiff: 11, gif: 12, bmp: 13, avif: 14, jxl: 15, heic: 16
+      )
+    end
+
     it "derives the format code table from the library's own listing" do
       skip "claricle-ffi hub library not loadable" unless native.available?
 
-      expect(native.formats).to eq(%i[svg emf cgm pdf ps png dib qr])
       native.formats.each_with_index do |name, code|
         expect(native::FORMAT_CODES.fetch(name)).to eq(code)
       end
+      # An older library lists a prefix of the wire table: eight before
+      # WMF, nine after it, all seventeen once the codec lane is present.
+      expect(native::FORMAT_CODES.keys.first(native.formats.size)).to eq(native.formats)
     end
   end
 
   describe "the conversion matrix" do
     before { skip "claricle-ffi hub library not loadable" unless native.available? }
 
-    it "advertises the hub's pairs and never raster -> vector" do
+    codec_formats = %i[jpeg webp tiff gif bmp avif jxl heic]
+
+    it "advertises the hub's pairs and never same-format or wmf as a target" do
       matrix = native.matrix
 
-      expect(matrix[:png]).to eq(%i[dib qr])
-      expect(matrix[:dib]).to eq(%i[png qr])
-      expect(matrix[:qr]).to eq(%i[svg emf cgm pdf ps png dib])
+      expect(matrix[:png]).to include(:dib, :qr)
+      expect(matrix[:dib]).to include(:png, :qr)
+      expect(matrix[:qr]).to include(:svg, :emf, :cgm, :pdf, :ps, :png, :dib)
       expect(matrix[:svg]).to include(:cgm, :pdf, :png, :dib, :qr)
-      expect(matrix[:svg]).not_to include(:svg)
-      expect(matrix[:png]).not_to include(:svg, :emf, :cgm, :pdf, :ps)
+      matrix.each do |from, targets|
+        expect(targets).not_to include(from), "#{from} must not convert to itself"
+        expect(targets).not_to include(:wmf), "wmf is source-only: nothing targets it"
+      end
+    end
+
+    it "carries the raster codec lane when the native library carries it" do
+      matrix = native.matrix
+      missing = codec_formats.reject { |format| matrix.key?(format) }
+      if missing.any?
+        skip "installed claricle-ffi library predates the raster codec lane (missing " \
+             "#{missing.join(", ")}); eikogram-svg 0.14.12+ / claricle-ffi 0.1.1+ supplies it"
+      end
+
+      expect(native.formats).to include(*codec_formats)
+      codec_formats.each do |format|
+        expect(matrix[format]).to include(:png, :dib, :qr)
+        expect(matrix[format]).not_to include(:wmf, format)
+      end
+      expect(matrix[:svg]).to include(*codec_formats)
+      expect(matrix[:png]).to include(*codec_formats)
+      expect(matrix[:qr]).to include(*codec_formats)
     end
 
     it "adds the hub targets to the registry's capability set" do
@@ -216,7 +250,7 @@ RSpec.describe "Claricle::Native hub conversion lane" do
       expect(registry.convert_targets_for(:svg)).to include(:cgm, :pdf, :png, :dib, :qr)
       expect(registry.convert_targets_for(:pdf)).to include(:svg, :png, :qr)
       expect(registry.convert_targets_for(:png)).to include(:dib, :qr)
-      expect(Claricle.formats).to include(:cgm, :dib, :qr)
+      expect(Claricle.formats).to include(:cgm, :dib, :qr, *codec_formats)
     end
   end
 
@@ -343,8 +377,8 @@ RSpec.describe "Claricle::Native hub conversion lane" do
         .to raise_error(Claricle::UnsupportedFormat, "format :svg is not supported for convert to :svg")
 
       png = Claricle::Image.from_content("\x89PNG\r\n\x1A\n".b, format: :png)
-      expect { png.convert(to: :svg) }
-        .to raise_error(Claricle::UnsupportedFormat, "format :png is not supported for convert to :svg")
+      expect { png.convert(to: :wmf) }
+        .to raise_error(Claricle::UnsupportedFormat, "format :png is not supported for convert to :wmf")
     end
 
     it "keeps the Ruby handler path for pairs it already covers" do

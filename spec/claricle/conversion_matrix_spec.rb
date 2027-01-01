@@ -5,15 +5,18 @@ require "tmpdir"
 # The conversion matrix the gem advertises must be the matrix that actually
 # converts: every bidirectional pair works with real fixture bytes in both
 # directions, every advertised pair has a route, and the documented
-# unsupported cells (raster -> vector, same format) raise with their
-# documented message. Hub-only cells document the upstream projection
-# refusals rather than hiding them.
+# unsupported cells (same format, WMF as a target, and any pair the loaded
+# hub matrix does not carry) raise with their documented message. Hub-only
+# cells document the upstream projection refusals rather than hiding them.
 RSpec.describe "Claricle bidirectional conversion matrix" do
   registry = Claricle.const_get(:Registry)
   hub_conversion = Claricle.const_get(:HubConversion)
   hub = Claricle::Native.available?
+  native_matrix = Claricle::Native.matrix
+  codec_formats = %i[jpeg webp tiff gif bmp avif jxl heic]
 
   fixtures = File.expand_path("../fixtures/convert", __dir__)
+  codec_fixtures = File.expand_path("../fixtures/codecs", __dir__)
   read_fixture = ->(name) { File.binread(File.join(fixtures, name)) }
 
   fixture_bytes = {
@@ -26,38 +29,45 @@ RSpec.describe "Claricle bidirectional conversion matrix" do
     png: File.binread(File.expand_path("../fixtures/detector/valid.png", __dir__)),
     dib: read_fixture.call("one_pixel.dib"),
     qr: read_fixture.call("qr.png"),
-    wmf: File.binread(File.expand_path("../fixtures/inspect/placeable.wmf", __dir__))
+    wmf: File.binread(File.expand_path("../fixtures/inspect/placeable.wmf", __dir__)),
+    jpeg: File.binread(File.join(codec_fixtures, "one_pixel.jpg")),
+    webp: File.binread(File.join(codec_fixtures, "one_pixel.webp")),
+    tiff: File.binread(File.join(codec_fixtures, "one_pixel.tiff")),
+    gif: File.binread(File.join(codec_fixtures, "one_pixel.gif")),
+    bmp: File.binread(File.join(codec_fixtures, "one_pixel.bmp")),
+    avif: File.binread(File.join(codec_fixtures, "one_pixel.avif")),
+    jxl: File.binread(File.join(codec_fixtures, "one_pixel.jxl")),
+    heic: File.binread(File.join(codec_fixtures, "one_pixel.heic"))
   }
 
-  all_formats = %i[cgm dib emf eps pdf png ps qr svg wmf]
-  raster = %i[png dib]
+  all_formats = (%i[cgm dib emf eps pdf png ps qr svg wmf] + codec_formats).sort
+  let(:bytes) { fixture_bytes }
+  rasters = %i[png dib] + codec_formats
   vectors = %i[svg emf eps ps cgm pdf]
 
-  # WMF is a source-only hub format: its targets come from the loaded
-  # library's matrix, which a library predating WMF leaves empty.
-  wmf_targets = (Claricle::Native.matrix&.fetch(:wmf, []) || []).flat_map do |target|
-    target == :ps ? %i[ps eps] : [target]
-  end.uniq - [:wmf]
+  # The gem formats the loaded hub library's matrix carries. The hub's
+  # single `ps` stands for the gem's :ps and :eps spellings. A library that
+  # predates the raster codec lane carries no matrix row for those eight
+  # formats, and one built before WMF carries no wmf row; a format absent
+  # from the matrix advertises no convert targets.
+  hub_carried = if native_matrix
+                  native_matrix.keys.flat_map { |format| format == :ps ? %i[ps eps] : [format] }
+                else
+                  []
+                end
 
-  # The documented Rust hub matrix expressed in the gem's vocabulary: the
-  # hub's single `ps` format is the gem's :ps and :eps spellings. Vector
-  # formats are mutually convertible, vectors rasterize to PNG/DIB, PNG and
-  # DIB convert to each other and QR, and QR converts with every format.
-  # WMF is source-only, so it converts out and never appears as a target.
-  documented_matrix = {
-    svg: %i[emf eps ps cgm pdf png dib qr],
-    emf: %i[svg eps ps cgm pdf png dib qr],
-    eps: %i[svg emf ps cgm pdf png dib qr],
-    ps: %i[svg emf eps cgm pdf png dib qr],
-    cgm: %i[svg emf eps ps pdf png dib qr],
-    pdf: %i[svg emf eps ps cgm png dib qr],
-    png: %i[dib qr],
-    dib: %i[png qr],
-    qr: %i[svg emf eps ps cgm pdf png dib],
-    wmf: wmf_targets
-  }
+  # Whether the loaded hub library's matrix advertises a pair. The matrix is
+  # the authority for what the hub lane can be asked for; pairs outside it
+  # raise UnsupportedFormat.
+  hub_pair = ->(from, to) { hub_conversion.applicable?(from, to) }
 
-  # Without the native hub lane only the Ruby handler declarations exist.
+  # The documented target set for each format in this environment. With the
+  # native hub lane loaded, every format the library's matrix carries
+  # converts to every other carried format, except that nothing targets WMF
+  # (source-only) and same-format conversion is refused. A library that
+  # predates a format (the raster codec lane, or WMF) carries no row for it,
+  # so that format has no convert targets. Without the hub lane only the
+  # Ruby handler declarations exist.
   ruby_matrix = {
     svg: %i[eps ps emf],
     emf: %i[svg eps ps],
@@ -69,9 +79,19 @@ RSpec.describe "Claricle bidirectional conversion matrix" do
     dib: [],
     qr: [],
     wmf: []
-  }
+  }.merge(codec_formats.to_h { |format| [format, []] })
 
-  let(:bytes) { fixture_bytes }
+  documented_matrix = all_formats.to_h do |format|
+    targets =
+      if !hub
+        ruby_matrix.fetch(format)
+      elsif hub_carried.include?(format)
+        hub_carried - [:wmf, format]
+      else
+        []
+      end
+    [format, targets.sort]
+  end
 
   # Exercises a real conversion and the contract every cell shares: the
   # reported formats, a reported lossiness level, a real loss report shape,
@@ -118,25 +138,33 @@ RSpec.describe "Claricle bidirectional conversion matrix" do
     end
 
     it "advertises exactly the documented targets for every format" do
-      formats = hub ? all_formats : %i[cgm emf eps pdf png ps svg wmf]
-      expected = hub ? documented_matrix : ruby_matrix
-
-      formats.each do |format|
+      all_formats.each do |format|
         targets = registry.convert_targets_for(format)
         expect(targets).to eq(targets.uniq), "#{format} advertises duplicate targets"
-        expect(targets.sort).to eq(expected.fetch(format).sort), "#{format} convert_to drifted"
+        expect(targets.sort).to eq(documented_matrix.fetch(format).sort), "#{format} convert_to drifted"
       end
     end
 
-    it "never advertises same-format or raster -> vector cells" do
+    it "never advertises same-format or a wmf target" do
       all_formats.each do |format|
-        expect(registry.convert_targets_for(format)).not_to include(format)
+        targets = registry.convert_targets_for(format)
+        expect(targets).not_to include(format), "#{format} advertises itself"
+        expect(targets).not_to include(:wmf), "#{format} advertises the source-only wmf target"
       end
-      raster.each do |from|
-        vectors.each do |to|
-          message = "#{from} -> #{to} is raster -> vector"
-          expect(registry.convert_targets_for(from)).not_to include(to), message
-        end
+    end
+
+    it "advertises the complete seventeen-format matrix when the hub carries it" do
+      missing = (codec_formats + [:wmf]) - hub_carried
+      if missing.any?
+        skip "installed claricle-ffi library predates the raster codec lane or WMF (missing " \
+             "#{missing.join(", ")}); eikogram-svg 0.14.12+ / claricle-ffi 0.1.1+ supplies them"
+      end
+
+      # Every carried format converts to every other carried format, except
+      # that nothing targets wmf (source-only) and never itself.
+      all_formats.each do |format|
+        expect(registry.convert_targets_for(format).sort)
+          .to eq((all_formats - [:wmf, format]).sort)
       end
     end
 
@@ -207,8 +235,8 @@ RSpec.describe "Claricle bidirectional conversion matrix" do
   describe "native hub vector pairs convert both ways" do
     before { skip "claricle-ffi hub library not loadable" unless hub }
 
-    vectors = %i[svg emf eps ps pdf cgm]
-    vectors.combination(2).each do |a, b|
+    hub_vectors = %i[svg emf eps ps pdf cgm]
+    hub_vectors.combination(2).each do |a, b|
       it "converts #{a} <-> #{b} in both directions" do
         expect_conversion(a, source_bytes_for(a), b)
         expect_conversion(b, source_bytes_for(b), a)
@@ -233,6 +261,50 @@ RSpec.describe "Claricle bidirectional conversion matrix" do
 
       png = expect_conversion(:dib, bytes.fetch(:dib), :png)
       expect(Claricle::Image.from_content(png.content).format).to eq(:png)
+    end
+  end
+
+  describe "raster codec formats through the native hub" do
+    before { skip "claricle-ffi hub library not loadable" unless hub }
+
+    codec_formats.each do |codec|
+      it "decodes #{codec} to PNG and encodes PNG to #{codec}" do
+        unless hub_carried.include?(codec)
+          skip "installed claricle-ffi library predates the raster codec lane (missing #{codec}); " \
+               "eikogram-svg 0.14.12+ / claricle-ffi 0.1.1+ supplies it"
+        end
+
+        expect_conversion(codec, bytes.fetch(codec), :png)
+        expect_conversion(:png, bytes.fetch(:png), codec)
+      end
+    end
+
+    it "converts between every pair of carried codec formats" do
+      missing = codec_formats - hub_carried
+      if missing.any?
+        skip "installed claricle-ffi library predates the raster codec lane (missing " \
+             "#{missing.join(", ")}); eikogram-svg 0.14.12+ / claricle-ffi 0.1.1+ supplies it"
+      end
+
+      codec_formats.combination(2).each do |a, b|
+        expect_conversion(a, bytes.fetch(a), b)
+        expect_conversion(b, bytes.fetch(b), a)
+      end
+    end
+
+    it "advertises every target of each carried codec" do
+      missing = codec_formats - hub_carried
+      if missing.any?
+        skip "installed claricle-ffi library predates the raster codec lane (missing " \
+             "#{missing.join(", ")}); eikogram-svg 0.14.12+ / claricle-ffi 0.1.1+ supplies it"
+      end
+
+      codec_formats.each do |codec|
+        targets = registry.convert_targets_for(codec)
+        expect(targets).to include(:png, :dib, :qr, :svg, :emf, :cgm, :pdf, :ps, :eps)
+        expect(targets).to include(*(codec_formats - [codec]))
+        expect(targets).not_to include(:wmf, codec)
+      end
     end
   end
 
@@ -351,13 +423,14 @@ RSpec.describe "Claricle bidirectional conversion matrix" do
   end
 
   describe "documented unsupported cells" do
-    it "raises UnsupportedFormat for every raster -> vector pair" do
-      raster.each do |from|
-        vectors.each do |to|
-          expect { Claricle::Image.from_content(bytes.fetch(from), format: from).convert(to: to) }
-            .to raise_error(Claricle::UnsupportedFormat,
-                            "format :#{from} is not supported for convert to :#{to}")
-        end
+    it "raises UnsupportedFormat for every raster -> vector pair the hub does not carry" do
+      pairs = rasters.product(vectors).reject { |from, to| hub_pair.call(from, to) }
+      skip "the loaded hub matrix carries every raster -> vector pair (raster tracing)" if pairs.empty?
+
+      pairs.each do |from, to|
+        expect { Claricle::Image.from_content(bytes.fetch(from), format: from).convert(to: to) }
+          .to raise_error(Claricle::UnsupportedFormat,
+                          "format :#{from} is not supported for convert to :#{to}")
       end
     end
 
@@ -369,9 +442,18 @@ RSpec.describe "Claricle bidirectional conversion matrix" do
       end
     end
 
+    it "raises UnsupportedFormat for any conversion to wmf" do
+      (all_formats - [:wmf]).each do |from|
+        expect { Claricle::Image.from_content(bytes.fetch(from), format: from).convert(to: :wmf) }
+          .to raise_error(Claricle::UnsupportedFormat,
+                          "format :#{from} is not supported for convert to :wmf")
+      end
+    end
+
     it "raises InvocationError for same-format Claricle.convert on a file" do
       detected = %i[svg emf eps ps pdf cgm png wmf]
       detected << :dib if hub
+      detected += codec_formats if hub
 
       Dir.mktmpdir do |dir|
         detected.each do |format|
@@ -385,13 +467,18 @@ RSpec.describe "Claricle bidirectional conversion matrix" do
       end
     end
 
-    it "raises UnsupportedFormat for raster -> vector through Claricle.convert" do
-      Dir.mktmpdir do |dir|
-        path = File.join(dir, "input.png")
-        File.binwrite(path, bytes.fetch(:png))
+    it "raises UnsupportedFormat for a raster -> vector file conversion the hub does not carry" do
+      pair = rasters.product(vectors).find { |from, to| !hub_pair.call(from, to) }
+      skip "the loaded hub matrix carries every raster -> vector pair (raster tracing)" unless pair
 
-        expect { Claricle.convert(path, to: :svg) }
-          .to raise_error(Claricle::UnsupportedFormat, "format :png is not supported for convert to :svg")
+      from, to = pair
+      Dir.mktmpdir do |dir|
+        path = File.join(dir, "input.#{from}")
+        File.binwrite(path, bytes.fetch(from))
+
+        expect { Claricle.convert(path, to: to) }
+          .to raise_error(Claricle::UnsupportedFormat,
+                          "format :#{from} is not supported for convert to :#{to}")
       end
     end
   end

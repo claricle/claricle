@@ -321,6 +321,7 @@ RSpec.describe "the Context architecture" do
     let(:svg) { File.binread(svg_path) }
     let(:png) { File.binread(File.expand_path("../fixtures/conform/valid.png", __dir__)) }
     let(:eps) { File.binread(File.expand_path("../fixtures/inspect/basic.eps", __dir__)) }
+    let(:jpeg) { File.binread(File.expand_path("../fixtures/codecs/one_pixel.jpg", __dir__)) }
 
     def inspect_in_worker(bytes, format)
       ractor_value(Ractor.new(bytes, format) do |content, source_format|
@@ -342,6 +343,7 @@ RSpec.describe "the Context architecture" do
       formats = ractor_value(Ractor.new { Claricle.formats })
 
       expect(formats).to eq(%i[cgm emf eps pdf png ps svg wmf])
+      expect(formats).not_to include(:dib, :qr, :jpeg, :webp, :tiff, :gif, :bmp, :avif, :jxl, :heic)
       expect(Claricle.formats).to include(:svg, :pdf)
     end
 
@@ -354,6 +356,17 @@ RSpec.describe "the Context architecture" do
       end)
 
       expect(outcome).to include("not supported for convert to :dib")
+    end
+
+    it "answers UnsupportedFormat for a raster codec pair in a worker Ractor" do
+      outcome = ractor_value(Ractor.new(jpeg) do |bytes|
+        Claricle::Image.from_content(bytes, format: :jpeg).convert(to: :png)
+        "converted"
+      rescue Claricle::UnsupportedFormat => e
+        e.message
+      end)
+
+      expect(outcome).to eq("format :jpeg is not supported for convert to :png")
     end
 
     it "inspects an SVG, a PNG and an EPS as the main Ractor does" do

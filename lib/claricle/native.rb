@@ -43,9 +43,12 @@ module Claricle
     # answers the same list, so the code table is derived from the loaded
     # library at runtime; this constant documents the contract and is pinned
     # against the library by a spec. `wmf` is a source-only format added in
-    # claricle 0.4.5; a library built before it lists the first eight.
+    # claricle 0.4.5, and the eight raster codec formats (`jpeg` through
+    # `heic`) arrived in claricle 0.4.12 / claricle-ffi 0.1.1. A library
+    # built before those lists a prefix of this table.
     FORMAT_CODES = {
-      svg: 0, emf: 1, cgm: 2, pdf: 3, ps: 4, png: 5, dib: 6, qr: 7, wmf: 8
+      svg: 0, emf: 1, cgm: 2, pdf: 3, ps: 4, png: 5, dib: 6, qr: 7, wmf: 8,
+      jpeg: 9, webp: 10, tiff: 11, gif: 12, bmp: 13, avif: 14, jxl: 15, heic: 16
     }.freeze
 
     # Hub statuses (claricle-ffi's hub.rs).

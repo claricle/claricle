@@ -644,16 +644,18 @@ RSpec.describe Claricle::Cli::Runner do
     # and svg claim inspect, conform and convert; pdf and png claim
     # inspect and conform only (no vectory class to convert through),
     # gaining convert when the native hub lane is loadable and the
-    # hub-only formats (dib, qr) appear with convert only. cgm's PDF
-    # conversion is the gem's own Ruby converter, so it leads cgm's
-    # target list.
+    # hub-only formats (dib, qr and the eight raster codec formats) appear
+    # with convert only. cgm's PDF conversion is the gem's own Ruby
+    # converter, so it leads cgm's target list.
     it "claims conform and convert only where a handler implements them" do
       expected =
         if Claricle::Native.available?
-          "cgm\tinspect, conform, convert\ndib\tconvert\nemf\tinspect, conform, convert\n" \
-            "eps\tinspect, conform, convert\npdf\tinspect, conform, convert\n" \
-            "png\tinspect, conform, convert\nps\tinspect, conform, convert\n" \
-            "qr\tconvert\nsvg\tinspect, conform, convert, repair\n" \
+          "avif\tconvert\nbmp\tconvert\ncgm\tinspect, conform, convert\ndib\tconvert\n" \
+            "emf\tinspect, conform, convert\neps\tinspect, conform, convert\ngif\tconvert\n" \
+            "heic\tconvert\njpeg\tconvert\njxl\tconvert\n" \
+            "pdf\tinspect, conform, convert\npng\tinspect, conform, convert\n" \
+            "ps\tinspect, conform, convert\nqr\tconvert\n" \
+            "svg\tinspect, conform, convert, repair\ntiff\tconvert\nwebp\tconvert\n" \
             "wmf\tinspect, convert\n"
         else
           "cgm\tinspect, conform, convert\nemf\tinspect, conform, convert\neps\tinspect, conform, convert\n" \
@@ -666,47 +668,53 @@ RSpec.describe Claricle::Cli::Runner do
 
     it "emits a fixed row shape under --json" do
       registry = Claricle.const_get(:Registry)
-      wmf_targets = JSON.generate(registry.convert_targets_for(:wmf).map(&:to_s))
-      expected =
-        if Claricle::Native.available?
-          cgm = %({"format":"cgm","inspect":true,"conform":true,"convert":true,"repair":false,) +
-                %("convert_to":["pdf","svg","png","emf","ps","eps","dib","qr"]})
-          dib = %({"format":"dib","inspect":false,"conform":false,"convert":true,"repair":false,) +
-                %("convert_to":["png","qr"]})
-          emf = %({"format":"emf","inspect":true,"conform":true,"convert":true,"repair":false,) +
-                %("convert_to":["svg","eps","ps","cgm","pdf","png","dib","qr"]})
-          eps = %({"format":"eps","inspect":true,"conform":true,"convert":true,"repair":false,) +
-                %("convert_to":["svg","emf","ps","cgm","pdf","png","dib","qr"]})
-          pdf = %({"format":"pdf","inspect":true,"conform":true,"convert":true,"repair":false,) +
-                %("convert_to":["svg","emf","cgm","ps","eps","png","dib","qr"]})
-          png = %({"format":"png","inspect":true,"conform":true,"convert":true,"repair":false,) +
-                %("convert_to":["dib","qr"]})
-          ps = %({"format":"ps","inspect":true,"conform":true,"convert":true,"repair":false,) +
-               %("convert_to":["svg","emf","eps","cgm","pdf","png","dib","qr"]})
-          qr = %({"format":"qr","inspect":false,"conform":false,"convert":true,"repair":false,) +
-               %("convert_to":["svg","emf","cgm","pdf","ps","eps","png","dib"]})
-          svg = %({"format":"svg","inspect":true,"conform":true,"convert":true,"repair":true,) +
-                %("convert_to":["eps","ps","emf","cgm","pdf","png","dib","qr"]})
-          wmf_prefix = %({"format":"wmf","inspect":true,"conform":false,"convert":true,"repair":false,)
-          wmf = %(#{wmf_prefix}"convert_to":#{wmf_targets}})
-          "[#{[cgm, dib, emf, eps, pdf, png, ps, qr, svg, wmf].join(",")}]\n"
-        else
-          cgm = %({"format":"cgm","inspect":true,"conform":true,"convert":true,"repair":false,"convert_to":["pdf"]})
-          emf = %({"format":"emf","inspect":true,"conform":true,"convert":true,"repair":false,) +
-                %("convert_to":["svg","eps","ps"]})
-          eps = %({"format":"eps","inspect":true,"conform":true,"convert":true,"repair":false,) +
-                %("convert_to":["svg","emf","ps"]})
-          pdf = %({"format":"pdf","inspect":true,"conform":true,"convert":false,"repair":false,"convert_to":[]})
-          png = %({"format":"png","inspect":true,"conform":true,"convert":false,"repair":false,"convert_to":[]})
-          ps = %({"format":"ps","inspect":true,"conform":true,"convert":true,"repair":false,) +
-               %("convert_to":["svg","emf","eps"]})
-          svg = %({"format":"svg","inspect":true,"conform":true,"convert":true,"repair":true,) +
-                %("convert_to":["eps","ps","emf"]})
-          wmf = %({"format":"wmf","inspect":true,"conform":false,"convert":false,"repair":false,"convert_to":[]})
-          "[#{[cgm, emf, eps, pdf, png, ps, svg, wmf].join(",")}]\n"
-        end
 
-      expect { described_class.run(["formats", "--json"]) }.to output(expected).to_stdout
+      if Claricle::Native.available?
+        rows = registry.formats.map do |format|
+          caps = registry.capabilities_for(format)
+          {
+            "format" => format.to_s,
+            "inspect" => caps.include?(:inspect),
+            "conform" => caps.include?(:conform),
+            "convert" => caps.include?(:convert),
+            "repair" => caps.include?(:repair),
+            "convert_to" => registry.convert_targets_for(format).map(&:to_s)
+          }
+        end
+        rendered = capture_stdout { expect(described_class.run(["formats", "--json"])).to eq(0) }
+        parsed = JSON.parse(rendered)
+
+        expect(rendered).to eq("#{JSON.generate(rows)}\n")
+        expect(parsed.map { |row| row["format"] }).to eq(registry.formats.map(&:to_s))
+        parsed.each do |row|
+          expect(row.keys).to eq(%w[format inspect conform convert repair convert_to])
+          expect(row["convert_to"]).not_to include(row["format"], "wmf")
+        end
+        expect(parsed.find { |row| row["format"] == "svg" }).to include(
+          "inspect" => true, "conform" => true, "convert" => true, "repair" => true
+        )
+        expect(parsed.find { |row| row["format"] == "svg" }["convert_to"])
+          .to include("png", "dib", "qr")
+        expect(parsed.find { |row| row["format"] == "avif" }).to include(
+          "inspect" => false, "conform" => false, "convert" => true, "repair" => false
+        )
+      else
+        cgm = %({"format":"cgm","inspect":true,"conform":true,"convert":true,"repair":false,"convert_to":["pdf"]})
+        emf = %({"format":"emf","inspect":true,"conform":true,"convert":true,"repair":false,) +
+              %("convert_to":["svg","eps","ps"]})
+        eps = %({"format":"eps","inspect":true,"conform":true,"convert":true,"repair":false,) +
+              %("convert_to":["svg","emf","ps"]})
+        pdf = %({"format":"pdf","inspect":true,"conform":true,"convert":false,"repair":false,"convert_to":[]})
+        png = %({"format":"png","inspect":true,"conform":true,"convert":false,"repair":false,"convert_to":[]})
+        ps = %({"format":"ps","inspect":true,"conform":true,"convert":true,"repair":false,) +
+             %("convert_to":["svg","emf","eps"]})
+        svg = %({"format":"svg","inspect":true,"conform":true,"convert":true,"repair":true,) +
+              %("convert_to":["eps","ps","emf"]})
+        wmf = %({"format":"wmf","inspect":true,"conform":false,"convert":false,"repair":false,"convert_to":[]})
+        expected = "[#{[cgm, emf, eps, pdf, png, ps, svg, wmf].join(",")}]\n"
+
+        expect { described_class.run(["formats", "--json"]) }.to output(expected).to_stdout
+      end
     end
   end
 
@@ -1116,7 +1124,7 @@ RSpec.describe Claricle::Cli::Runner do
 
     it "keeps exit 3 for a known but unsupported --to" do
       workspace.call(["a.png", "valid.png"]) do
-        expect(described_class.run(%w[convert a.png --to svg], output: StringIO.new)).to eq(3)
+        expect(described_class.run(%w[convert a.png --to wmf], output: StringIO.new)).to eq(3)
       end
     end
 
@@ -1196,30 +1204,30 @@ RSpec.describe Claricle::Cli::Runner do
     # wrong inference would print a different format in this message.
     it "infers --to from a recognised --output extension" do
       workspace.call(["a.png", "valid.png"]) do
-        expect(described_class.run(%w[convert a.png --output out.svg], output: StringIO.new))
+        expect(described_class.run(%w[convert a.png --output out.wmf], output: StringIO.new))
           .to eq(3)
-        expect { described_class.run(%w[convert a.png --output out.svg], output: $stderr) }
-          .to output(/:png is not supported for convert to :svg/).to_stderr
+        expect { described_class.run(%w[convert a.png --output out.wmf], output: $stderr) }
+          .to output(/:png is not supported for convert to :wmf/).to_stderr
       end
     end
 
     it "exits 3 for a real conversion attempt, and says which format and target" do
       workspace.call(["a.png", "valid.png"]) do
-        expect(described_class.run(%w[convert a.png --to svg], output: StringIO.new)).to eq(3)
-        expect { described_class.run(%w[convert a.png --to svg], output: StringIO.new) }
-          .to output(/:png is not supported for convert to :svg/).to_stderr
+        expect(described_class.run(%w[convert a.png --to wmf], output: StringIO.new)).to eq(3)
+        expect { described_class.run(%w[convert a.png --to wmf], output: StringIO.new) }
+          .to output(/:png is not supported for convert to :wmf/).to_stderr
       end
     end
 
     # `--to` is case-folded to the registry's own lowercase spelling.
-    # Before that fold, `--to SVG` alone (no `--output`, so nothing for it
+    # Before that fold, `--to WMF` alone (no `--output`, so nothing for it
     # to conflict with) reached the real conversion attempt with the
-    # UNFOLDED `:SVG` as the target and printed it uppercase.
+    # UNFOLDED `:WMF` as the target and printed it uppercase.
     it "treats --to case-insensitively" do
       workspace.call(["a.png", "valid.png"]) do
-        expect(described_class.run(%w[convert a.png --to SVG], output: StringIO.new)).to eq(3)
-        expect { described_class.run(%w[convert a.png --to SVG], output: StringIO.new) }
-          .to output(/:png is not supported for convert to :svg/).to_stderr
+        expect(described_class.run(%w[convert a.png --to WMF], output: StringIO.new)).to eq(3)
+        expect { described_class.run(%w[convert a.png --to WMF], output: StringIO.new) }
+          .to output(/:png is not supported for convert to :wmf/).to_stderr
       end
     end
 
@@ -1280,16 +1288,16 @@ RSpec.describe Claricle::Cli::Runner do
       # gets far enough to ask Writer anything.
       it "reaches the preflight collision check, not just the CLI flag" do
         workspace.call(["a.png", "valid.png"]) do
-          File.write("a.svg", "already here")
+          File.write("a.wmf", "already here")
 
-          expect(described_class.run(%w[convert a.png --to svg], output: StringIO.new)).to eq(2)
-          expect { described_class.run(%w[convert a.png --to svg], output: $stderr) }
-            .to output(/output file exists.*a\.svg/).to_stderr
+          expect(described_class.run(%w[convert a.png --to wmf], output: StringIO.new)).to eq(2)
+          expect { described_class.run(%w[convert a.png --to wmf], output: $stderr) }
+            .to output(/output file exists.*a\.wmf/).to_stderr
 
-          expect(described_class.run(%w[convert a.png --to svg --force], output: StringIO.new))
+          expect(described_class.run(%w[convert a.png --to wmf --force], output: StringIO.new))
             .to eq(3)
-          expect { described_class.run(%w[convert a.png --to svg --force], output: StringIO.new) }
-            .to output(/:png is not supported for convert to :svg/).to_stderr
+          expect { described_class.run(%w[convert a.png --to wmf --force], output: StringIO.new) }
+            .to output(/:png is not supported for convert to :wmf/).to_stderr
         end
       end
     end

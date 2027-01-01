@@ -65,8 +65,8 @@ RSpec.describe "Claricle.convert" do
   # A single file has no batch to carry a failure in, so the real exception
   # is raised -- the way `conform?` does -- rather than returned in an envelope.
   {
-    "an unsupported target" => [{ png: "a.png" }, { to: :svg }, Claricle::UnsupportedFormat,
-                                /:png is not supported for convert to :svg/],
+    "an unsupported target" => [{ png: "a.png" }, { to: :wmf }, Claricle::UnsupportedFormat,
+                                /:png is not supported for convert to :wmf/],
     "its own format" => [{ eps: "a.eps" }, { to: :eps, output: "copy.eps" }, Claricle::InvocationError,
                          /already eps/],
     "no target at all" => [{ png: "a.png" }, {}, Claricle::InvocationError, /give --to, or an --output/]
