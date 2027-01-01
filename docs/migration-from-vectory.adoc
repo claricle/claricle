@@ -1,7 +1,7 @@
 = Migrating from Vectory
 
 This guide maps the `vectory` Ruby gem (the frozen 0.13.7 API) to the
-current `claricle` gem (0.3.14) and `eikogram-svg` (0.14.11).
+current `claricle` gem (0.3.15) and `eikogram-svg` (0.14.12); eikogram-svg 0.14.12 carries the full 17-format native hub (claricle-ffi 0.1.1).
 
 The `vectory` gem is frozen and the `vectory` name is retired. The Ruby
 hub, CLI, figure publishing and the Asciidoctor extension now live in
