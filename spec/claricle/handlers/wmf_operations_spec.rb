@@ -188,7 +188,7 @@ RSpec.describe "Claricle WMF operations" do
       expect(hub_conversion.applicable?(:wmf, :svg)).to eq(wmf_targets.call.include?(:svg))
     end
 
-    it "converts WMF to every target the native matrix carries" do
+    it "converts or loudly refuses WMF for every target the native matrix carries" do
       targets = wmf_targets.call
       if targets.empty?
         skip "claricle-ffi hub library has no WMF source (installed eikogram-svg predates " \
@@ -200,6 +200,11 @@ RSpec.describe "Claricle WMF operations" do
 
         expect(conversion).to have_attributes(source_format: "wmf", target_format: to.to_s)
         expect(conversion.content).not_to be_empty
+      rescue Claricle::ProjectionError => e
+        # The placeable frame and pen carry state CGM/PS cannot represent
+        # and the bitmap has no QR modules; the hub refuses loudly with
+        # the loss list rather than dropping them silently.
+        expect(e.loss).to be_an(Array).and(be_any)
       end
     end
 

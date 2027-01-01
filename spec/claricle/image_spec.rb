@@ -499,6 +499,7 @@ RSpec.describe Claricle::Image do
     context "with a handler registered" do
       recorder = Class.new(handler_base) do
         formats :png
+        convert_to :eps
         class << self
           attr_accessor :instances, :last
         end

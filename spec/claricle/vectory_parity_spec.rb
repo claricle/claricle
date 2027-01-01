@@ -96,7 +96,7 @@ RSpec.describe "Vectory 0.13.7 parity" do
          vectory-conformance].each do |token|
         expect(doc).to include(token)
       end
-      expect(doc).to include("0.13.7", "0.3.14", "0.14.11")
+      expect(doc).to include("0.13.7", "0.3.15", "0.14.12")
       expect(File.read(File.join(root, "README.adoc")))
         .to include("docs/migration-from-vectory.adoc")
     end
