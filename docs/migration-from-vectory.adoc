@@ -547,11 +547,16 @@ image file's detected size, and the result is shrunk to `maxheight` and
   a musl host; if a Bundler platform pin forces the glibc variant on Alpine,
   add the `x86_64-linux-musl` / `aarch64-linux-musl` platform and reinstall
   so the musl native packages are selected.
-* Issue transfer: open `vectory` issues are being transferred to
-  `claricle/claricle` (placeholder link:
-  `https://github.com/claricle/claricle/issues` -- update with the transferred
-  issue filter once the transfer completes). Until then, reference the
-  originating `vectory` issue number in any new claricle issue.
+* Legacy repositories and issue migration:
+** `eikogram/vectory-rs-legacy` is archived. Its open issues were migrated to
+   `claricle/claricle` and closed at the source: #1 -> #228, #19 -> #229,
+   #25 -> #230, #39 -> #231 (all migrated issues are closed with evidence).
+** `eikogram/eikogram-emfsvg` is archived; its open issues were migrated to
+   `claricle/claricle`: #39 -> #232, #35 -> #233 (both closed with evidence).
+** `eikogram/eikogram-postsvg` is archived with no open issues.
+** `claricle/vectory` is a GitHub redirect to the active
+   `eikogram/eikogram-svg-ruby` repository (the renamed `eikogram-svg` gem);
+   it is not a separate repository and is not archived.
 
 == References
 
