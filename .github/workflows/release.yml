@@ -51,7 +51,7 @@ jobs:
       # before the push so an unattested build never reaches rubygems.org.
       - name: Generate the release provenance
         id: provenance
-        uses: claricle/.github/.github/actions/release-provenance@34301197a16d42202a6eccc24e8de1bd7a799a43
+        uses: claricle/.github/.github/actions/release-provenance@3e67f0597fabec461c1314d867a321d59d176f4d
         with:
           artifacts: claricle-*.gem
 
@@ -86,7 +86,7 @@ jobs:
       # The gem rides the tag's GitHub release with the manifest and the
       # provenance bundle; re-dispatches clobber the same-named assets.
       - name: Attach the gem and provenance to the GitHub release
-        uses: claricle/.github/.github/actions/release-attach@34301197a16d42202a6eccc24e8de1bd7a799a43
+        uses: claricle/.github/.github/actions/release-attach@3e67f0597fabec461c1314d867a321d59d176f4d
         with:
           tag: ${{ steps.release_tag.outputs.tag }}
           directory: ${{ steps.provenance.outputs.directory }}
