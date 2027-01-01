@@ -15,6 +15,24 @@ permissions:
   contents: read
 
 jobs:
+  reproducible-gem:
+    runs-on: ubuntu-24.04
+    name: Reproducible gem build
+    steps:
+      - uses: actions/checkout@v6
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.4'
+          bundler-cache: true
+      - name: Build the gem twice and compare bytes
+        run: |
+          set -euo pipefail
+          gem build claricle.gemspec --output /tmp/claricle-first.gem
+          gem build claricle.gemspec --output /tmp/claricle-second.gem
+          cmp /tmp/claricle-first.gem /tmp/claricle-second.gem
+          sha256sum /tmp/claricle-first.gem
+
   build:
     runs-on: ubuntu-24.04
     name: Ruby ${{ matrix.ruby }}
