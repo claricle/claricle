@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.15
+
+- The Ruby hub now exposes the eight raster codec formats (JPEG, WebP,
+  TIFF, GIF, BMP, AVIF, JPEG XL, HEIC) through the native hub lane, with
+  magic detection, hub-only handlers, the 17-format wire table in
+  Claricle::Native, updated conversion matrix and real fixtures. Requires
+  the native library from eikogram-svg 0.14.12+ (claricle-ffi 0.1.1+) for
+  conversion; detection and registry wiring work with the gem alone.
+
 ## 0.3.14
 
 - Vectory 0.13.7 parity: Claricle::Publish (EMF/PS/EPS/SVG inputs;
