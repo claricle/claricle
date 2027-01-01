@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.14
+
+- Vectory 0.13.7 parity: Claricle::Publish (EMF/PS/EPS/SVG inputs;
+  html -> SVG, print -> EPS/PNG; Vectory receipt schema with conformance
+  verdicts), claricle publish CLI, PNG render options on convert
+  (--width/--height/--scale/--background/--font/--fallback-font/--font-manifest,
+  -f/-o aliases), Claricle.image_resize / Claricle::ImageResize,
+  claricle/asciidoctor extension (all four input formats, legacy attribute
+  aliases), docs/migration-from-vectory.adoc and parity specs.
+
 ## 0.3.13
 
 - Verifiable receipts on repair: Claricle.repair(receipt:, issued_at:,
