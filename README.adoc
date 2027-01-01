@@ -11,9 +11,12 @@ detects a file's format from its bytes and gives one object and one set
 of models to work with, wrapping specialist tools behind a single API.
 
 Detection, inspection, conformance checking and conversion ship today
-across PNG, SVG, EMF, WMF, EPS, PS, PDF and CGM, and deterministic repair
-ships for SVG. Not every format supports every operation -- `claricle formats`
-lists which, and "What does not work yet" below says why.
+across PNG, SVG, EMF, WMF, EPS, PS, PDF and CGM. The eight raster codec
+formats (JPEG, WebP, TIFF, GIF, BMP, AVIF, JPEG XL and HEIC) are detected
+in Ruby and convert through the native hub lane when that library is
+loaded. Deterministic repair ships for SVG. Not every format supports
+every operation -- `claricle formats` lists which, and "What does not
+work yet" below says why.
 
 [NOTE]
 ====
@@ -39,8 +42,9 @@ The name reflects what the library is for:
 
 == What works today
 
-* Format detection for PNG, SVG, EMF, WMF, EPS, PS, PDF and binary or
-  clear-text CGM
+* Format detection for PNG, SVG, EMF, WMF, EPS, PS, PDF, binary or
+  clear-text CGM, and the eight raster codec formats JPEG, WebP, TIFF,
+  GIF, BMP, AVIF, JPEG XL and HEIC
 * `inspect` for EMF -- dimensions, DPI and header metadata
 * `inspect` for PNG -- dimensions, colour space, bit depth and DPI
 * `inspect` for SVG -- dimensions from the root, absolute units
@@ -100,9 +104,15 @@ The name reflects what the library is for:
   lossiness" below)
 * `convert` from CGM (binary or clear-text) to PDF -- the first picture's
   geometry, paint and text on one page (see "Converting CGM to PDF" below)
+* detection of the eight raster codec formats -- JPEG, WebP, TIFF, GIF,
+  BMP, AVIF, JPEG XL and HEIC -- in Ruby, and `convert` to and from them
+  through the native hub lane when the loaded hub library carries the
+  codec lane (claricle 0.4.12 / claricle-ffi 0.1.1, shipped from
+  `eikogram-svg` 0.14.12+); like DIB and QR they are hub-only formats, so
+  `inspect` and `conform` are unsupported for them
 * `convert` from WMF through the native hub lane when the loaded hub
-  library carries the WMF source format -- WMF is source-only: to SVG,
-  EMF, CGM, PDF, PS, PNG, DIB or QR
+  library carries the WMF source format -- WMF is source-only: it
+  converts out to every other carried hub format, never as a target
 * `publish` for SVG, EMF, EPS and PS figures -- html (SVG) and print
   (EPS, PNG) targets, with a JSON receipt recording a SHA-256 and a
   conformance verdict per output (see "Publishing a figure" below)
@@ -131,11 +141,14 @@ The name reflects what the library is for:
   timed out. So `inspect` for PDF is not safe to run on untrusted input
   in a long-lived server process. Run it on files you trust, or in a
   separate process you can cap and kill
-* `convert` to or from PNG and PDF without the native hub library,
-  except CGM to PDF, and `convert` from WMF without a hub library built
-  with WMF support. Those raise `Claricle::UnsupportedFormat` and the
-  CLI exits 3; with the hub library loaded those formats convert as the
-  conversion matrix below lists
+* `convert` to or from PNG, PDF and the eight raster codec formats
+  (JPEG, WebP, TIFF, GIF, BMP, AVIF, JPEG XL and HEIC) without the native
+  hub library, except CGM to PDF, and `convert` from WMF without a hub
+  library built with WMF support. Those raise `Claricle::UnsupportedFormat`
+  and the CLI exits 3; with the hub library loaded those formats convert
+  as the conversion matrix below lists. `inspect` and `conform` have no
+  Ruby implementation for the hub-only formats (DIB, QR and the eight
+  codec formats); detection of all of them works in Ruby, without the hub
 * `publish` accepts EMF, PS, EPS and SVG inputs only. A PNG, PDF or any
   other detected format raises `Claricle::InvalidFormatError`, and the
   CLI exits 3. `publish` renders PNG through Eikogram::Svg's renderer
@@ -228,57 +241,83 @@ so it cannot advertise an operation that does not run.
 
 When the `eikogram-svg` gem ships a claricle-ffi library with the hub
 conversion family (`Claricle::Native.available?`), `formats` also lists
-the hub-only formats DIB and QR, and every format's `convert_to`
-includes the hub's matrix targets. WMF is listed either way because its
-`inspect` is a Ruby handler; its `convert_to` targets come from a hub
-library built with WMF support, and an older library with no WMF source
-in its matrix raises `Claricle::UnsupportedFormat` on conversion. The
-transcript above shows a build without that library; the Ruby handlers'
-own pairs are unchanged either way.
+the hub-only formats DIB, QR, JPEG, WebP, TIFF, GIF, BMP, AVIF, JPEG XL
+and HEIC, and every format's `convert_to` includes the hub's matrix
+targets. The eight raster codec formats are the codec lane added in
+claricle 0.4.12 / claricle-ffi 0.1.1 (`eikogram-svg` 0.14.12+). Their
+detection is implemented in Ruby, so the bytes are recognised without a
+hub library, but inspect and conform are unsupported and conversion needs
+the hub lane. A hub library that predates the codec lane carries no
+matrix row for those formats: their `convert_to` stays empty and
+converting them raises `Claricle::UnsupportedFormat`. WMF is listed
+either way because its `inspect` is a Ruby handler; its `convert_to`
+targets come from a hub library built with WMF support, and an older
+library with no WMF source in its matrix raises
+`Claricle::UnsupportedFormat` on conversion. The transcript above shows a
+build without that library; the Ruby handlers' own pairs are unchanged
+either way.
 
 === Conversion matrix
 
 With the native hub library loaded, the conversion surface is symmetric
-wherever the format model supports it:
+wherever the format model supports it. A hub library built with the
+raster codec lane (claricle 0.4.12, exposed through claricle-ffi 0.1.1 in
+`eikogram-svg` 0.14.12+) carries all 17 hub formats -- SVG, EMF, CGM,
+PDF, PS, WMF, PNG, DIB, QR, JPEG, WebP, TIFF, GIF, BMP, AVIF, JPEG XL
+and HEIC -- and every carried format converts to every other carried
+format, except that same-format conversion is refused and nothing
+converts to `wmf` (source-only):
 
 [cols="1,4"]
 |===
 | Source | Targets
 
-| `svg`, `emf`, `eps`, `ps`, `cgm`, `pdf` | every other vector format, plus `png`, `dib` and `qr`
-| `png` | `dib` and `qr`
-| `dib` | `png` and `qr`
-| `qr` | every vector format, plus `png` and `dib`
-| `wmf` | every vector format, plus `png`, `dib` and `qr` (source-only: nothing converts to `wmf`)
+| any carried format except `wmf` | every other carried format, and nothing to `wmf`
+| `wmf` | every carried format except `wmf` (source-only: nothing converts to `wmf`)
 |===
+
+An older hub library carries whichever formats its own matrix lists, with
+the same rule over that smaller set: every carried format converts to
+every other carried format except `wmf` as a target and itself. Without
+the native hub library the matrix is the Ruby handlers' own: `svg`,
+`emf`, `eps` and `ps` convert in every direction, and `cgm` converts to
+`pdf`.
 
 `eps` and `ps` are two spellings of the hub's single PostScript format.
 An `:eps` source reads the hub's `ps` lane, and an `:eps` target runs
-the hub's `ps` projection and then the Ruby PS -> EPS handler, so `cgm`,
-`pdf` and `qr` reach `:eps` exactly as they reach `:ps`. Without the
-native hub library the matrix is the Ruby handlers' own: `svg`, `emf`,
-`eps` and `ps` convert in every direction, and `cgm` converts to `pdf`.
-DIB has no magic signature; it is recognised by its header fields after
-the built-in probes decline.
+the hub's `ps` projection and then the Ruby PS -> EPS handler, so every
+format reaches `:eps` exactly as it reaches `:ps`.
+
+Raster-to-vector conversion runs through the hub's tracing lane (`png`,
+`dib` or a raster codec format to `svg`, `emf`, `cgm`, `pdf`, `ps` or
+`eps`) when the loaded library's matrix carries the pair; a library that
+predates tracing leaves those pairs unadvertised, and conversion raises
+`Claricle::UnsupportedFormat`. DIB has no magic signature; it is
+recognised by its header fields after the built-in probes decline. The
+eight raster codec formats are detected in Ruby by their signatures:
+JPEG `FF D8 FF`; WebP `RIFF` with form type `WEBP`; TIFF `II*\0` or
+`MM\0*`; GIF87a or GIF89a; BMP `BM` with a known DIB header size; AVIF
+as an ISO-BMFF `ftyp` box carrying an `avif` or `avis` brand; HEIC as an
+`ftyp` box carrying a HEIF brand (`heic`, `heix`, `hevc`, `hevx`, `mif1`,
+`msf1`, `heim`, `heis`, `hevm`, `hevs`); and JPEG XL by its bare
+codestream signature `FF 0A`, its `JXL ` container signature box or an
+`ftyp` brand of `jxl `.
 
 WMF is a source-only hub format: a hub library built with WMF support
-(claricle 0.4.5) exposes the targets above, while an older library
-leaves `wmf` inspectable with no convert targets and `convert` raises
+(claricle 0.4.5) exposes it as a source, while an older library leaves
+`wmf` inspectable with no convert targets and `convert` raises
 `Claricle::UnsupportedFormat`. Nothing converts to `wmf`.
 
-Two cells are deliberately unsupported rather than silent failures:
-raster-to-vector tracing (`png` or `dib` to a vector format) raises
-`Claricle::UnsupportedFormat`, and same-format conversion is refused
-(`Claricle::UnsupportedFormat` from `Claricle::Image#convert`, and
-`Claricle::InvocationError` from `Claricle.convert`). Inside the hub
-lane, a projection that would lose a feature the target cannot hold
-raises `Claricle::ProjectionError` with its loss entries rather than
-returning a damaged file; direct `qr` -> `ps`/`eps` projection is one
-such case, because the hub's PostScript writer reports rectangle shapes
-as approximated. `qr` -> `svg` -> `ps`/`eps` through the Ruby handler
-still works. QR's canonical bytes are a PNG rendering, so a QR file on
-disk detects as `png` and the `qr` lane is named explicitly with
-`format: :qr`.
+Same-format conversion is refused (`Claricle::UnsupportedFormat` from
+`Claricle::Image#convert`, and `Claricle::InvocationError` from
+`Claricle.convert`). Inside the hub lane, a projection that would lose a
+feature the target cannot hold raises `Claricle::ProjectionError` with its
+loss entries rather than returning a damaged file; direct `qr` ->
+`ps`/`eps` projection is one such case, because the hub's PostScript
+writer reports rectangle shapes as approximated. `qr` -> `svg` ->
+`ps`/`eps` through the Ruby handler still works. QR's canonical bytes are
+a PNG rendering, so a QR file on disk detects as `png` and the `qr` lane
+is named explicitly with `format: :qr`.
 
 === Checking conformance
 
@@ -988,6 +1027,12 @@ lib/claricle/
   handlers/postscript.rb # EPS and PS DSC header metadata
   handlers/svg.rb      # SVG root metadata
   handlers/wmf.rb      # WMF header metadata; hub conversion
+  handlers/dib.rb      # hub-only DIB: header-field detection, hub conversion
+  handlers/qr.rb       # hub-only QR: hub conversion
+  handlers/jpeg.rb, webp.rb, tiff.rb, gif.rb, bmp.rb,
+  handlers/avif.rb, jxl.rb, heic.rb
+                       # hub-only raster codec formats: Ruby detection, hub conversion
+  iso_bmff.rb          # ISO-BMFF ftyp header shared by AVIF, HEIC and JPEG XL detection
   repair.rb            # Claricle.repair: deterministic repair, receipts, write lifecycle
   publish.rb           # Vectory-compatible figure publishing and receipts
   png_options.rb       # PNG render options -> Eikogram::Svg::Svg#to_png keywords
@@ -1050,9 +1095,11 @@ finished file is the delegates' own class-level state, not this gem's.
 
 The native hub opens in the main Ractor only, because Fiddle refuses to run in
 a worker Ractor. A worker therefore has no hub: `Claricle.formats` lists no
-hub-only format (`dib`, `qr`), and a pair only the hub covers raises
-`Claricle::UnsupportedFormat` there, exactly as on a machine without the
-library. The pairs the Ruby handlers cover convert in a worker as usual.
+hub-only format (`dib`, `qr` and the eight raster codec formats `jpeg`,
+`webp`, `tiff`, `gif`, `bmp`, `avif`, `jxl`, `heic`), and a pair only the hub
+covers raises `Claricle::UnsupportedFormat` there, exactly as on a machine
+without the library. The pairs the Ruby handlers cover convert in a worker as
+usual.
 
 The gem autoloads its classes: on Ruby 3.4+ a worker Ractor may autoload a
 constant, earlier rubies raise `Ractor::UnsafeError` (`require by autoload on

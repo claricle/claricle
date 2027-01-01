@@ -524,7 +524,7 @@ RSpec.describe "verifiable conversion receipts" do
 
     it "writes no output and no receipt when the conversion fails" do
       with_workspace(["a.png", File.join(fixtures, "inspect/valid.png")]) do |dir|
-        expect { Claricle.convert("a.png", to: :svg, receipt: true) }
+        expect { Claricle.convert("a.png", to: :wmf, receipt: true) }
           .to raise_error(Claricle::UnsupportedFormat)
         expect(Dir.children(dir)).to eq(%w[a.png])
       end
@@ -648,7 +648,7 @@ RSpec.describe "verifiable conversion receipts" do
       png = File.join(fixtures, "inspect/valid.png")
       with_workspace(["a.png", png]) do |dir|
         _stdout, stderr, code = run_cli(
-          "convert", "a.png", "--to", "svg", "--output", "out.svg", "--receipt", "proof.json"
+          "convert", "a.png", "--to", "wmf", "--output", "out.wmf", "--receipt", "proof.json"
         )
 
         expect(code).to eq(3)

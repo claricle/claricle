@@ -98,8 +98,14 @@ RSpec.describe "Claricle CGM handler" do
     end
 
     it "adds other native targets after the PDF routes when available" do
-      targets = Claricle::Native.available? ? %i[pdf svg png emf ps eps dib qr] : [:pdf]
-      expect(registry.convert_targets_for(:cgm)).to eq(targets)
+      targets = registry.convert_targets_for(:cgm)
+      if Claricle::Native.available?
+        expect(targets).to include(:pdf, :svg, :emf, :ps, :eps, :png, :dib, :qr)
+        expect(targets.first).to eq(:pdf)
+        expect(targets).not_to include(:cgm, :wmf)
+      else
+        expect(targets).to eq([:pdf])
+      end
     end
   end
 

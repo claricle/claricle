@@ -17,7 +17,12 @@ module Claricle
 
     # The formats whose only operation is the native hub lane: without a
     # loadable hub library they can do nothing, so they are not advertised.
-    HUB_ONLY_FORMATS = %i[dib qr].freeze
+    # DIB and QR belong to the original hub lane; the eight raster codec
+    # formats (`jpeg`, `webp`, `tiff`, `gif`, `bmp`, `avif`, `jxl`, `heic`)
+    # are the codec lane added in claricle 0.4.12 / claricle-ffi 0.1.1.
+    # A library that predates a format simply carries no matrix row for it,
+    # so its convert targets stay empty until the library is rebuilt.
+    HUB_ONLY_FORMATS = %i[dib qr jpeg webp tiff gif bmp avif jxl heic].freeze
     private_constant :HUB_ONLY_FORMATS
 
     class << self
