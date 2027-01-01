@@ -401,7 +401,7 @@ RSpec.describe "the documentation" do
     def surface_of(namespace)
       namespace.constants(false).sort.each_with_object({}) do |name, tree|
         value = namespace.const_get(name)
-        tree[name] = if namespace == Claricle && %i[Emfsvg Postsvg].include?(name)
+        tree[name] = if namespace == Claricle && %i[Emfsvg Postsvg Asciidoctor].include?(name)
                        nil
                      elsif value.is_a?(Module)
                        surface_of(value)
@@ -410,17 +410,23 @@ RSpec.describe "the documentation" do
     end
 
     it "leaves exactly the documented public surface, at every depth" do
-      expect(surface_of(Claricle)).to eq(
+      # Claricle::Asciidoctor is opt-in: it exists only after
+      # require "claricle/asciidoctor" with Asciidoctor loaded, so the
+      # default surface records it only when that file was loaded.
+      expected = {
         Backends: { Emf: {}, Eps: {}, Image: {}, Postscript: {}, Ps: {}, Svg: {} },
         BatchResult: {},
         Cgmpdf: { Error: {}, Result: {}, Warning: {} },
         Cli: { Runner: { Status: {} } },
+        ConformanceUnavailable: {},
         Context: { PerRactor: {} },
         ConversionError: {},
         DecodeError: {},
         Emfsvg: nil,
         Error: {},
         Image: {},
+        ImageResize: { BORDER_WIDTH: nil },
+        InvalidFormatError: {},
         InvocationError: {},
         Models: {
           BatchError: {},
@@ -447,19 +453,22 @@ RSpec.describe "the documentation" do
         },
         Postsvg: nil,
         ProjectionError: {},
+        Publish: { INPUTS: nil, PNG_PROFILE: nil, SVG_PROFILE: nil, TARGETS: nil },
         Receipt: { Verification: {} },
         UnknownFormat: {},
         UnsupportedFormat: {},
         UnsupportedProfile: {},
         VERSION: nil
-      )
+      }
+      expected[:Asciidoctor] = nil if Claricle.const_defined?(:Asciidoctor, false)
+      expect(surface_of(Claricle)).to eq(expected)
       # Set equality, not order: `methods(false)` answers in definition
       # order, and pinning that would fail on a reshuffle that changes
       # nothing a caller can see. Exactness is what matters, and
       # contain_exactly keeps it.
       expect(Claricle.methods(false))
         .to contain_exactly(:conform?, :conformance_batch, :conformance_report, :context,
-                            :convert, :convert_batch, :detect, :formats, :repair)
+                            :convert, :convert_batch, :detect, :formats, :image_resize, :repair)
     end
 
     # The tree above is what the code exposes; this is what the README
@@ -483,8 +492,11 @@ RSpec.describe "the documentation" do
       claims("The public surface is `Claricle.detect`, `Claricle.conform?`, " \
              "`Claricle.conformance_report`, `Claricle.conformance_batch`, " \
              "`Claricle.convert`, `Claricle.convert_batch`, `Claricle.repair`, " \
+             "`Claricle.image_resize`, " \
              "`Claricle.context`, `Claricle.formats`, " \
              "`Claricle::Context`, `Claricle::Image`, " \
+             "`Claricle::Publish` (the Vectory-compatible figure publisher), " \
+             "`Claricle::ImageResize` (aliasing `Eikogram::Svg::ImageResize`), " \
              "`Claricle::BatchResult`, " \
              "`Claricle::Receipt` (with its `Receipt::Verification` result), " \
              "`Claricle::Cli` (including `Cli::Runner` and " \
@@ -507,7 +519,8 @@ RSpec.describe "the documentation" do
              "`Models::Validation`, " \
              "`Models::Location::POSITIONS`, `Models::BatchItem::CODES`, " \
              "`Cli::Runner::Status::RANGE`, " \
-             "`UnsupportedFormat::ABSENT` and `SvgRepair` are private constants.")
+             "`UnsupportedFormat::ABSENT`, `PngOptions`, `PngRender` and " \
+             "`SvgRepair` are private constants.")
       # `::`, not `const_get` -- measured: `Module#const_get` walks
       # straight past `private_constant` and hands the class back, so an
       # assertion written that way passes whatever the visibility is.
@@ -534,6 +547,8 @@ RSpec.describe "the documentation" do
         .to raise_error(NameError, /private constant/)
       expect { Claricle::UnsupportedFormat::ABSENT }
         .to raise_error(NameError, /private constant/)
+      expect { Claricle::PngOptions }.to raise_error(NameError, /private constant/)
+      expect { Claricle::PngRender }.to raise_error(NameError, /private constant/)
     end
   end
   # The built spec, not the raw file: a comment mentioning compression is

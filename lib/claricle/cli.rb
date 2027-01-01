@@ -107,32 +107,6 @@ module Claricle
       Runner::Status.new(result.exit_code)
     end
 
-    desc "convert SOURCE...", "Convert files to another format"
-    option :pattern, type: :string,
-                     desc: "Read this as a glob, whatever the filename looks like"
-    option :to, type: :string, desc: "Target format"
-    option :output, type: :string, desc: "Destination file, or - for stdout"
-    option :json, type: :boolean, default: false, desc: "Emit JSON"
-    option :force, type: :boolean, default: false, desc: "Overwrite an existing destination"
-    option :receipt, type: :string, desc: "Write a verifiable conversion receipt to FILE"
-    option :issued_at, type: :string, desc: "Record this ISO 8601 timestamp in the receipt"
-    option :sign_key, type: :string, desc: "Sign the receipt with this Ed25519 private key file"
-    def convert(*files)
-      result = Claricle.convert_batch(*files, **convert_batch_options)
-      # Bytes for `--output -` are written to stdout as a side effect INSIDE
-      # `Claricle.convert_batch`, above -- unlike every other command, whose
-      # write happens afterward, guarded by `tolerate_closed_output` below.
-      # A closed consumer there is caught by Batch's own per-file rescue
-      # before it ever reaches this line, and reads as an ordinary
-      # conversion failure (exit 4) rather than the closed-pipe exit 0
-      # every sibling command gives. Restored explicitly here, since
-      # `tolerate_closed_output` cannot see a failure that already happened.
-      return Runner::Status.new(0) if closed_stdout_write?(result)
-
-      tolerate_closed_output { write_convert(result) }
-      Runner::Status.new(result.exit_code)
-    end
-
     # Rendering, kept together so the commands only choose a payload and
     # write it. Nothing here touches `options` or writes output.
     module Presenter
@@ -575,10 +549,48 @@ module Claricle
     end
   end
 
-  # The receipt commands and their helpers, reopened after the main Cli body
-  # so the class keeps its shape. Thor registers `verify-receipt` when the
-  # `desc`/`def` pair below is evaluated, exactly as in the main body.
+  # The convert and receipt commands and their helpers, reopened after the
+  # main Cli body so the class keeps its shape. Thor registers the commands
+  # when their `desc`/`def` pairs below are evaluated, exactly as in the
+  # main body.
   class Cli < Thor
+    desc "convert SOURCE...", "Convert files to another format"
+    option :pattern, type: :string,
+                     desc: "Read this as a glob, whatever the filename looks like"
+    option :to, type: :string, aliases: :f, desc: "Target format"
+    option :output, type: :string, aliases: :o, desc: "Destination file, or - for stdout"
+    option :json, type: :boolean, default: false, desc: "Emit JSON"
+    option :force, type: :boolean, default: false, desc: "Overwrite an existing destination"
+    option :receipt, type: :string, desc: "Write a verifiable conversion receipt to FILE"
+    option :issued_at, type: :string, desc: "Record this ISO 8601 timestamp in the receipt"
+    option :sign_key, type: :string, desc: "Sign the receipt with this Ed25519 private key file"
+    option :width, type: :string, desc: "PNG render width in pixels"
+    option :height, type: :string, desc: "PNG render height in pixels"
+    option :scale, type: :string, desc: "PNG render scale factor"
+    option :background, type: :string,
+                        desc: "PNG background: transparent, #RRGGBB or #RRGGBBAA"
+    option :font, type: :string, repeatable: true,
+                  desc: "Explicit font face FAMILY=PATH (repeatable; PNG only)"
+    option :fallback_font, type: :string, repeatable: true,
+                           desc: "Ordered fallback face FAMILY=PATH (repeatable; PNG only)"
+    option :font_manifest, type: :string,
+                           desc: "YAML font manifest mapping families to font files (PNG only)"
+    def convert(*files)
+      result = Claricle.convert_batch(*files, **convert_batch_options)
+      # Bytes for `--output -` are written to stdout as a side effect INSIDE
+      # `Claricle.convert_batch`, above -- unlike every other command, whose
+      # write happens afterward, guarded by `tolerate_closed_output` below.
+      # A closed consumer there is caught by Batch's own per-file rescue
+      # before it ever reaches this line, and reads as an ordinary
+      # conversion failure (exit 4) rather than the closed-pipe exit 0
+      # every sibling command gives. Restored explicitly here, since
+      # `tolerate_closed_output` cannot see a failure that already happened.
+      return Runner::Status.new(0) if closed_stdout_write?(result)
+
+      tolerate_closed_output { write_convert(result) }
+      Runner::Status.new(result.exit_code)
+    end
+
     desc "verify-receipt RECEIPT", "Verify a converted output against a conversion receipt"
     option :output, type: :string, desc: "The converted output file to check"
     option :verify_key, type: :string, desc: "Verify the receipt's Ed25519 signature with this public key file"
@@ -625,11 +637,25 @@ module Claricle
       end
     end
 
+    PNG_OPTION_NAMES = %w[width height scale background font fallback_font font_manifest].freeze
+    private_constant :PNG_OPTION_NAMES
+
     def convert_batch_options
       refuse_stdout_json_conflict
       { pattern: options[:pattern], to: options[:to], output: options[:output],
         force: options[:force], receipt: options[:receipt],
-        issued_at: options[:issued_at], sign_key: sign_key_material }
+        issued_at: options[:issued_at], sign_key: sign_key_material,
+        png_options: png_options_from_cli }
+    end
+
+    # Only the PNG options the caller actually supplied; Claricle::PngOptions
+    # validates them once the target is resolved.
+    def png_options_from_cli
+      given = PNG_OPTION_NAMES.each_with_object({}) do |name, result|
+        value = options[name]
+        result[name] = value unless value.nil? || value == []
+      end
+      given.empty? ? nil : given
     end
 
     # The key is read as PEM material and handed to the receipt signer; a
@@ -687,6 +713,39 @@ module Claricle
       return lines.each { |line| warn line } if options[:output] == Writer::STDOUT_DESTINATION
 
       puts lines.join("\n") unless lines.empty?
+    end
+  end
+
+  # The publish command, reopened after the other commands for the same
+  # reason verify-receipt and repair are: the main Cli body stays within its
+  # size limit.
+  class Cli < Thor
+    desc "publish INPUT", "Publish a figure and print its receipt"
+    option :targets, type: :string, required: true,
+                     desc: "comma-separated publish targets: html,print"
+    option :out, type: :string, required: true, desc: "output directory"
+    option :json, type: :boolean, default: false,
+                  desc: "Print the receipt as compact JSON"
+    def publish(input)
+      receipt = Claricle::Publish.call(input, out_dir: options[:out],
+                                              targets: publish_targets)
+      tolerate_closed_output do
+        puts(options[:json] ? JSON.generate(receipt) : JSON.pretty_generate(receipt))
+      end
+      Runner::Status.new(publish_failed?(receipt) ? 4 : 0)
+    end
+
+    private
+
+    def publish_targets
+      options[:targets].split(",", -1).map { |target| target.strip.to_sym }
+    end
+
+    # A failed conformance check is still a published figure: the receipt
+    # records it, and the process exits 4, the same status a conversion
+    # failure gets.
+    def publish_failed?(receipt)
+      receipt.fetch("outputs").any? { |output| output.dig("conformance", "status") == "fail" }
     end
   end
 end

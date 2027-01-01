@@ -1,0 +1,562 @@
+= Migrating from Vectory
+
+This guide maps the `vectory` Ruby gem (the frozen 0.13.7 API) to the
+current `claricle` gem (0.3.14) and `eikogram-svg` (0.14.11).
+
+The `vectory` gem is frozen and the `vectory` name is retired. The Ruby
+hub, CLI, figure publishing and the Asciidoctor extension now live in
+`claricle`; the SVG model, the PNG renderer, font manifests and PNG
+option parsing live in `eikogram-svg` (the renamed Vectory SVG model).
+Existing `vectory` users can keep installing `vectory` for its frozen
+API; new work targets `claricle`.
+
+== Gem installation
+
+[source,ruby]
+----
+# before
+gem "vectory"
+
+# after
+gem "claricle"
+# eikogram-svg is a dependency of claricle; add it directly only when you
+# use the Eikogram::Svg model classes yourself
+gem "eikogram-svg"
+----
+
+`claricle` bundles the conformance validators Vectory asked you to add
+separately (`svg_conform` / `png_conform`):
+
+* SVG conformance is the embedded lens in `eikogram-svg`
+  (`Eikogram::Svg.validate_file`, profile `:base`).
+* PNG conformance is `eikopixel-png`
+  (`Eikopixel::Png::Services::ValidationOrchestrator.validate_file`,
+  profile `"strict"`).
+
+A missing validator is `Claricle::ConformanceUnavailable`, not a missing
+optional gem.
+
+== Ruby API map
+
+=== Module entry points
+
+[cols="2,3",options="header"]
+|===
+| Vectory | New home
+
+| `Vectory.convert(image, format)`
+| `Claricle::Image#convert(to:)`, `Claricle.convert(path, to:)`,
+  `Claricle.convert_batch`; `Eikogram::Svg.convert(image, format)` stays for
+  Eikogram vector objects
+
+| `Vectory.image_resize(img, path, maxheight, maxwidth)`
+| `Claricle.image_resize(img, path, maxheight, maxwidth)` -- delegates to
+  `Eikogram::Svg.image_resize`
+
+| `Vectory::ImageResize`
+| `Claricle::ImageResize` (an alias of `Eikogram::Svg::ImageResize`)
+
+| `Vectory.ui`
+| `Eikogram::Svg.ui` (Claricle's CLI reports through `Claricle::Cli::Runner`)
+
+| `Vectory.root_path`
+| `Eikogram::Svg.root_path`
+
+| `Vectory::FileMagic.detect(path)`
+| `Claricle.detect(bytes_or_io)` or
+  `Claricle::Image.from_path(path).format`
+
+| `Vectory::Publish`
+| `Claricle::Publish` (same `call` / `new(...).call(targets)` shape; see
+  <<publish>>)
+
+| `Vectory::Asciidoctor::Treeprocessor`
+| `Claricle::Asciidoctor::Treeprocessor` (see <<asciidoctor>>)
+|===
+
+=== Errors
+
+[cols="2,3",options="header"]
+|===
+| Vectory | New home
+
+| `Vectory::Error`
+| `Claricle::Error` (and `Eikogram::Svg::Error` for the SVG model)
+
+| `Vectory::InvalidFormatError`
+| `Claricle::InvalidFormatError` -- same constructor
+  `(format, supported_formats)` and message `Invalid format '...'. Supported
+  formats: ...`
+
+| `Vectory::ConformanceUnavailable`
+| `Claricle::ConformanceUnavailable`
+
+| `Vectory::ConversionError`
+| `Claricle::ConversionError`
+
+| `Vectory::MalformedSvgError` (and the SVG model's other errors)
+| `Eikogram::Svg::MalformedSvgError`, `Eikogram::Svg::InvalidFormatError`
+  and the other `Eikogram::Svg::*` errors (the SVG model keeps its own)
+
+| `Vectory::RenderProfileError`
+| `Eikogram::Svg::RenderProfileError` (wrapped as
+  `Claricle::ConversionError` by `Claricle.convert`)
+
+| `Vectory::FontError`
+| `Eikogram::Svg::FontError` (wrapped as `Claricle::ConversionError` by
+  `Claricle.convert`)
+
+| `Vectory::SystemCallError`,
+  `Vectory::UnsupportedPlatformError`,
+  `Vectory::RendererLoadError`,
+  `Vectory::NativeRenderError`,
+  `Vectory::PngEncodingError`,
+  `Vectory::ForbiddenExternalReferenceError`,
+  `Vectory::RenderLimitError`
+| `Eikogram::Svg::*` classes of the same names; inside `Claricle.convert`
+  they are wrapped as `Claricle::ConversionError` when a render fails
+
+| `Vectory::ParsingError`
+| `Eikogram::Svg::ParsingError`; Claricle's own decode failures are
+  `Claricle::DecodeError` / `Claricle::ConversionError`
+|===
+
+=== Image and vector classes
+
+The vector model classes moved to `Eikogram::Svg`; their conversion
+methods moved to `Claricle::Image#convert`, `Claricle.convert` or the
+`Claricle::Backends` wrappers (`Claricle::Backends::Emf`,
+`Claricle::Backends::Eps`, `Claricle::Backends::Ps`,
+`Claricle::Backends::Svg` -- each answers `from_content(...).to_svg /
+to_eps / to_ps / to_emf`).
+
+[cols="2,3",options="header"]
+|===
+| Vectory | New home
+
+| `Vectory::Svg`
+| `Eikogram::Svg::Svg` (keeps `to_png`, `to_pdf`, `width`, `height`,
+  `content`, `write`; `to_png` now also takes `font_manifest:`)
+
+| `Vectory::Emf`, `Vectory::Eps`, `Vectory::Ps`
+| `Eikogram::Svg::Emf`, `Eikogram::Svg::Eps`, `Eikogram::Svg::Ps` (data and
+  `to_pdf`); conversion between formats is
+  `Claricle::Image#convert(to:)` / `Claricle::Backends`
+
+| `Vectory::Png`
+| `Eikogram::Svg::Png` (same `content`, `mime`, `width`, `height`, `size`,
+  `warnings`, `write`, `to_svg`)
+
+| `Vectory::Pdf`
+| `Eikogram::Svg::Pdf`
+
+| `Vectory::Vector`, `Vectory::Image`, `Vectory::Datauri`
+| `Eikogram::Svg::Vector`, `Eikogram::Svg::Image`, `Eikogram::Svg::Datauri`
+
+| `Vectory::Image.from_path` / `.from_content`
+| `Eikogram::Svg::Image.from_path` / `.from_content` for the SVG model;
+  `Claricle::Image.from_path` / `.from_content` for detection, inspection,
+  conformance, repair and conversion
+
+| `Vectory::PngRenderer`
+| `Eikogram::Svg::PngRenderer`
+
+| `Vectory::PngOptions`
+| `Eikogram::Svg::PngOptions` for the renderer keywords; Claricle's CLI and
+  `png_options:` hash are converted by the private `Claricle::PngOptions`
+
+| (not in Vectory 0.13.7)
+| `Eikogram::Svg::FontManifest` (`FontManifest.load(path)`; the
+  `--font-manifest FILE` option)
+
+| `Vectory::SvgInputPolicy`, `SvgMapping`, `SvgDocument`,
+  `SvgIdDisambiguator`, `SvgClassSuffixer`, `SvgNamespaceBinding`,
+  `SvgSubtreeGraft`, `SvgTransform`, `SvgTransformPipeline`,
+  `Vectory::Configuration`, `Utils`, `Native`, `Runtime`
+| `Eikogram::Svg::*` classes of the same names
+
+| `Vectory::Native` (the hub FFI lane)
+| `Claricle::Native` (the `claricle_v1_*` hub family) -- the Ruby-side
+  routing is `Claricle::HubConversion`
+|===
+
+=== Conversion method map
+
+[cols="2,2",options="header"]
+|===
+| Vectory call | New call
+
+| `Vectory::Emf.from_path(path).to_svg`
+| `Claricle::Image.from_path(path).convert(to: :svg)` (or
+  `Claricle.convert(path, to: :svg)`), returning a
+  `Claricle::Models::Conversion` with `.content`
+
+| `Vectory::Eps.from_content(content).to_emf.write.path`
+| `Claricle::Image.from_content(content).convert(to: :emf)` then write
+  `.content`; or `Claricle.convert(path, to: :emf, output: ...)`
+
+| `Vectory::Svg.from_path(path).to_png(...)`
+| `Eikogram::Svg::Svg.from_path(path).to_png(fonts:, fallback_fonts:,
+  font_manifest:, profile:)`, or `Claricle.convert(path, to: :png,
+  png_options: {...})`, or `Claricle::Publish`
+
+| `Vectory::Svg.from_path(path).to_pdf`
+| `Eikogram::Svg::Svg.from_path(path).to_pdf(fonts:)`
+
+| `Vectory::Emf.from_path(path).to_pdf`
+| `Eikogram::Svg::Emf.from_path(path).to_pdf`
+
+| `Vectory::Datauri.new(uri).to_vector.to_emf.to_uri.content`
+| `Eikogram::Svg::Datauri` still resolves to a vector; convert with
+  `Claricle::Image.from_content(...).convert(to: :emf)` and build a data URI
+  with `Eikogram::Svg::Datauri.from_vector`
+|===
+
+[[publish]]
+== Publish
+
+`Claricle::Publish` keeps Vectory's entry points, constants and receipt
+schema:
+
+[source,ruby]
+----
+# Vectory 0.13.7
+require "vectory"
+receipt = Vectory::Publish.call("diagram.svg", out_dir: "build/diagram")
+receipt = Vectory::Publish.call("diagram.emf", out_dir: "build/print",
+                                targets: [:print], fonts: {}, fallback_fonts: [])
+Vectory::Publish.new("diagram.svg", "build/html", {}, []).call([:html])
+
+# Claricle
+require "claricle"
+receipt = Claricle::Publish.call("diagram.svg", out_dir: "build/diagram")
+receipt = Claricle::Publish.call("diagram.emf", out_dir: "build/print",
+                                 targets: [:print], fonts: {}, fallback_fonts: [])
+Claricle::Publish.new("diagram.svg", "build/html", {}, []).call([:html])
+----
+
+[cols="2,3",options="header"]
+|===
+| Vectory constant/method | Claricle
+
+| `Publish::SVG_PROFILE` (`:base`) | same value
+| `Publish::PNG_PROFILE` (`"strict"`) | same value
+| `Publish::TARGETS` (`html: [:svg]`, `print: [:eps, :png]`) | same value
+| `Publish::INPUTS` (format => class hash) | an Array of accepted input
+  format symbols: `[:emf, :ps, :eps, :svg]`
+| `Publish.call(input_path, out_dir:, targets:, fonts:, fallback_fonts:)` |
+  same signature and defaults
+| `Publish.new(input_path, out_dir, fonts, fallback_fonts).call(targets)` |
+  same signature
+| EPS verdict `{ "status" => "unchecked", "reason" => "no EPS/PS conformance
+  basis exists (claricle D22)" }` | same hash
+| `Vectory::InvalidFormatError` on a detected format outside `INPUTS` |
+  `Claricle::InvalidFormatError` (unknown bytes raise `Claricle::UnknownFormat`)
+| `ArgumentError` on an unknown target | `Claricle::InvocationError`
+  (`Unknown publish target: ...`)
+| `ArgumentError` when an output would overwrite the input |
+  `Claricle::InvocationError` (`Output would overwrite input: ...`,
+  `Receipt would overwrite input: ...`)
+| `Vectory::ConformanceUnavailable` when a validator cannot load |
+  `Claricle::ConformanceUnavailable`
+| optional `svg_conform` / `png_conform` gems | bundled `eikogram-svg`
+  conform + `eikopixel-png`
+| `Vectory::FontError` when no font covers the text |
+  `Claricle::ConversionError` wrapping `Eikogram::Svg::FontError`
+|===
+
+The receipt schema is unchanged:
+
+[source,json]
+----
+{
+  "input": "diagram.eps",
+  "outputs": [
+    { "path": "build/diagram.eps", "format": "svg", "sha256": "...",
+      "conformance": { "profile": "base", "validator_version": "...",
+                       "status": "pass", "findings_count": 0 } },
+    { "path": "build/diagram.eps", "format": "eps", "sha256": "...",
+      "conformance": { "status": "unchecked",
+                       "reason": "no EPS/PS conformance basis exists (claricle D22)" } },
+    { "path": "build/diagram.png", "format": "png", "sha256": "...",
+      "conformance": { "profile": "strict", "validator_version": "...",
+                       "status": "pass", "findings_count": 0 } }
+  ]
+}
+----
+
+Behaviour that stays the same: the receipt is written pretty-printed to
+`receipt.json`; it is invalidated before the first output is written;
+a failed conformance check is recorded rather than raised; a conversion error
+raises and no receipt is issued; output and receipt overwrite guards refuse
+to clobber the input (`File.identical?`).
+
+How Claricle converts: SVG, EMF, PS and EPS inputs are detected with
+`Claricle.detect`; SVG comes from `Claricle::Image#convert(to: :svg)`; EPS is
+the input bytes for an EPS source or `Image#convert(to: :eps)`; PNG is
+rendered with `Eikogram::Svg::Svg#to_png(fonts:, fallback_fonts:,
+profile: {})`. `fonts` and `fallback_fonts` take the same
+`Svgpng::FontFace` values as Vectory. The native hub is not required for
+publish.
+
+[[asciidoctor]]
+== Asciidoctor extension
+
+[source,sh]
+----
+# before
+asciidoctor -r vectory/asciidoctor document.adoc
+asciidoctor -r vectory/asciidoctor -b html5 -a vectory-conformance=error document.adoc
+
+# after
+asciidoctor -r claricle/asciidoctor document.adoc
+asciidoctor -r claricle/asciidoctor -b html5 -a claricle-conformance=error document.adoc
+----
+
+Load Asciidoctor first, then `require "claricle/asciidoctor"`. Requiring it
+without Asciidoctor loaded is a no-op, exactly like `vectory/asciidoctor`.
+
+[cols="2,3",options="header"]
+|===
+| Vectory | Claricle
+
+| `Vectory::Asciidoctor::Treeprocessor` |
+  `Claricle::Asciidoctor::Treeprocessor`
+
+| `Vectory::Asciidoctor::ConformanceError < Vectory::Error` |
+  `Claricle::Asciidoctor::ConformanceError < Claricle::Error`
+
+| `BACKENDS` (`html5 => :html`, `pdf => :print`, `docx => :print`) | same
+| `FORMATS` (`.emf`, `.ps`, `.eps`, `.svg`) | same
+| policy attribute `vectory-conformance` (default `warn`) |
+  `claricle-conformance` (default `warn`); the legacy `vectory-conformance`
+  attribute is still accepted by the same treeprocessor
+| output directory `vectory/<basename>/<target>` |
+  `claricle/<basename>/<target>` (the directory name is the one visible
+  difference)
+| block attribute `vectory-receipt` | `claricle-receipt`, and the legacy
+  `vectory-receipt` is set to the same path
+| error message `Vectory conformance failed for ...` |
+  `Claricle conformance failed for ...`
+| extension group registered as `:vectory` |
+  registered as `:claricle` only. Asciidoctor activates every registered
+  group on every document, so a second `:vectory` alias would run the
+  treeprocessor twice. Do not require both `vectory/asciidoctor` and
+  `claricle/asciidoctor` in one process.
+|===
+
+Target rewriting is unchanged: html5 rewrites the image target to the
+published SVG; pdf and docx publish the `print` target and rewrite to the
+published PNG. Remote targets and a remote `imagesdir` are untouched; local
+non-matching extensions are untouched; a missing file is skipped.
+
+== CLI
+
+[source,sh]
+----
+# Vectory
+vectory -f svg -o out.svg diagram.emf
+vectory -f png -o diagram.png --width 1200 --background '#ffffff' diagram.svg
+vectory publish diagram.svg --targets html,print --out build/diagram
+vectory --help
+vectory --version
+
+# Claricle
+claricle convert diagram.emf --to svg --output out.svg
+claricle convert diagram.emf -f svg -o out.svg
+claricle convert diagram.svg --to png --output diagram.png --width 1200 --background '#ffffff'
+claricle publish diagram.svg --targets html,print --out build/diagram
+claricle help
+claricle help convert
+claricle version
+----
+
+=== Option map
+
+[cols="2,3",options="header"]
+|===
+| Vectory CLI | Claricle CLI
+
+| `convert` is the default task (`vectory INPUT -f FORMAT`) |
+  `claricle convert SOURCE...` is an explicit command
+
+| `-f FORMAT`, `--format FORMAT` (required) |
+  `--to FORMAT` (alias `-f`). Optional when `--output` names a recognised
+  extension; `--to` and `--output`'s extension must agree
+
+| `-o OUTPUT`, `--output OUTPUT` |
+  `--output OUTPUT` (alias `-o`); `-` writes the converted bytes to stdout
+
+| `--width PIXELS` | same
+| `--height PIXELS` | same
+| `--scale NUMBER` | same (decimal string; cannot be combined with width or height)
+| `--background COLOR` | same
+| `--font FAMILY=PATH` (repeatable) | same (repeatable)
+| `--fallback-font FAMILY=PATH` (repeatable) | same (repeatable)
+| (none) | `--font-manifest FILE` -- YAML manifest read by
+  `Eikogram::Svg::FontManifest`; cannot be combined with `--font` /
+  `--fallback-font`
+
+| (none) | `claricle convert` also takes multiple sources, `--pattern`,
+  `--force`, `--json`, `--receipt FILE`, `--issued-at TIME`, `--sign-key FILE`
+| `vectory publish INPUT --targets html,print --out DIR [--json]` |
+  `claricle publish INPUT --targets html,print --out DIR [--json]` (same
+  options, same receipt output, same exit 4 on a conformance failure)
+|===
+
+PNG-only options are refused for a non-PNG target with
+`Claricle::ConversionError` ("Font and render-profile options require PNG
+output"). Claricle validates them in `Claricle::PngOptions`; the error
+messages for bad pixel dimensions ("Invalid PNG width: ..."), bad font
+assignments ("Font option must be FAMILY=PATH") and unreadable fonts
+("Cannot read font: ...") match Vectory's.
+
+=== Exit codes
+
+[cols="2,3",options="header"]
+|===
+| Vectory status | Claricle equivalent
+
+| 0 success | 0 success
+| 1 usage error (unknown option, wrong argument count) or unclassified
+  failure | 2 for an invocation error (`Thor::Error`, `InvocationError`,
+  missing file); 4 for an unclassified failure (the operation failed)
+| 2 input format unsupported or undetectable |
+  3 (`Claricle::UnknownFormat`, `Claricle::UnsupportedFormat`, and
+  `Claricle::InvalidFormatError` from `publish`)
+| 3 output format unsupported | 2 for an unknown `--to` value; 3 for a known
+  format the input cannot convert to (`Claricle::UnsupportedFormat`)
+| 4 conversion error, PNG-only option with a non-PNG format, or a published
+  file that failed conformance | 4 (same meaning)
+| 5 input or font file unreadable, output unwritable, or no PNG renderer |
+  2 for a missing input path (`Errno::ENOENT`); 4 for a font read failure or a
+  renderer/encode failure (wrapped as `Claricle::ConversionError`)
+| 7 input and output formats are the same | 2 (`claricle convert` reports
+  "already X; nothing to convert to" or the existing-destination refusal)
+|===
+
+`claricle publish` exits 4 when any output's conformance status is `fail`
+and 0 otherwise, after printing the receipt either way. `claricle --help`
+does not exist as a mode; use `claricle help`, `claricle help convert` and
+`claricle help publish`.
+
+=== Differences worth knowing
+
+* Font substitution warnings: Vectory's CLI printed `Font substitution: ...`
+  lines to stderr. `claricle convert` records each substitution in the
+  conversion's `loss` list (`code: "font_substitution"`, with the requested
+  and selected family, style, weight, stretch and scalars) and classifies the
+  conversion as `lossy`; the CLI prints its usual `is lossy` warning, and
+  `--json` carries the entries in `result.loss`.
+* `claricle convert --to png` without any PNG option keeps the existing
+  conversion path unchanged (the hub/handler path). With any PNG option it
+  converts the source to SVG first and renders through
+  `Eikogram::Svg::Svg#to_png`, composing the source-to-SVG lossiness with the
+  render (a clean render is `lossless`; font substitutions make it `lossy`).
+* `--width`/`--height` accept a decimal string on the CLI; the Ruby API's
+  `png_options:` accepts strings or Integers, and `scale:` accepts a decimal
+  string or a Numeric (converted to a decimal string).
+* Vectory's `--format` was required and only accepted one file.
+  `claricle convert` accepts many sources (or `--pattern`) and derives each
+  destination from its own source name.
+* `Claricle::InvalidFormatError` is mapped to exit 3, not Vectory's exit 1.
+
+== PNG options API
+
+The CLI options map to `png_options:` on `Claricle.convert` and
+`Claricle.convert_batch`:
+
+[source,ruby]
+----
+Claricle.convert("diagram.svg", to: :png, output: "diagram.png",
+                png_options: { width: 1200, background: "#ffffff" })
+Claricle.convert("diagram.svg", to: :png, output: "diagram.png",
+                png_options: { scale: "2" })
+Claricle.convert("diagram.svg", to: :png, output: "diagram.png",
+                png_options: {
+                  font: ["Example Sans=fonts/ExampleSans-Regular.ttf"],
+                  fallback_font: ["Example Symbols=fonts/ExampleSymbols.ttf"]
+                })
+Claricle.convert("diagram.svg", to: :png, output: "diagram.png",
+                png_options: { font_manifest: "fonts.yml" })
+----
+
+The keywords `png_options:` accepts are `width`, `height`, `scale`,
+`background`, `font`, `fallback_font` and `font_manifest` (string or symbol
+key). Under the hood these become the same `profile:`, `fonts:` and
+`fallback_fonts:` keywords `Eikogram::Svg::Svg#to_png` takes, and
+`Eikogram::Svg::PngOptions.new(options).keywords` is still available when you
+drive `Eikogram::Svg` directly (`require "eikogram/svg/png_options"` loads it
+in eikogram-svg 0.14.x). `Eikogram::Svg::FontManifest.load(path)`
+returns the manifest object whose `fonts` and `fallback_fonts` feed the
+renderer; `Eikogram::Svg::Svg#to_png` also accepts `font_manifest:` directly.
+
+== Image resize
+
+[source,ruby]
+----
+# Vectory
+Vectory.image_resize(svg_node, "logo.png", maxheight, maxwidth)
+Vectory::ImageResize.new.call(svg_node, "logo.png", maxheight, maxwidth)
+
+# Claricle
+Claricle.image_resize(svg_node, "logo.png", maxheight, maxwidth)
+Claricle::ImageResize.new.call(svg_node, "logo.png", maxheight, maxwidth)
+# Claricle::ImageResize is Eikogram::Svg::ImageResize
+----
+
+`img` is an XML element answering `name`, `[]` and `[]=` (a Leptris element
+from `Eikogram::Svg`, or any element with that interface). The algorithm is
+unchanged: a `svg` element with no `viewBox` gets one from the resolved
+dimensions plus the two-pixel border, missing dimensions are filled from the
+image file's detected size, and the result is shrunk to `maxheight` and
+`maxwidth`.
+
+== Behaviour differences and gaps
+
+* Receipt schema: preserved. `Claricle::Publish` writes the same JSON keys
+  (`input`, `outputs[].path`, `format`, `sha256`, `conformance.profile`,
+  `validator_version`, `status`, `findings_count`) and the same EPS
+  `unchecked` reason.
+* Validator versions: `conformance.validator_version` now reports
+  `Eikogram::Svg::VERSION` for SVG and `Eikopixel::Png::VERSION` for PNG.
+* Publish validator availability: because both validators ship with claricle's
+  dependencies, `ConformanceUnavailable` only appears on a broken install
+  (or if a require is blocked). Tests inject a `LoadError` to exercise it.
+* Asciidoctor output directory: `claricle/<basename>/<target>` instead of
+  `vectory/<basename>/<target>`. Block attributes: `claricle-receipt` (new)
+  and `vectory-receipt` (legacy, same value). Policy attribute:
+  `claricle-conformance` (new) and `vectory-conformance` (legacy accepted).
+* Asciidoctor registration name: `:claricle` only; there is no `:vectory`
+  alias (see <<asciidoctor>>).
+* Publish target checks: `Claricle::Publish` raises `Claricle::InvocationError`
+  for an unknown target and overwrite guards (exit 2 through the CLI) where
+  Vectory raised `ArgumentError` (exit 1). `InvalidFormatError` exits 3.
+* `Claricle.convert` returns `Claricle::Models::Conversion` (with
+  `source_format`, `target_format`, `lossiness`, `loss`, `output_path`,
+  `content`); `Claricle.convert_batch` and the CLI return
+  `Models::BatchItem` envelopes and exit codes instead of raising.
+* Vectory's `Png`/`Svg` `from_node` helpers stay on `Eikogram::Svg::Svg`;
+  Claricle's image model is `Claricle::Image`, built with `from_path` or
+  `from_content`.
+* Frozen status: `vectory` is frozen and receives no new features. The
+  `claricle` gem is where conversion routing, publishing, the CLI and new
+  formats live; `eikogram-svg` is where the SVG model and renderer live.
+* Musl Linux: precompiled platform gems for glibc Linux are `-linux-gnu`
+  and for musl (Alpine) are `-linux-musl`. RubyGems picks the matching gem on
+  a musl host; if a Bundler platform pin forces the glibc variant on Alpine,
+  add the `x86_64-linux-musl` / `aarch64-linux-musl` platform and reinstall
+  so the musl native packages are selected.
+* Issue transfer: open `vectory` issues are being transferred to
+  `claricle/claricle` (placeholder link:
+  `https://github.com/claricle/claricle/issues` -- update with the transferred
+  issue filter once the transfer completes). Until then, reference the
+  originating `vectory` issue number in any new claricle issue.
+
+== References
+
+* Vectory 0.13.7 README and docs (the frozen source of the old behavior).
+* `README.adoc` in claricle for publishing, PNG options, Asciidoctor and
+  `Claricle.image_resize`.
+* `spec/claricle/vectory_parity_spec.rb` pins the public constants, methods
+  and CLI options this guide names.

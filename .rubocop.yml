@@ -24,6 +24,7 @@ AllCops:
     - 'spec/support/postsvg_helper.rb'
     - 'spec/support/postsvg_ledger.rb'
     - 'spec/support/emfsvg_helper.rb'
+    - 'spec/support/asciidoctor_probe.rb'
     - 'spec/support/canonical_cosmetic_dash_conversion.rb'
     - 'spec/support/canonical_path_conversion.rb'
     - 'spec/support/closed_filled_path_helpers.rb'
