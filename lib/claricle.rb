@@ -23,7 +23,10 @@ require_relative "claricle/conformance_options"
 require_relative "claricle/detector"
 require_relative "claricle/image"
 require_relative "claricle/cli"
+require_relative "claricle/png_options"
+require_relative "claricle/png_render"
 require_relative "claricle/convert"
+require_relative "claricle/publish"
 require_relative "claricle/repair"
 
 module Claricle
@@ -37,11 +40,24 @@ module Claricle
   # never asks for one pays nothing for its model (and never needs OpenSSL).
   autoload :Receipt, "claricle/receipt"
 
+  # The Vectory::ImageResize algorithm, now Eikogram::Svg::ImageResize:
+  # loaded on first use, so the SVG model is not pulled in for a caller
+  # that never resizes an SVG node.
+  autoload :ImageResize, "claricle/image_resize"
+
   # The formats currently available in this process: every loaded handler's
   # declared format, plus the hub-only formats when the native hub lane is
   # loadable (`Claricle::Registry.formats`).
-  def self.formats
-    Registry.formats
+  def self.formats = Registry.formats
+
+  # Resizes an SVG node in place -- the Vectory::ImageResize algorithm,
+  # delegated to Eikogram::Svg.image_resize. `img` is a node that answers
+  # `name`, `[]` and `[]=` (an XML element); `path` is the image file whose
+  # detected size fills in missing dimensions; `maxheight` and `maxwidth`
+  # bound the result.
+  def self.image_resize(img, path, maxheight, maxwidth)
+    Compat.require_delegate("eikogram/svg")
+    Eikogram::Svg.image_resize(img, path, maxheight, maxwidth)
   end
 
   # Detects the format of `source`, a String of image content or an IO.
@@ -62,9 +78,7 @@ module Claricle
   # would corrupt the signatures this matches on. Pass a path to
   # `Image.from_path` to stream from a file instead of buffering.
   def self.detect(source)
-    return Detector.detect(source) unless source.respond_to?(:read)
-
-    Detector.detect(accumulate(source))
+    Detector.detect(source.respond_to?(:read) ? accumulate(source) : source)
   end
 
   # Grows `buffer` by reading from `source` a chunk at a time, stopping
@@ -170,10 +184,11 @@ module Claricle
   # output. It takes a single source, like `output:`. `issued_at:` and
   # `sign_key:` are only meaningful with `receipt:`.
   def self.convert_batch(*paths, to: nil, output: nil, force: false, pattern: nil, # rubocop:disable Metrics/ParameterLists
-                         receipt: nil, issued_at: nil, sign_key: nil)
+                         receipt: nil, issued_at: nil, sign_key: nil, png_options: nil)
     files = Batch.expand(paths, pattern)
     target = resolved_convert_target(to: to, output: output)
     refuse_convert_options(files, output, receipt, issued_at, sign_key)
+    png_keywords = PngOptions.build(png_options, target: target)
     destinations = files.to_h { |file| [file, convert_destination(file, target: target, output: output)] }
     receipts = receipt_writes(files, destinations, receipt: receipt, issued_at: issued_at, sign_key: sign_key)
     writer = Writer.new(destinations.values + receipts.values.map(&:destination), sources: files, force: force)
@@ -191,7 +206,7 @@ module Claricle
     # the second one with no error, even though a destination was already
     # preflighted for it.
     run_convert_batch(files, target: target, destinations: destinations,
-                             writer: writer, receipts: receipts)
+                             writer: writer, receipts: receipts, png_keywords: png_keywords)
   end
 
   # `--to` wins outright when given, once it does not conflict with a

@@ -16,6 +16,20 @@ module Claricle
   # ordinary StandardError row; there is no blanket Claricle::Error row.
   class ConversionError < Error; end
 
+  # A detected format that the operation does not accept (for example a
+  # PNG passed to Claricle::Publish). Names the formats it does accept,
+  # because a refusal that does not is a second question.
+  class InvalidFormatError < Error
+    def initialize(format, supported_formats)
+      super("Invalid format '#{format}'. Supported formats: #{supported_formats.join(", ")}")
+    end
+  end
+
+  # A conformance validator could not be loaded, so a publish operation
+  # cannot issue a verdict. Distinct from a failed conformance check: no
+  # check ran.
+  class ConformanceUnavailable < Error; end
+
   # The source could not be decoded into a document for conversion.
   class DecodeError < ConversionError; end
 

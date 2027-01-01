@@ -14,12 +14,13 @@ module Claricle
   # and `sign_key:` are forwarded to `convert_batch`, so the receipt goes
   # through the same write lifecycle as the converted output.
   def self.convert(path, to: nil, output: nil, force: false, receipt: nil, # rubocop:disable Metrics/ParameterLists
-                   issued_at: nil, sign_key: nil)
+                   issued_at: nil, sign_key: nil, png_options: nil)
     files = Batch.expand([path], nil)
     raise InvocationError, "convert takes a single source; #{files.length} files matched" if files.length > 1
 
     result = convert_batch(files.first, to: to, output: output, force: force,
-                                        receipt: receipt, issued_at: issued_at, sign_key: sign_key)
+                                        receipt: receipt, issued_at: issued_at, sign_key: sign_key,
+                                        png_options: png_options)
     raise result.highest_error if result.highest_error
 
     result.items.first.result
@@ -31,23 +32,33 @@ module Claricle
   ReceiptWrite = Data.define(:destination, :issued_at, :sign_key)
   private_constant :ReceiptWrite
 
-  def self.run_convert_batch(files, target:, destinations:, writer:, receipts:)
+  def self.run_convert_batch(files, target:, destinations:, writer:, receipts:,
+                             png_keywords: nil) # rubocop:disable Metrics/ParameterLists
     Batch.run_files(files, classify: ->(_result) { 0 }) do |file|
       convert_one(file, target: target, destination: destinations.fetch(file),
-                        writer: writer, receipt: receipts[file])
+                        writer: writer, receipt: receipts[file], png_keywords: png_keywords)
     end
   end
 
-  def self.convert_one(file, target:, destination:, writer:, receipt: nil)
+  def self.convert_one(file, target:, destination:, writer:, receipt: nil,
+                       png_keywords: nil) # rubocop:disable Metrics/ParameterLists
     image = Image.from_path(file)
     raise InvocationError, "#{file} is already #{target}; nothing to convert to" if image.format == target
 
     # See `Models::Conversion#with_output_path` for why a second instance
     # is built here rather than the handler's own carrying the real path.
-    conversion = image.convert(to: target)
+    conversion = convert_content(image, target, png_keywords)
     conversion = conversion.with_output_path(writer.write(conversion.content, to: destination))
     write_receipt(writer, image, conversion, file, receipt) if receipt
     conversion
+  end
+
+  # PNG render options take the renderer path; every other conversion --
+  # and a PNG conversion with no options -- keeps its existing path exactly.
+  def self.convert_content(image, target, png_keywords)
+    return PngRender.render(image, png_keywords) if png_keywords
+
+    image.convert(to: target)
   end
 
   # Built after the output bytes exist and only on the success path, so a
@@ -115,8 +126,8 @@ module Claricle
     raise InvocationError, "receipt path must be a String or Pathname"
   end
 
-  private_class_method :run_convert_batch, :convert_one, :write_receipt, :publish_receipt,
-                       :build_receipt, :refuse_convert_options, :refuse_single_source,
-                       :refuse_receipt_options, :receipt_writes, :receipt_destination,
-                       :receipt_path
+  private_class_method :run_convert_batch, :convert_one, :convert_content, :write_receipt,
+                       :publish_receipt, :build_receipt, :refuse_convert_options,
+                       :refuse_single_source, :refuse_receipt_options, :receipt_writes,
+                       :receipt_destination, :receipt_path
 end
