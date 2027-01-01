@@ -44,6 +44,13 @@ jobs:
       - name: Build the gem
         run: gem build claricle.gemspec
 
+      - name: Verify the gem build is reproducible
+        run: |
+          set -euo pipefail
+          gem build claricle.gemspec --output /tmp/claricle-repro.gem
+          cmp claricle-*.gem /tmp/claricle-repro.gem
+          sha256sum claricle-*.gem
+
       - name: List the built gem
         run: ls -la *.gem
 
