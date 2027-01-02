@@ -52,7 +52,7 @@ Gem::Specification.new do |spec|
   spec.add_dependency "fontisan", "~> 0.4.48"
   spec.add_dependency "leptris", "~> 1.10.1"
   spec.add_dependency "libpng", "~> 1.6"
-  spec.add_dependency "lutaml", "~> 0.12.0"
+  spec.add_dependency "lutaml", "~> 0.12.48"
   spec.add_dependency "parslet"
   spec.add_dependency "rexml", "~> 3.4.4"
   spec.add_dependency "thor", "~> 1.2"
